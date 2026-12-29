@@ -82,4 +82,22 @@ class AgencyScopeFilterTest {
         assertEquals(HttpServletResponse.SC_OK, res.getStatus());
         assertNull(AgencyContext.getCurrentAgencyId());
     }
+
+    @Test
+    void globalUserHeaderSelectsWorkingAgency() throws Exception {
+        UserDetailsImpl user = new UserDetailsImpl(1L, "admin", "a@e.com", "pw", List.of(), "ADMIN", null);
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken(user, null, user.getAuthorities()));
+
+        MockHttpServletRequest req = new MockHttpServletRequest("POST", "/api/v1/credits");
+        req.addHeader("X-Agency-Id", "12");
+        MockHttpServletResponse res = new MockHttpServletResponse();
+        AtomicReference<Long> seenInChain = new AtomicReference<>();
+        FilterChain chain = (request, response) -> seenInChain.set(AgencyContext.getCurrentAgencyId());
+
+        filter.doFilter(req, res, chain);
+
+        assertEquals(12L, seenInChain.get());
+        assertNull(AgencyContext.getCurrentAgencyId());
+    }
 }

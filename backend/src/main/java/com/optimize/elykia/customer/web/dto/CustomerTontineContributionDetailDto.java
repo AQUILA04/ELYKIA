@@ -15,7 +15,6 @@ public class CustomerTontineContributionDetailDto {
     private String sessionStatus;
     private double dailyStake;
     private double totalContribution;
-    private double societyShare;
     private double availableContribution;
     private int validatedMonths;
     private int currentMonthDays;

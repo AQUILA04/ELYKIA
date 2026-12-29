@@ -12,14 +12,15 @@ import { TokenStorageService } from '@shared/service/token-storage.service';
 describe('AuthInterceptor', () => {
     let http: HttpClient;
     let httpMock: HttpTestingController;
-    let tokenStorage: MockedObject<Pick<TokenStorageService, 'getToken'>>;
+    let tokenStorage: MockedObject<Pick<TokenStorageService, 'getToken' | 'getAgencyId'>>;
     let authService: MockedObject<Pick<AuthService, 'logout'>>;
     let alertService: MockedObject<Pick<AlertService, 'notifySessionExpired'>>;
     let sessionExpiry: SessionExpiryState;
 
     beforeEach(() => {
         tokenStorage = {
-            getToken: vi.fn().mockName("TokenStorageService.getToken")
+            getToken: vi.fn().mockName("TokenStorageService.getToken"),
+            getAgencyId: vi.fn().mockReturnValue(null).mockName("TokenStorageService.getAgencyId")
         };
         authService = {
             logout: vi.fn().mockName("AuthService.logout")

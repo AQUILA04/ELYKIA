@@ -64,6 +64,20 @@
         <li class="nav-item">
           <span class="nav-link">{{ username }}</span>
         </li>
+        @if (showAgencySelector) {
+          <li class="nav-item">
+            <label class="nav-link mb-0">
+              <span class="visually-hidden">Agence de travail</span>
+              <select class="form-select form-select-sm" data-testid="e2e-agency-selector"
+                [value]="selectedAgencyId" (change)="onAgencyChange($event)">
+                <option value="">Agence de travail</option>
+                @for (agency of agencies; track agency.id) {
+                  <option [value]="agency.id">{{ agency.name || agency.code || agency.id }}</option>
+                }
+              </select>
+            </label>
+          </li>
+        }
 
         @if (showNotifications) {
           <li class="nav-item dropdown" data-testid="e2e-app-notif-root">

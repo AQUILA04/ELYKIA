@@ -166,6 +166,9 @@ public class ClientService extends GenericService<Client, Long> {
             client.setActiveCycleYear(validationRulesService.getOrDefaultConfig().getActiveCycleYear());
         }
 
+        if (client.getAgencyId() == null) {
+            client.setAgencyId(com.optimize.common.securities.security.agency.AgencyContext.getCurrentAgencyId());
+        }
         client.setActivationStatus(classifyNewClient(client, capturedAt));
         client.setSecretaryVerificationStatus(secretaryVerificationGuard != null
                 ? secretaryVerificationGuard.initialStatusForNewClient()
@@ -906,12 +909,12 @@ public class ClientService extends GenericService<Client, Long> {
     }
 
     public Page<Client> getByOperator(String username, Pageable pageable) {
-        return getRepository().findByCollectorAndCreditInProgressIsTrueAndStateOrderByQuarterAsc(username,
+        return getRepository().findByCreditCommercialUsernameAndCreditInProgressIsTrueAndStateOrderByQuarterAsc(username,
                 State.ENABLED, pageable);
     }
 
     public List<Client> getByCollector(String username) {
-        return getRepository().findByCollectorAndCreditInProgressIsTrueAndStateOrderByQuarterAsc(username,
+        return getRepository().findByCreditCommercialUsernameAndCreditInProgressIsTrueAndStateOrderByQuarterAsc(username,
                 State.ENABLED);
     }
 

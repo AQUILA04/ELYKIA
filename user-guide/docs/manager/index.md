@@ -8,6 +8,8 @@ Ce guide accompagne les gestionnaires et secrétaires dans les tâches de pilota
 
 Le menu peut notamment donner accès au **Dashboard**, aux **Clients**, aux **Commerciaux**, aux **Articles**, au **Stock Commercial** (sélecteur **Crédit** / **Tontine**), aux **Ventes**, aux **Tontines**, aux **Dépenses**, à la **Configuration**, au **Rapport Journalier** et aux **Inventaires**. Certains éléments, comme les rapports mensuels, le recrutement ou ELYKIA IA, ne s’affichent que si la permission et le paramétrage nécessaires sont actifs.
 
+Dans la barre du haut, le sélecteur **Agence de travail** indique l’agence sur laquelle vous enregistrez. Choisissez-la avant une vente, une session ou une demande. Sans agence, l’enregistrement est refusé.
+
 | Priorité | Où intervenir | Finalité |
 |---|---|---|
 | Démarrer et contrôler l’activité | Caisse, Clients, Ventes | Sécuriser les opérations du jour et les portefeuilles. |

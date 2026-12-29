@@ -34,7 +34,6 @@ describe('HomePage', () => {
     deliveryStatus: 'SESSION_INPROGRESS',
     dailyStake: 1000,
     totalContribution: 120_000,
-    societyShare: 8_000,
     availableContribution: 112_000,
     validatedMonths: 4,
     currentMonthDays: 10,

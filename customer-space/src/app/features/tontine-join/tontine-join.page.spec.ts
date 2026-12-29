@@ -45,10 +45,10 @@ describe('TontineJoinPage', () => {
     );
     api.joinTontineSession.and.returnValue(
       of({
-        memberId: '42',
+        requestId: '42',
+        requestStatus: 'PENDING',
         sessionYear: 2026,
         dailyStake: 200,
-        initialPaymentStatus: null,
       }),
     );
     // NavController (Ionic) subscribes to router.events at construction.
@@ -208,7 +208,7 @@ describe('TontineJoinPage', () => {
     fixture.componentInstance.selectShortcut(200);
     await fixture.componentInstance.submit();
     expect(api.joinTontineSession).toHaveBeenCalledWith({ dailyStake: 200 });
-    expect(fixture.componentInstance.success?.memberId).toBe('42');
+    expect(fixture.componentInstance.success?.requestId).toBe('42');
   });
 
   it('submits selected pack id and adjusts daily stake', async () => {

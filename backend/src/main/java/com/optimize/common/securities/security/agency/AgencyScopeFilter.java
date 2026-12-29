@@ -62,8 +62,21 @@ public class AgencyScopeFilter extends OncePerRequestFilter {
 
         String profil = userDetails.getProfil();
         if (AgencyProfils.isGlobal(profil) || !AgencyProfils.isTerrain(profil)) {
-            // Global or unknown/other profil: no agency forced scope
-            filterChain.doFilter(request, response);
+            Long selectedAgencyId;
+            try {
+                selectedAgencyId = resolveGlobalAgency(request, userDetails);
+            } catch (IllegalArgumentException ex) {
+                response.sendError(HttpServletResponse.SC_BAD_REQUEST, "Agence de travail invalide.");
+                return;
+            }
+            if (selectedAgencyId != null) {
+                AgencyContext.setCurrentAgencyId(selectedAgencyId);
+            }
+            try {
+                filterChain.doFilter(request, response);
+            } finally {
+                AgencyContext.clear();
+            }
             return;
         }
 
@@ -82,5 +95,22 @@ public class AgencyScopeFilter extends OncePerRequestFilter {
         } finally {
             AgencyContext.clear();
         }
+    }
+
+    /**
+     * Le profil global choisit l'agence de travail. L'en-tête {@code X-Agency-Id}
+     * prime sur l'agence éventuellement portée par le compte. Une valeur illisible
+     * est refusée : elle ne doit pas être ignorée.
+     */
+    private static Long resolveGlobalAgency(HttpServletRequest request, UserDetailsImpl userDetails) {
+        String header = request.getHeader("X-Agency-Id");
+        if (header != null && !header.isBlank()) {
+            long parsed = Long.parseLong(header.trim());
+            if (parsed <= 0) {
+                throw new IllegalArgumentException(header);
+            }
+            return parsed;
+        }
+        return userDetails.getAgencyId();
     }
 }

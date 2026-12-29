@@ -15,22 +15,12 @@ public class TontineAllocationPolicyResolver {
     private final V3TontineAllocationPolicy v3Policy;
 
     public TontineAllocationPolicy resolve() {
-        String version = parameterService.getValue(TontineParameterConstant.SOCIETY_SHARE_VERSION);
-        if (TontineParameterConstant.SOCIETY_SHARE_VERSION_V3.equalsIgnoreCase(version)) {
-            return v3Policy;
-        }
-        if (TontineParameterConstant.SOCIETY_SHARE_VERSION_V2.equalsIgnoreCase(version)) {
-            return v2Policy;
-        }
-        return v1Policy;
+        return v3Policy;
     }
 
-    /** Version actuellement configurée (V1 par défaut), normalisée en majuscules. */
+    /** La part société est calculée uniquement par la politique V3. */
     public String currentVersion() {
-        String version = parameterService.getValue(TontineParameterConstant.SOCIETY_SHARE_VERSION);
-        return version == null || version.isBlank()
-                ? TontineParameterConstant.SOCIETY_SHARE_VERSION_V1
-                : version.trim().toUpperCase();
+        return TontineParameterConstant.SOCIETY_SHARE_VERSION_V3;
     }
 
     public boolean isV2() {

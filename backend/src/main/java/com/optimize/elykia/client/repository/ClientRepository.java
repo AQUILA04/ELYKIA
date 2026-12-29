@@ -26,9 +26,9 @@ import static com.optimize.common.entities.repository.spec.BaseSpecifications.fr
 
 public interface ClientRepository extends GenericRepository<Client, Long> {
 
-    List<Client> findByCollectorAndCreditInProgressIsTrueAndStateOrderByQuarterAsc(String username, State state);
+    List<Client> findByCreditCommercialUsernameAndCreditInProgressIsTrueAndStateOrderByQuarterAsc(String username, State state);
 
-    Page<Client> findByCollectorAndCreditInProgressIsTrueAndStateOrderByQuarterAsc(String username, State state,
+    Page<Client> findByCreditCommercialUsernameAndCreditInProgressIsTrueAndStateOrderByQuarterAsc(String username, State state,
             Pageable pageable);
 
     default Page<Client> elasticsearch(String keyword, String username, Boolean tontine, Pageable pageable) {
@@ -128,7 +128,7 @@ public interface ClientRepository extends GenericRepository<Client, Long> {
                 c.mll, c.syncDate, c.code, c.profilPhotoUrl, c.cardPhotoUrl, c.tontineCollector, c.createdDate, c.profilPhotoThumbUrl, c.cardPhotoThumbUrl, c.registrationSource,
                 c.activationStatus, c.capturedAt, c.lastRenewedAt, c.phoneVerifiedWithClient, c.activeCycleYear)
                 FROM Client c
-                WHERE (c.collector = :collector OR c.tontineCollector = :collector OR c.agencyCollector = :collector OR c.recoveryCollector = :collector)
+                WHERE (c.creditCommercialUsername = :collector OR c.tontineCommercialUsername = :collector OR c.agencyCommercialUsername = :collector OR c.recoveryCommercialUsername = :collector)
                   AND c.clientType = :clientType AND c.state = :state
                   AND c.activationStatus <> com.optimize.elykia.client.enumeration.ClientActivationStatus.ARCHIVED
                   AND (:activeOnly <> true OR c.activationStatus = com.optimize.elykia.client.enumeration.ClientActivationStatus.ACTIVE)
@@ -153,7 +153,7 @@ public interface ClientRepository extends GenericRepository<Client, Long> {
                 c.mll, c.syncDate, c.code, c.profilPhotoUrl, c.cardPhotoUrl, c.tontineCollector, c.createdDate, c.profilPhotoThumbUrl, c.cardPhotoThumbUrl, c.registrationSource,
                 c.activationStatus, c.capturedAt, c.lastRenewedAt, c.phoneVerifiedWithClient, c.activeCycleYear)
                 FROM Client c
-                WHERE c.tontineCollector = :collector AND c.clientType = :clientType AND c.state = :state
+                WHERE c.tontineCommercialUsername = :collector AND c.clientType = :clientType AND c.state = :state
             """)
     Page<ClientRespDto> findByTontineCollectorAndClientTypeAndState(String collector, ClientType clientType,
             State state, Pageable pageable);
@@ -166,7 +166,7 @@ public interface ClientRepository extends GenericRepository<Client, Long> {
                 c.mll, c.syncDate, c.code, c.profilPhotoUrl, c.cardPhotoUrl, c.tontineCollector, c.createdDate, c.profilPhotoThumbUrl, c.cardPhotoThumbUrl, c.registrationSource,
                 c.activationStatus, c.capturedAt, c.lastRenewedAt, c.phoneVerifiedWithClient, c.activeCycleYear)
                 FROM Client c
-                WHERE (c.collector = :collector OR c.tontineCollector = :collector OR c.agencyCollector = :collector OR c.recoveryCollector = :collector) AND c.clientType = :clientType AND c.state = :state
+                WHERE (c.creditCommercialUsername = :collector OR c.tontineCommercialUsername = :collector OR c.agencyCommercialUsername = :collector OR c.recoveryCommercialUsername = :collector) AND c.clientType = :clientType AND c.state = :state
             """)
     Page<ClientRespDto> findByCollectorAndTontineCollectorAndClientTypeAndState(String collector, ClientType clientType,
             State state, Pageable pageable);
@@ -298,11 +298,11 @@ public interface ClientRepository extends GenericRepository<Client, Long> {
        "WHERE c.state <> com.optimize.common.entities.enums.State.DELETED " +
        "AND (:#{#mobile != true} = true OR c.activationStatus <> com.optimize.elykia.client.enumeration.ClientActivationStatus.ARCHIVED) " +
        "AND (:#{#username == null} = true OR ( " +
-       "    (:#{#tontine == true} = true AND c.tontineCollector = :username) OR " +
+       "    (:#{#tontine == true} = true AND c.tontineCommercialUsername = :username) OR " +
        "    (:#{#mobile == true} = true AND " + ClientCommercialPredicates.ANY_EQUALS_C_USERNAME + ") OR " +
        "    (:#{#tontine != true AND #mobile != true} = true AND (" +
-       "        (:#{#collectorType == 'CREDIT'} = true AND c.collector = :username) OR " +
-       "        (:#{#collectorType == 'TONTINE'} = true AND c.tontineCollector = :username) OR " +
+       "        (:#{#collectorType == 'CREDIT'} = true AND c.creditCommercialUsername = :username) OR " +
+       "        (:#{#collectorType == 'TONTINE'} = true AND c.tontineCommercialUsername = :username) OR " +
        "        (:#{#collectorType != 'CREDIT' AND #collectorType != 'TONTINE'} = true AND " + ClientCommercialPredicates.ANY_EQUALS_C_USERNAME + ")" +
        "    ))" +
        ")) " +
@@ -343,9 +343,9 @@ public interface ClientRepository extends GenericRepository<Client, Long> {
             WHERE c.state <> com.optimize.common.entities.enums.State.DELETED
             AND c.activationStatus = :status
             AND (:#{#username == null} = true OR (
-                (:#{#collectorType == 'CREDIT'} = true AND c.collector = :username) OR
-                (:#{#collectorType == 'TONTINE'} = true AND c.tontineCollector = :username) OR
-                (:#{#collectorType != 'CREDIT' AND #collectorType != 'TONTINE'} = true AND (c.collector = :username OR c.tontineCollector = :username OR c.agencyCollector = :username OR c.recoveryCollector = :username))
+                (:#{#collectorType == 'CREDIT'} = true AND c.creditCommercialUsername = :username) OR
+                (:#{#collectorType == 'TONTINE'} = true AND c.tontineCommercialUsername = :username) OR
+                (:#{#collectorType != 'CREDIT' AND #collectorType != 'TONTINE'} = true AND (c.creditCommercialUsername = :username OR c.tontineCommercialUsername = :username OR c.agencyCommercialUsername = :username OR c.recoveryCommercialUsername = :username))
             ))
             """)
     long countClientsByActivationStatus(
@@ -358,9 +358,9 @@ public interface ClientRepository extends GenericRepository<Client, Long> {
             WHERE c.state <> com.optimize.common.entities.enums.State.DELETED
             AND c.activationStatus = com.optimize.elykia.client.enumeration.ClientActivationStatus.ACTIVE
             AND (:#{#username == null} = true OR (
-                (:#{#collectorType == 'CREDIT'} = true AND c.collector = :username) OR
-                (:#{#collectorType == 'TONTINE'} = true AND c.tontineCollector = :username) OR
-                (:#{#collectorType != 'CREDIT' AND #collectorType != 'TONTINE'} = true AND (c.collector = :username OR c.tontineCollector = :username OR c.agencyCollector = :username OR c.recoveryCollector = :username))
+                (:#{#collectorType == 'CREDIT'} = true AND c.creditCommercialUsername = :username) OR
+                (:#{#collectorType == 'TONTINE'} = true AND c.tontineCommercialUsername = :username) OR
+                (:#{#collectorType != 'CREDIT' AND #collectorType != 'TONTINE'} = true AND (c.creditCommercialUsername = :username OR c.tontineCommercialUsername = :username OR c.agencyCommercialUsername = :username OR c.recoveryCommercialUsername = :username))
             ))
             """)
     long countActiveClients(@Param("username") String username, @Param("collectorType") String collectorType);
@@ -374,9 +374,9 @@ public interface ClientRepository extends GenericRepository<Client, Long> {
             WHERE c.state <> com.optimize.common.entities.enums.State.DELETED
             AND c.creditInProgress = true
             AND (:#{#username == null} = true OR (
-                (:#{#collectorType == 'CREDIT'} = true AND c.collector = :username) OR
-                (:#{#collectorType == 'TONTINE'} = true AND c.tontineCollector = :username) OR
-                (:#{#collectorType != 'CREDIT' AND #collectorType != 'TONTINE'} = true AND (c.collector = :username OR c.tontineCollector = :username OR c.agencyCollector = :username OR c.recoveryCollector = :username))
+                (:#{#collectorType == 'CREDIT'} = true AND c.creditCommercialUsername = :username) OR
+                (:#{#collectorType == 'TONTINE'} = true AND c.tontineCommercialUsername = :username) OR
+                (:#{#collectorType != 'CREDIT' AND #collectorType != 'TONTINE'} = true AND (c.creditCommercialUsername = :username OR c.tontineCommercialUsername = :username OR c.agencyCommercialUsername = :username OR c.recoveryCommercialUsername = :username))
             ))
             """)
     long countClientsWithCreditInProgress(@Param("username") String username, @Param("collectorType") String collectorType);
@@ -390,9 +390,9 @@ public interface ClientRepository extends GenericRepository<Client, Long> {
             WHERE c.state <> com.optimize.common.entities.enums.State.DELETED
             AND c.isTontineMember = true
             AND (:#{#username == null} = true OR (
-                (:#{#collectorType == 'CREDIT'} = true AND c.collector = :username) OR
-                (:#{#collectorType == 'TONTINE'} = true AND c.tontineCollector = :username) OR
-                (:#{#collectorType != 'CREDIT' AND #collectorType != 'TONTINE'} = true AND (c.collector = :username OR c.tontineCollector = :username OR c.agencyCollector = :username OR c.recoveryCollector = :username))
+                (:#{#collectorType == 'CREDIT'} = true AND c.creditCommercialUsername = :username) OR
+                (:#{#collectorType == 'TONTINE'} = true AND c.tontineCommercialUsername = :username) OR
+                (:#{#collectorType != 'CREDIT' AND #collectorType != 'TONTINE'} = true AND (c.creditCommercialUsername = :username OR c.tontineCommercialUsername = :username OR c.agencyCommercialUsername = :username OR c.recoveryCommercialUsername = :username))
             ))
             """)
     long countTontineMembers(@Param("username") String username, @Param("collectorType") String collectorType);
@@ -407,9 +407,9 @@ public interface ClientRepository extends GenericRepository<Client, Long> {
             AND (c.creditInProgress IS NULL OR c.creditInProgress = false)
             AND c.isTontineMember = false
             AND (:#{#username == null} = true OR (
-                (:#{#collectorType == 'CREDIT'} = true AND c.collector = :username) OR
-                (:#{#collectorType == 'TONTINE'} = true AND c.tontineCollector = :username) OR
-                (:#{#collectorType != 'CREDIT' AND #collectorType != 'TONTINE'} = true AND (c.collector = :username OR c.tontineCollector = :username OR c.agencyCollector = :username OR c.recoveryCollector = :username))
+                (:#{#collectorType == 'CREDIT'} = true AND c.creditCommercialUsername = :username) OR
+                (:#{#collectorType == 'TONTINE'} = true AND c.tontineCommercialUsername = :username) OR
+                (:#{#collectorType != 'CREDIT' AND #collectorType != 'TONTINE'} = true AND (c.creditCommercialUsername = :username OR c.tontineCommercialUsername = :username OR c.agencyCommercialUsername = :username OR c.recoveryCommercialUsername = :username))
             ))
             """)
     long countClientsWithoutCreditNorTontine(@Param("username") String username, @Param("collectorType") String collectorType);
@@ -450,7 +450,7 @@ public interface ClientRepository extends GenericRepository<Client, Long> {
 
     @Query("""
             SELECT c FROM Client c
-            WHERE (c.collector = :collector OR c.tontineCollector = :collector OR c.agencyCollector = :collector OR c.recoveryCollector = :collector)
+            WHERE (c.creditCommercialUsername = :collector OR c.tontineCommercialUsername = :collector OR c.agencyCommercialUsername = :collector OR c.recoveryCommercialUsername = :collector)
               AND c.clientType = :clientType
               AND c.state = :state
             ORDER BY c.quarter ASC, c.lastname ASC, c.firstname ASC

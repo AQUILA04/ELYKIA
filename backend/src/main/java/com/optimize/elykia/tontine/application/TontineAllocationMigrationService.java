@@ -63,6 +63,7 @@ public class TontineAllocationMigrationService {
     private final TontineAvailableContributionAdjuster availableContributionAdjuster;
     private final TontineAllocationMigrationJobRunner jobRunner;
     private final PlatformTransactionManager transactionManager;
+    private final com.optimize.common.securities.service.ParameterService parameterService;
 
     public boolean isMigrationRunning() {
         return runRepository.findLatestByStatusIn(List.of(
@@ -72,10 +73,19 @@ public class TontineAllocationMigrationService {
     }
 
     public void assertWritesAllowed() {
-        if (isMigrationRunning()) {
+        if (isMigrationRunning() || cutoverBlocksWrites()) {
             throw new CustomValidationException(
                     "Recalcul des parts société en cours. Les opérations tontine sont temporairement suspendues.");
         }
+    }
+
+    private boolean cutoverBlocksWrites() {
+        String marker = parameterService.getValue(TontineParameterConstant.SOCIETY_SHARE_V3_CUTOVER);
+        if (marker == null || marker.isBlank()) {
+            return false;
+        }
+        String normalized = marker.trim().toUpperCase();
+        return !TontineParameterConstant.SOCIETY_SHARE_V3_CUTOVER_DONE.equals(normalized);
     }
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
@@ -159,6 +169,68 @@ public class TontineAllocationMigrationService {
 
         jobRunner.runAsync(run.getId());
         return run;
+    }
+
+    /** Comme {@link #startMigration}, pour une session déjà choisie par la bascule de déploiement. */
+    public TontineAllocationMigrationRun startMigrationForSession(
+            Long sessionId, String fromVersion, String toVersion, String triggeredBy) {
+        if (isMigrationRunning()) {
+            throw new CustomValidationException("Un recalcul de parts société est déjà en cours.");
+        }
+        TontineAllocationMigrationRun run = requiresNew().execute(status -> {
+            TontineSession session = sessionRepository.findById(sessionId)
+                    .orElseThrow(() -> new CustomValidationException("Session de tontine introuvable : " + sessionId));
+            long totalMembers = memberRepository.countEnabledBySessionId(session.getId());
+            TontineAllocationMigrationRun created = new TontineAllocationMigrationRun();
+            created.setSessionId(session.getId());
+            created.setFromVersion(fromVersion);
+            created.setToVersion(toVersion);
+            created.setStatus(TontineAllocationMigrationRunStatus.PENDING);
+            created.setTriggeredBy(triggeredBy);
+            created.setTotalMembers((int) totalMembers);
+            created.setProcessedMembers(0);
+            created.setFailedMembers(0);
+            created.setLastProcessedMemberId(0L);
+            return runRepository.saveAndFlush(created);
+        });
+        if (run == null || run.getId() == null) {
+            throw new IllegalStateException("Le run de recalcul n'a pas pu être enregistré.");
+        }
+        jobRunner.runAsync(run.getId());
+        return run;
+    }
+
+    public List<TontineSession> sessionsWithEnabledMembers() {
+        return sessionRepository.findAll().stream()
+                .filter(session -> memberRepository.countEnabledBySessionId(session.getId()) > 0)
+                .toList();
+    }
+
+    public boolean sessionHasSuccessfulV3Run(Long sessionId) {
+        return runRepository.findAll().stream().anyMatch(run ->
+                sessionId.equals(run.getSessionId())
+                        && TontineParameterConstant.SOCIETY_SHARE_VERSION_V3.equals(run.getToVersion())
+                        && run.getStatus() == TontineAllocationMigrationRunStatus.COMPLETED
+                        && (run.getFailedMembers() == null || run.getFailedMembers() == 0)
+                        && "deploy-v3".equals(run.getTriggeredBy()));
+    }
+
+    /**
+     * Relance un run PENDING ou RUNNING interrompu. Les membres déjà photographiés ne sont pas rejoués.
+     */
+    public TontineAllocationMigrationRun resumeInterruptedRun(Long runId) {
+        TontineAllocationMigrationRun run = runRepository.findById(runId)
+                .orElseThrow(() -> new CustomValidationException("Run de recalcul introuvable : " + runId));
+        if (run.getStatus() != TontineAllocationMigrationRunStatus.PENDING
+                && run.getStatus() != TontineAllocationMigrationRunStatus.RUNNING) {
+            throw new CustomValidationException("Seul un recalcul en cours ou en attente peut être repris.");
+        }
+        jobRunner.runAsync(run.getId());
+        return run;
+    }
+
+    public java.util.Optional<TontineAllocationMigrationRun> findLatestRun() {
+        return runRepository.findAll().stream().max((a, b) -> Long.compare(a.getId(), b.getId()));
     }
 
     /** Reprend un run échoué là où il s'est arrêté (les membres déjà traités ne sont pas rejoués). */

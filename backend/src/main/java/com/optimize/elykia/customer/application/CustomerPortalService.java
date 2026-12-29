@@ -127,6 +127,7 @@ public class CustomerPortalService {
         this.secretaryVerificationGuard = secretaryVerificationGuard;
     }
     private final TontineService tontineService;
+    private final com.optimize.elykia.tontine.application.TontineMembershipRequestService membershipRequestService;
     private final CommercialMobileMoneyConfigService commercialMobileMoneyConfigService;
     private final AppNotificationFacade appNotificationService;
     private final CustomerTontineMmSubmissionRepository tontineMmSubmissionRepository;
@@ -362,50 +363,24 @@ public class CustomerPortalService {
             throw new CustomValidationException("Aucune session de tontine ouverte.");
         }
 
-        TontineMemberDto memberDto = new TontineMemberDto();
-        memberDto.setClientId(client.getId());
-        memberDto.setSessionId(session.getId());
-        memberDto.setFrequency(TontineMemberFrequency.DAILY);
-        memberDto.setAmount(request.getDailyStake());
-        memberDto.setTontinePackId(request.getTontinePackId());
-
-        var registered = tontineService.registerMember(memberDto, TontineMemberRegistrationSource.CUSTOMER_SPACE);
-        Long memberId = registered.id();
-
-        String initialPaymentStatus = null;
-        Long automaticPaymentId = null;
-        if (request.getInitialPayment() != null && request.getAutomaticInitialPayment() != null) {
-            throw new CustomValidationException("Choisissez un seul mode de paiement.");
+        if (request.getInitialPayment() != null || request.getAutomaticInitialPayment() != null) {
+            throw new CustomValidationException(
+                    "Le premier versement se fait après acceptation de la demande d'adhésion.");
         }
-        if (request.getAutomaticInitialPayment() != null) {
-            CustomerAutomaticPaymentDto started = customerAutomaticPaymentService.startTontine(
-                    memberId,
-                    request.getDailyStake(),
-                    request.getAutomaticInitialPayment().getNetwork(),
-                    request.getAutomaticInitialPayment().getPhone());
-            initialPaymentStatus = started.getStatus();
-            automaticPaymentId = started.getSubmissionId();
-        } else if (request.getInitialPayment() != null) {
-            customerAutomaticPaymentService.assertManualAllowed();
-            CustomerTontineInitialPaymentRequest payment = request.getInitialPayment();
-            createTontineMmSubmission(
-                    client,
-                    memberId,
-                    payment.getMobileMoneyAmount(),
-                    payment.getMobileMoneyPhone(),
-                    payment.getMobileMoneyAmount(),
-                    payment.getMobileMoneyReference(),
-                    payment.getNotes(),
-                    payment.getPaymentProofId());
-            initialPaymentStatus = CustomerSubmissionStatus.INITIE.name();
-        }
+
+        var membershipRequest = membershipRequestService.submit(
+                client.getId(),
+                session.getId(),
+                TontineMemberFrequency.DAILY,
+                java.math.BigDecimal.valueOf(request.getDailyStake()),
+                null,
+                request.getTontinePackId());
 
         return CustomerTontineJoinResponse.builder()
-                .memberId(String.valueOf(memberId))
+                .requestId(String.valueOf(membershipRequest.getId()))
+                .requestStatus(membershipRequest.getStatus().name())
                 .sessionYear(sessionView.getYear())
                 .dailyStake(request.getDailyStake())
-                .initialPaymentStatus(initialPaymentStatus)
-                .automaticPaymentId(automaticPaymentId)
                 .build();
     }
 
@@ -422,7 +397,6 @@ public class CustomerPortalService {
                         : null)
                 .dailyStake(nullSafe(TontineMoney.toDouble(member.getAmount())))
                 .totalContribution(nullSafe(TontineMoney.toDouble(member.getTotalContribution())))
-                .societyShare(nullSafe(TontineMoney.toDouble(member.getSocietyShare())))
                 .availableContribution(nullSafe(TontineMoney.toDouble(member.getAvailableContribution())))
                 .validatedMonths(member.getValidatedMonths() != null ? member.getValidatedMonths() : 0)
                 .currentMonthDays(member.getCurrentMonthDays() != null ? member.getCurrentMonthDays() : 0)
@@ -465,7 +439,6 @@ public class CustomerPortalService {
                             sub.getMobileMoneyAmount(),
                             sub.getCreatedDate(),
                             Boolean.FALSE,
-                            0.0,
                             "INITIE"))
                     .toList();
             items = new ArrayList<>(pendingDtos);
@@ -514,7 +487,6 @@ public class CustomerPortalService {
                 submission.getMobileMoneyAmount(),
                 submission.getCreatedDate() != null ? submission.getCreatedDate() : LocalDateTime.now(clock),
                 Boolean.FALSE,
-                0.0,
                 "INITIE");
     }
 

@@ -27,29 +27,19 @@ Lorsque une session est ouverte et que vous n’y êtes pas encore inscrit :
 
 1. Choisissez un montant suggéré (**100**, **200**, **500** ou **1 000** FCFA) ou saisissez un montant libre (minimum **100 FCFA**).
 2. Consultez le rappel du montant mensuel (calculé sur **31 jours** par mois).
+3. Le texte sous la mise rappelle que le premier versement se fait après acceptation de la demande.
 
-### Premier paiement (facultatif)
+### Envoyer la demande
 
-1. Lisez le numéro indiqué pour envoyer votre premier dépôt (numéro de votre commercial ou de l’agence).
-2. Activez l’option **Premier paiement** si vous avez déjà effectué le transfert Mobile Money, ou pour le déclarer maintenant.
-3. Si besoin, consultez aussi les numéros **Mixx by YAS** / **Moov Money** affichés sous le formulaire.
-4. Ajoutez le **justificatif du transfert** (capture ou reçu PDF). Pour une capture, si une fenêtre **Autorisation requise** s’affiche, appuyez sur **Autoriser**. Si vous aviez déjà refusé, appuyez sur **Ouvrir les paramètres**, activez l’appareil photo ou les photos pour l'application, puis recommencez. La référence peut se remplir automatiquement : vérifiez-la.
-5. Renseignez :
-   - le **numéro d’envoi** ;
-   - le **montant envoyé** ;
-   - le **numéro de la transaction** (si non détecté) ;
-   - des notes si besoin.
-6. Appuyez sur **Confirmer mon inscription** (bouton en bas de l’écran).
+1. Appuyez sur **Confirmer mon inscription** (bouton en bas de l’écran).
+2. La demande part en attente de validation. Aucun membre n’est créé tant que l’agence n’a pas accepté.
+3. Le premier versement se fait après cette acceptation, depuis **Tontine**.
 
-Si l’écran propose **Payer depuis l’application**, vous pouvez régler ce premier dépôt depuis votre mobile money. Choisissez **Mixx by Yas** ou **Flooz**, lisez les frais de retrait, les frais du réseau et le total prélevé, saisissez votre numéro, puis confirmez l’inscription. La demande de paiement arrive sur votre téléphone.
+### Après la demande
 
-Sans premier paiement, appuyez directement sur **Confirmer mon inscription**.
-
-### Après l’inscription
-
-1. L’écran de bienvenue confirme votre inscription à la session.
-2. Si vous avez déclaré un transfert, le message indique qu’il est **en cours de vérification**. Si vous avez payé depuis l’application, confirmez la demande sur votre téléphone.
-3. Appuyez sur **Voir ma tontine** pour ouvrir le détail, ou sur **Accueil**.
+1. L’écran confirme que la demande est en attente, avec la mise choisie.
+2. Appuyez sur **Voir mes tontines** ou sur **Accueil**.
+3. Quand la demande est acceptée, la session apparaît dans **Tontine** et vous pouvez déclarer vos cotisations.
 
 <!-- CAPTURE À INSÉRER : Écran de bienvenue après inscription. -->
 

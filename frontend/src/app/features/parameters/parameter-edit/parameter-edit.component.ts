@@ -79,9 +79,9 @@ export class ParameterEditComponent implements OnInit {
     if (this.isSocietyShareVersion) {
       this.isBooleanValue = false;
       const normalized = (value || '').toString().trim().toUpperCase();
-      const nextValue = this.societyShareVersionOptions.includes(normalized as 'V1' | 'V2' | 'V3')
+      const nextValue = this.societyShareVersionOptions.includes(normalized as 'V3')
         ? normalized
-        : 'V1';
+        : 'V3';
       if (this.form.get('value')?.value !== nextValue) {
         this.form.patchValue({ value: nextValue }, { emitEvent: false });
       }

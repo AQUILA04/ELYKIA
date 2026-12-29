@@ -578,8 +578,8 @@ app:
         description: Activer la valorisation FIFO du stock magasin (lots et coût réel des sorties)
       init-data[5]:
         key: TONTINE_SOCIETY_SHARE_VERSION
-        value: V2
-        description: "Version du calcul part société tontine (V1=mois calendaires entamés, V2=mois réellement cotisés, V3=une mise dès qu'un mois est entamé puis une par bloc de 31 jours collectés). Le basculement déclenche un recalcul automatique."
+        value: V3
+        description: "Version du calcul part société tontine. Seule V3 est acceptée : une mise dès qu'un mois est entamé puis une par bloc de 31 jours collectés."
       init-data[6]:
         key: ENABLED_AUTO_STOCK_PRICE_REALIGNMENT
         value: false

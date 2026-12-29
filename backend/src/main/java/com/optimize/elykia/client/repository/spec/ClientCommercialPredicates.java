@@ -12,20 +12,21 @@ import jakarta.persistence.criteria.Root;
 public final class ClientCommercialPredicates {
 
     public static final String[] COLLECTOR_FIELDS = {
-            "collector", "tontineCollector", "agencyCollector", "recoveryCollector"
+            "creditCommercialUsername", "tontineCommercialUsername",
+            "agencyCommercialUsername", "recoveryCommercialUsername"
     };
 
     public static final String ANY_EQUALS_C_USERNAME =
-            "(c.collector = :username OR c.tontineCollector = :username"
-                    + " OR c.agencyCollector = :username OR c.recoveryCollector = :username)";
+            "(c.creditCommercialUsername = :username OR c.tontineCommercialUsername = :username"
+                    + " OR c.agencyCommercialUsername = :username OR c.recoveryCommercialUsername = :username)";
 
     public static final String ANY_EQUALS_C_COLLECTOR =
-            "(c.collector = :collector OR c.tontineCollector = :collector"
-                    + " OR c.agencyCollector = :collector OR c.recoveryCollector = :collector)";
+            "(c.creditCommercialUsername = :collector OR c.tontineCommercialUsername = :collector"
+                    + " OR c.agencyCommercialUsername = :collector OR c.recoveryCommercialUsername = :collector)";
 
     public static final String ANY_EQUALS_C_COMMERCIAL =
-            "(c.collector = :commercial OR c.tontineCollector = :commercial"
-                    + " OR c.agencyCollector = :commercial OR c.recoveryCollector = :commercial)";
+            "(c.creditCommercialUsername = :commercial OR c.tontineCommercialUsername = :commercial"
+                    + " OR c.agencyCommercialUsername = :commercial OR c.recoveryCommercialUsername = :commercial)";
 
     private ClientCommercialPredicates() {
     }
@@ -54,28 +55,28 @@ public final class ClientCommercialPredicates {
 
     public static Predicate collectorEquals(Root<Client> root, CriteriaBuilder cb, String username, String collectorType) {
         if ("CREDIT".equalsIgnoreCase(collectorType)) {
-            return cb.equal(root.get("collector"), username);
+            return cb.equal(root.get("creditCommercialUsername"), username);
         }
         if ("TONTINE".equalsIgnoreCase(collectorType)) {
-            return cb.equal(root.get("tontineCollector"), username);
+            return cb.equal(root.get("tontineCommercialUsername"), username);
         }
         return anyCollectorEquals(root, cb, username);
     }
 
     public static Predicate anyCollectorEquals(Root<Client> root, CriteriaBuilder cb, String username) {
         return cb.or(
-                cb.equal(root.get("collector"), username),
-                cb.equal(root.get("tontineCollector"), username),
-                cb.equal(root.get("agencyCollector"), username),
-                cb.equal(root.get("recoveryCollector"), username));
+                cb.equal(root.get("creditCommercialUsername"), username),
+                cb.equal(root.get("tontineCommercialUsername"), username),
+                cb.equal(root.get("agencyCommercialUsername"), username),
+                cb.equal(root.get("recoveryCommercialUsername"), username));
     }
 
     public static Predicate anyCollectorLikeIgnoreCase(Root<Client> root, CriteriaBuilder cb, String value) {
         String pattern = "%" + value.trim().toLowerCase() + "%";
         return cb.or(
-                cb.like(cb.lower(root.get("collector")), pattern),
-                cb.like(cb.lower(root.get("tontineCollector")), pattern),
-                cb.like(cb.lower(root.get("agencyCollector")), pattern),
-                cb.like(cb.lower(root.get("recoveryCollector")), pattern));
+                cb.like(cb.lower(root.get("creditCommercialUsername")), pattern),
+                cb.like(cb.lower(root.get("tontineCommercialUsername")), pattern),
+                cb.like(cb.lower(root.get("agencyCommercialUsername")), pattern),
+                cb.like(cb.lower(root.get("recoveryCommercialUsername")), pattern));
     }
 }

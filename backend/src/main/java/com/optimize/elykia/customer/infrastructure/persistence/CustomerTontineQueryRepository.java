@@ -25,7 +25,6 @@ public interface CustomerTontineQueryRepository extends Repository<TontineMember
                 tm.deliveryStatus,
                 CAST(tm.amount AS Double),
                 CAST(tm.totalContribution AS Double),
-                CAST(tm.societyShare AS Double),
                 CAST(tm.availableContribution AS Double),
                 tm.validatedMonths,
                 tm.currentMonthDays,
@@ -51,7 +50,6 @@ public interface CustomerTontineQueryRepository extends Repository<TontineMember
                 CAST(tc.amount AS Double),
                 tc.collectionDate,
                 tc.isDeliveryCollection,
-                CAST(tc.societyShareAmount AS Double),
                 CASE WHEN tc.state = com.optimize.common.entities.enums.State.ENABLED THEN 'VALIDE' ELSE 'INITIE' END
             )
             FROM TontineCollection tc

@@ -59,15 +59,16 @@ class ClientCommercialPredicatesTest {
     @Test
     void jpqlFragmentsCoverEveryCollectorRole() {
         assertThat(ClientCommercialPredicates.COLLECTOR_FIELDS).containsExactly(
-                "collector", "tontineCollector", "agencyCollector", "recoveryCollector");
+                "creditCommercialUsername", "tontineCommercialUsername",
+                "agencyCommercialUsername", "recoveryCommercialUsername");
         assertThat(ClientCommercialPredicates.ANY_EQUALS_C_USERNAME)
-                .contains("c.collector = :username")
-                .contains("c.tontineCollector = :username")
-                .contains("c.agencyCollector = :username")
-                .contains("c.recoveryCollector = :username");
+                .contains("c.creditCommercialUsername = :username")
+                .contains("c.tontineCommercialUsername = :username")
+                .contains("c.agencyCommercialUsername = :username")
+                .contains("c.recoveryCommercialUsername = :username");
         assertThat(ClientCommercialPredicates.ANY_EQUALS_C_COLLECTOR)
-                .contains("c.agencyCollector = :collector");
+                .contains("c.agencyCommercialUsername = :collector");
         assertThat(ClientCommercialPredicates.ANY_EQUALS_C_COMMERCIAL)
-                .contains("c.agencyCollector = :commercial");
+                .contains("c.agencyCommercialUsername = :commercial");
     }
 }

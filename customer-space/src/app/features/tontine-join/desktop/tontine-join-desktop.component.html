@@ -10,9 +10,9 @@
 
   <div class="desk-card success-card" *ngIf="success()">
     <div class="success-icon"><ion-icon name="checkmark-circle-outline"></ion-icon></div>
-    <h2>Inscription réussie</h2>
-    <p class="desk-muted" style="margin-bottom:16px;">Votre participation à la session est enregistrée.</p>
-    <ion-button expand="block" class="elyk-btn-gold" (click)="goDetail.emit()">Voir ma tontine</ion-button>
+    <h2>Demande envoyée</h2>
+    <p class="desk-muted" style="margin-bottom:16px;">Votre demande d’adhésion est en attente de validation. Le premier versement se fait après acceptation.</p>
+    <ion-button expand="block" class="elyk-btn-gold" (click)="goDetail.emit()">Voir mes tontines</ion-button>
   </div>
 
   <div class="elyk-skeleton-card" *ngIf="isLoadingSession() && !success()"></div>
@@ -52,10 +52,7 @@
         </app-elyk-outlined-field>
       </form>
 
-      <label style="display:flex;align-items:center;gap:10px;margin:16px 0;">
-        <ion-checkbox [checked]="includeInitialPayment()" (ionChange)="togglePayment.emit($any($event).detail.checked)"></ion-checkbox>
-        Déclarer un premier versement maintenant
-      </label>
+      <p class="desk-muted" style="margin:16px 0;">Le premier versement se fait après acceptation de la demande.</p>
 
       <ng-container *ngIf="includeInitialPayment()">
         <app-payment-collection

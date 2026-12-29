@@ -7,6 +7,8 @@ import lombok.Getter;
 @Builder
 public class CustomerTontineJoinResponse {
     private String memberId;
+    private String requestId;
+    private String requestStatus;
     private Integer sessionYear;
     private Double dailyStake;
     /** "INITIE" ou "EN_COURS" si un premier paiement a été lancé, sinon null. */
