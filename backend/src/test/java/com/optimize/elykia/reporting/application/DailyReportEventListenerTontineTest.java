@@ -39,6 +39,8 @@ class DailyReportEventListenerTontineTest {
     private TontineCatchupNotificationService tontineCatchupNotificationService;
     @Mock
     private AppNotificationFacade appNotificationService;
+    @Mock
+    private com.optimize.elykia.finance.infrastructure.persistence.DailyOperationLogRepository operationLogRepository;
 
     @InjectMocks
     private DailyReportEventListener listener;

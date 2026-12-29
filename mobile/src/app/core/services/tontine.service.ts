@@ -577,7 +577,7 @@ export class TontineService {
         const deliveries = await this.deliveryRepo.getByMemberAndCommercial(memberId, username);
         for (const delivery of deliveries) {
             const status = String(delivery.status || '').toUpperCase();
-            if (status !== 'CANCELLED' && status !== 'CANCELED' && status !== 'DELIVERED') {
+            if (status !== 'CANCELLED' && status !== 'CANCELED') {
                 await this.deliveryRepo.setStatus(String(delivery.id), 'CANCELLED');
             }
         }

@@ -38,6 +38,16 @@ test.describe('Mobile System — substitutes, secretary verification, overdue pr
     expect([401, 403]).toContain(unauthPreview.status);
   });
 
+  test('commercial cannot cancel a delivered tontine handover', async () => {
+    const token = await signIn(process.env['E2E_COMMERCIAL_USERNAME'] ?? 'COM020');
+    const cancel = await fetch(`${API_URL}/api/v1/tontines/deliveries/999999991/cancel-delivered`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ reason: 'Tentative commerciale G12' }),
+    });
+    expect([401, 403, 404]).toContain(cancel.status);
+  });
+
   test('commercial cannot open the secretary verification queue', async () => {
     const token = await signIn(process.env['E2E_COMMERCIAL_USERNAME'] ?? 'COM020');
     const forbidden = await fetch(`${API_URL}/api/v1/clients/secretary-verification`, {

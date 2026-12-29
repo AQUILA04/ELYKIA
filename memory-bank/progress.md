@@ -32,6 +32,6 @@
 
 ## Suite
 
-- G5 suspension, alertes et profil mergé dans `migration-develop` (`4d2121e`, Backend `2.57.13`, Frontend `3.37.13`, Flyway `V144`). G15 mergé (Backend `2.57.12`, Frontend `3.37.12`). G16 mergé (Backend `2.57.11`, Frontend `3.37.11`, Mobile `3.15.7`, Espace client `0.27.5`, Flyway `V143`, SQLite `v60`). Suite : lots suivants du plan d’audit.
+- G12 extourne du crédit échu en cours de PR (Backend `2.57.15`, Frontend `3.37.15`, Mobile `3.15.8`). V2-C1 mergé (Backend `2.57.14`, Frontend `3.37.14`, Flyway `V145`). G5 mergé (Backend `2.57.13`, Frontend `3.37.13`, Flyway `V144`). Suite : lots suivants du plan d’audit.
 
 Feuille de route 2027 structurée et vérifiée sur `migration-develop` dans [`.cursor/plans/plan_implementation_migration_2027.plan.md`](../.cursor/plans/plan_implementation_migration_2027.plan.md) (complétant `ordre_migration_frontend_2027.plan.md`) : Étape 0 (arbitrages `CH/Q` + maquettes HTML), Étapes 1–2 (Validation clients 2027 + migration `clients` + mobile `v47` + espace client), Étape 3 (Packs tontine sur Tontine v2 + alignement mobile Lot 9 `v48`), Étape 4 (Personnel & Paie, nouveau module `payroll` + `equipe` + mobile `v49`), Étape 5 (`pilotage`), Étape 6 (`admin`, suppression code `@Deprecated(forRemoval = true)`, raccordement `year_end_closure.plan.md`). Prochaine migration Flyway libre : `V110`.

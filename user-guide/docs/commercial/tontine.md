@@ -257,7 +257,7 @@ Dans le menu latéral gauche, cliquez sur **Tontines** puis sur **Livraison**. C
 1. Ouvrez **Tontines > Commandes**.
 2. Sur une commande pas encore remise, **Changer la date prévue** enregistre uniquement le jour convenu. Les articles et le montant restent les mêmes.
 3. **Annuler la commande** retire la commande. Une nouvelle commande peut ensuite être saisie pour le même membre.
-4. **Tontines > Remises** liste les remises faites. **Annuler la livraison** n'apparaît que pour une remise déjà faite : indiquez le motif. La vente est défaite, le stock tontine du commercial revient, et une nouvelle remise redevient possible.
+4. **Tontines > Remises** liste les remises faites. **Annuler la livraison** n'apparaît que pour une remise déjà faite : indiquez le motif. La vente est défaite, le stock tontine du commercial revient, le crédit échu éventuellement imputé retrouve son reste, et une nouvelle remise redevient possible.
 5. **Tontines > Pilotage des livraisons** montre, pour chaque membre, s'il a une commande, si la marchandise est chez le commercial, et s'il a déjà été remis.
 
 ---
@@ -341,3 +341,4 @@ Lors de la remise des articles d'une session tontine clôturée, si le membre po
 2. **Si la cotisation ne suffit pas à solder le crédit échu** : l'intégralité du disponible est affectée au crédit ; le membre passe à l'état **Soldé sans livraison** et aucune marchandise tontine n'est remise.
 3. **S'il reste un disponible après règlement du crédit échu** : ce reste devient le plafond d'articles livrables. Si la commande dépasse ce reste, elle doit être réduite avant la remise.
 4. Sur la fiche membre, **Annuler le solde sans marchandise** extourne le crédit imputé et restitue le disponible tontine. Cette action n’est proposée que lorsque le membre est **Soldé sans livraison** après imputation du crédit échu.
+5. Si une remise déjà faite est annulée depuis **Tontines > Remises**, le crédit échu imputé à cette remise retrouve aussi son reste, une seule fois. Le crédit réapparaît alors parmi les crédits en cours.

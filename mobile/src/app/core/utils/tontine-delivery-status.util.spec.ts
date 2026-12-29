@@ -82,6 +82,13 @@ describe('tontine-delivery-status.util', () => {
         expect(pickMemberTontineDelivery([{ id: 'gone', status: 'CANCELLED', requestDate: '2026-01-01' }], 'PENDING')).toBeNull();
     });
 
+    it('lets a new order start after a delivered handover was cancelled on the server', () => {
+        expect(pickMemberTontineDelivery(
+            [{ id: 'delivered-then-cancelled', status: 'CANCELLED', requestDate: '2026-04-01' }],
+            'VALIDATED',
+        )).toBeNull();
+    });
+
     it('backfills a status-less synced delivery from the member status', () => {
         const picked = pickMemberTontineDelivery([{ id: 'd1', status: null, requestDate: '2026-05-01' }], 'PENDING');
         expect(picked?.id).toBe('d1');

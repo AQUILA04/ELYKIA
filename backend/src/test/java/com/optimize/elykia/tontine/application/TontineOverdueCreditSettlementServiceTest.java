@@ -164,6 +164,36 @@ class TontineOverdueCreditSettlementServiceTest {
     }
 
     @Test
+    void reverseSettlements_refusesAnImputationWithoutRecoveryTimeline() {
+        TontineMember member = member(4L, 103L, 0.0);
+        TontineCreditSettlement entry = new TontineCreditSettlement();
+        entry.setId(78L);
+        entry.setTontineMember(member);
+        entry.setCreditId(401L);
+        entry.setTontineDeliveryId(54L);
+        entry.setAmount(TontineMoney.of(6_000.0));
+        entry.setReversed(false);
+        when(settlementRepository.findByTontineDeliveryIdAndReversedFalseOrderByIdAsc(54L))
+                .thenReturn(List.of(entry));
+
+        assertThrows(com.optimize.common.entities.exception.CustomValidationException.class,
+                () -> service.reverseSettlementsForDelivery(54L, "admin"));
+        verify(creditRecoveryUseCase, never()).cancelRecovery(any());
+        assertEquals(0, TontineMoney.ZERO.compareTo(member.getAvailableContribution()));
+    }
+
+    @Test
+    void reverseSettlements_secondCallRestoresNothing() {
+        when(settlementRepository.findByTontineDeliveryIdAndReversedFalseOrderByIdAsc(54L))
+                .thenReturn(List.of());
+
+        BigDecimal restored = service.reverseSettlementsForDelivery(54L, "admin");
+
+        assertEquals(0, TontineMoney.ZERO.compareTo(restored));
+        verify(creditRecoveryUseCase, never()).cancelRecovery(any());
+    }
+
+    @Test
     void replayWithExistingSettlement_subtractsAlreadySettledAmountFromRemaining() {
         TontineMember member = member(6L, 105L, 10_000.0);
         TontineDelivery delivery = delivery(55L, member);

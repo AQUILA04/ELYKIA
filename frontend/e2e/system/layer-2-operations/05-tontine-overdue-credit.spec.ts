@@ -57,5 +57,30 @@ test.describe('Layer 2 — Overdue credit settled first at tontine delivery @lay
       expect(cancel.status).toBeGreaterThanOrEqual(400);
       await invariants.tontine.assertUnchanged(before, { memberId: candidate.id });
     });
+
+    test('cancel-delivered without a reason is refused and a commercial cannot cancel a delivered handover', async () => {
+      const admin = await signInAs('admin');
+      const commercial = await signInAs('commercial');
+      const noReason = await rawApi('/api/v1/tontines/deliveries/999999991/cancel-delivered', {
+        method: 'POST',
+        token: admin.token,
+        body: { reason: '' },
+      });
+      expect(noReason.status).toBeGreaterThanOrEqual(400);
+
+      const forbidden = await rawApi('/api/v1/tontines/deliveries/999999991/cancel-delivered', {
+        method: 'POST',
+        token: commercial.token,
+        body: { reason: 'Tentative commerciale' },
+      });
+      expect([401, 403, 404]).toContain(forbidden.status);
+
+      const missing = await rawApi('/api/v1/tontines/deliveries/999999991/cancel-delivered', {
+        method: 'POST',
+        token: admin.token,
+        body: { reason: 'Motif G12' },
+      });
+      expect(missing.status).toBeGreaterThanOrEqual(400);
+    });
   });
 });
