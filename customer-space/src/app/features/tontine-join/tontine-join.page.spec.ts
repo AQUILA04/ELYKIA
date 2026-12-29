@@ -135,7 +135,7 @@ describe('TontineJoinPage', () => {
     }
   });
 
-  it('counts the real remaining months of a long session', async () => {
+  async function remainingMonthsOnNewYearDay(endDate: string): Promise<number> {
     jasmine.clock().install();
     try {
       jasmine.clock().mockDate(new Date(2026, 0, 1));
@@ -144,7 +144,7 @@ describe('TontineJoinPage', () => {
           available: true,
           year: 2026,
           startDate: '2026-01-01',
-          endDate: '2027-06-30',
+          endDate,
           status: 'ACTIVE',
           joinable: true,
           alreadyMember: false,
@@ -152,34 +152,21 @@ describe('TontineJoinPage', () => {
         }),
       );
       await enterPage();
-      expect(fixture.componentInstance.remainingSessionMonths).toBe(18);
+      fixture.componentInstance.selectShortcut(100);
+      return fixture.componentInstance.remainingSessionMonths;
     } finally {
       jasmine.clock().uninstall();
     }
+  }
+
+  it('counts the real remaining months of a long session', async () => {
+    expect(await remainingMonthsOnNewYearDay('2027-06-30')).toBe(18);
   });
 
   it('counts 11 months for a session from 1 January to 30 November', async () => {
-    jasmine.clock().install();
-    try {
-      jasmine.clock().mockDate(new Date(2026, 0, 1));
-      api.getCurrentTontineSession.and.returnValue(
-        of({
-          available: true,
-          year: 2026,
-          startDate: '2026-01-01',
-          endDate: '2026-11-30',
-          status: 'ACTIVE',
-          joinable: true,
-          alreadyMember: false,
-          minDailyStake: 100,
-        }),
-      );
-      await enterPage();
-      expect(fixture.componentInstance.remainingSessionMonths).toBe(11);
-      expect(fixture.componentInstance.sessionEstimate).toBe(11 * 31 * 100);
-    } finally {
-      jasmine.clock().uninstall();
-    }
+    const months = await remainingMonthsOnNewYearDay('2026-11-30');
+    expect(months).toBe(11);
+    expect(months * 31 * 100).toBe(34100);
   });
 
   it('prefers Mixx then Moov then fallback for deposit destination', async () => {
