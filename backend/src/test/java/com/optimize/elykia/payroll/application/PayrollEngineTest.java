@@ -132,7 +132,7 @@ class PayrollEngineTest {
                 runRepository, payslipRepository, paymentRepository, dailyEarningRepository,
                 adjustmentRepository, advanceRepository, loanInstallmentRepository, loanRepository,
                 deductionRepository, staffDirectoryService, debtService, userService, treasuryGateway, fixedClock,
-                monthReadiness, salaryExpense);
+                monthReadiness, salaryExpense, scaleService);
         exitService = new StaffExitSettlementService(
                 exitSettlementRepository, staffDirectoryService, userService, treasuryGateway, fixedClock,
                 contractLifecycle, loanRepository, userRepository, assignmentRepository,
@@ -141,6 +141,7 @@ class PayrollEngineTest {
         lenient().when(userService.getCurrentUser()).thenReturn(userWithUsername("manager1"));
         lenient().when(salaryExpense.record(any(), any(), any(), any(), any(), any())).thenReturn(77L);
         lenient().when(staffDirectoryService.getActiveContract(any())).thenReturn(null);
+        lenient().when(scaleRepository.findApplicableScales(any(), any(), any())).thenReturn(List.of());
         lenient().when(loanRepository.findByStaffMemberIdAndStatusOrderByIdDesc(any(), any())).thenReturn(List.of());
     }
 
@@ -494,6 +495,7 @@ class PayrollEngineTest {
         // Une campagne seulement préparée reste invisible pour le collaborateur
         validated.setStatus(PayrollRunStatus.PREPARED);
         assertTrue(runService.getMyRemuneration("2026-06").payslips().isEmpty());
+        assertTrue(self.scaleRules() != null);
     }
 
     @Test

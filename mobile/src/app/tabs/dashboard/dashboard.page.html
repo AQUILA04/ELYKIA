@@ -116,6 +116,7 @@
 
   <div class="deposits-section">
     <ion-button fill="clear" (click)="openMyCash()">Ma journée</ion-button>
+    <ion-button fill="clear" routerLink="/my-remuneration" data-testid="e2e-dashboard-my-remuneration">Ma rémunération</ion-button>
   </div>
   @if (featureFlagService.isFeatureEnabled(featureFlags.VersementHistory)) {
   <div class="deposits-section">

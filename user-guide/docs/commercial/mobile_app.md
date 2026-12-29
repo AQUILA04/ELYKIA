@@ -473,6 +473,13 @@ Ce montant correspond très exactement aux espèces physiques que le caissier va
 4. Indiquez une note si besoin, puis touchez **Signer la journée**. Le guichet voit ce récapitulatif sur votre fiche.
 5. Sans réseau, la signature reste sur le téléphone et part à la prochaine synchronisation.
 
+### E. Ma rémunération et Mon dossier
+1. Ouvrez **Plus**, section **Personnel**, puis **Ma rémunération**. Vous pouvez aussi toucher **Ma rémunération** sur le tableau de bord.
+2. Après synchronisation, l'écran reprend le salaire de base, le variable du mois, le gain du jour et les bulletins des campagnes validées. Un jour clos s'affiche **Figé**.
+3. Hors ligne, si des ventes, mises ou collectes du jour ne sont pas encore parties, le gain du jour porte la mention **Estimation**.
+4. Touchez **Ouvrir** sur un bulletin pour enregistrer le PDF. Le code d'authenticité est celui du bulletin.
+5. **Mon dossier** montre votre identité et le contrat actif. Ces deux écrans se relisent ensuite sans réseau.
+
 ---
 
 ## 9. Sécurité et conseils pratiques pour le terrain

@@ -117,11 +117,12 @@ export class DatabaseService {
     await this.ensureL3Columns();
     await this.ensureG8Columns();
     await this.ensureG10Tables();
+    await this.ensureG4PayrollSchema();
 
     // 2. Migrations incrémentielles (natif uniquement).
     // Sur le web, createTables() porte le schéma complet ; on aligne user_version sans rejouer les ALTER.
     const currentVersion = await this.db.getVersion();
-    const targetVersion = 58; // v58 : grille tontine locale et file des demandes d'annulation (v57 réservé G4)
+    const targetVersion = 59; // v59 : miroir paie (dossier, barème, PDF). v57 trou, v58 G10.
     const dbVersion = currentVersion.version ?? 2;
 
     console.log('=== DATABASE VERSION CHECK ===');
@@ -766,6 +767,27 @@ export class DatabaseService {
             flatAmount REAL NOT NULL DEFAULT 0,
             minThreshold REAL NOT NULL DEFAULT 0,
             maxCap REAL,
+            overrideRate REAL,
+            overrideFlat REAL,
+            syncedAt TEXT
+        );
+
+        CREATE TABLE IF NOT EXISTS payroll_staff_profile_copy (
+            commercialUsername TEXT PRIMARY KEY,
+            staffMemberId INTEGER,
+            matricule TEXT,
+            fullName TEXT,
+            jobRoleCode TEXT,
+            phoneNumber TEXT,
+            email TEXT,
+            status TEXT,
+            contractNumber TEXT,
+            contractTypeCode TEXT,
+            remunerationMode TEXT,
+            baseSalary REAL,
+            contractStartDate TEXT,
+            contractEndDate TEXT,
+            contractStatus TEXT,
             syncedAt TEXT
         );
 
@@ -790,8 +812,12 @@ export class DatabaseService {
             paidAmount REAL NOT NULL DEFAULT 0,
             paymentStatus TEXT NOT NULL DEFAULT 'UNPAID',
             authenticityCode TEXT,
+            pdfPath TEXT,
             syncedAt TEXT
         );
+
+        CREATE UNIQUE INDEX IF NOT EXISTS uq_payroll_daily_earning_copy_user_date
+            ON payroll_daily_earning_copy (commercialUsername, businessDate);
 
         -- Substituts d'articles en rupture (v51)
         CREATE TABLE IF NOT EXISTS article_substitutes (
@@ -2388,6 +2414,49 @@ export class DatabaseService {
       await this.db.execute('ALTER TABLE clients ADD COLUMN tontineAssignmentStatus TEXT');
     }
     await this.db.execute('DROP TABLE IF EXISTS id_mappings');
+  }
+
+  private async ensureG4PayrollSchema(): Promise<void> {
+    if (!this.db) {
+      return;
+    }
+    await this.db.execute(`
+      CREATE TABLE IF NOT EXISTS payroll_staff_profile_copy (
+        commercialUsername TEXT PRIMARY KEY,
+        staffMemberId INTEGER,
+        matricule TEXT,
+        fullName TEXT,
+        jobRoleCode TEXT,
+        phoneNumber TEXT,
+        email TEXT,
+        status TEXT,
+        contractNumber TEXT,
+        contractTypeCode TEXT,
+        remunerationMode TEXT,
+        baseSalary REAL,
+        contractStartDate TEXT,
+        contractEndDate TEXT,
+        contractStatus TEXT,
+        syncedAt TEXT
+      )
+    `);
+    const scaleInfo = await this.db.query('PRAGMA table_info(payroll_active_scale_copy)');
+    const scaleCols = new Set((scaleInfo.values || []).map((row: { name: string }) => row.name));
+    if (scaleCols.size > 0 && !scaleCols.has('overrideRate')) {
+      await this.db.execute('ALTER TABLE payroll_active_scale_copy ADD COLUMN overrideRate REAL');
+    }
+    if (scaleCols.size > 0 && !scaleCols.has('overrideFlat')) {
+      await this.db.execute('ALTER TABLE payroll_active_scale_copy ADD COLUMN overrideFlat REAL');
+    }
+    const slipInfo = await this.db.query('PRAGMA table_info(payroll_payslip_copy)');
+    const slipCols = new Set((slipInfo.values || []).map((row: { name: string }) => row.name));
+    if (slipCols.size > 0 && !slipCols.has('pdfPath')) {
+      await this.db.execute('ALTER TABLE payroll_payslip_copy ADD COLUMN pdfPath TEXT');
+    }
+    await this.db.execute(`
+      CREATE UNIQUE INDEX IF NOT EXISTS uq_payroll_daily_earning_copy_user_date
+        ON payroll_daily_earning_copy (commercialUsername, businessDate)
+    `);
   }
 
   private async ensureG1bColumns(): Promise<void> {

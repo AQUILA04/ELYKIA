@@ -1,5 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { DatabaseService } from '../services/database.service';
+import { estimateCommissionLikeServer } from '../utils/payroll-offline-estimator';
 
 export interface PayrollSummaryCopy {
   commercialUsername: string;
@@ -20,6 +21,8 @@ export interface PayrollActiveScaleRuleCopy {
   flatAmount: number;
   minThreshold: number;
   maxCap?: number | null;
+  overrideRate?: number | null;
+  overrideFlat?: number | null;
 }
 
 export interface PayrollDailyEarningCopy {
@@ -43,6 +46,26 @@ export interface PayrollPayslipCopy {
   paidAmount: number;
   paymentStatus: string;
   authenticityCode?: string | null;
+  pdfPath?: string | null;
+  syncedAt?: string | null;
+}
+
+export interface PayrollStaffProfileCopy {
+  commercialUsername: string;
+  staffMemberId?: number | null;
+  matricule?: string | null;
+  fullName?: string | null;
+  jobRoleCode?: string | null;
+  phoneNumber?: string | null;
+  email?: string | null;
+  status?: string | null;
+  contractNumber?: string | null;
+  contractTypeCode?: string | null;
+  remunerationMode?: string | null;
+  baseSalary?: number | null;
+  contractStartDate?: string | null;
+  contractEndDate?: string | null;
+  contractStatus?: string | null;
   syncedAt?: string | null;
 }
 
@@ -58,8 +81,8 @@ export interface LocalAdvanceRequest {
 }
 
 /**
- * Dépôt local-first (SQLite v49) pour le miroir rémunération/paie du commercial connecté.
- * Toutes les lectures sont filtrées sur commercialUsername (règle user-specific-data-access).
+ * Dépôt local-first du miroir rémunération/paie du collaborateur connecté.
+ * Toutes les lectures sont filtrées sur commercialUsername.
  */
 @Injectable({ providedIn: 'root' })
 export class PayrollMirrorRepository {
@@ -78,6 +101,7 @@ export class PayrollMirrorRepository {
     summary: PayrollSummaryCopy,
     dailyEarnings: PayrollDailyEarningCopy[],
     payslips: PayrollPayslipCopy[],
+    scaleRules: PayrollActiveScaleRuleCopy[] = [],
   ): Promise<void> {
     const db = this.requireDb();
     const now = new Date().toISOString();
@@ -102,19 +126,21 @@ export class PayrollMirrorRepository {
       await db.run(`DELETE FROM payroll_daily_earning_copy WHERE commercialUsername = ?`, [commercialUsername]);
       for (const e of dailyEarnings) {
         await db.run(
-          `INSERT OR REPLACE INTO payroll_daily_earning_copy
+          `INSERT INTO payroll_daily_earning_copy
            (id, commercialUsername, businessDate, grossVariable, adjustmentsTotal, netVariable, status, syncedAt)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
           [e.id, commercialUsername, e.businessDate, e.grossVariable, e.adjustmentsTotal, e.netVariable, e.status, now],
         );
       }
 
+      const existingSlips = await this.listPayslips(commercialUsername);
+      const pdfById = new Map(existingSlips.map(p => [p.id, p.pdfPath ?? null]));
       await db.run(`DELETE FROM payroll_payslip_copy WHERE commercialUsername = ?`, [commercialUsername]);
       for (const p of payslips) {
         await db.run(
-          `INSERT OR REPLACE INTO payroll_payslip_copy
-           (id, commercialUsername, payrollMonth, grossTotal, deductionsTotal, netPayable, paidAmount, paymentStatus, authenticityCode, syncedAt)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          `INSERT INTO payroll_payslip_copy
+           (id, commercialUsername, payrollMonth, grossTotal, deductionsTotal, netPayable, paidAmount, paymentStatus, authenticityCode, pdfPath, syncedAt)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           [
             p.id,
             commercialUsername,
@@ -125,6 +151,29 @@ export class PayrollMirrorRepository {
             p.paidAmount,
             p.paymentStatus,
             p.authenticityCode ?? null,
+            p.pdfPath ?? pdfById.get(p.id) ?? null,
+            now,
+          ],
+        );
+      }
+
+      await db.run(`DELETE FROM payroll_active_scale_copy WHERE commercialUsername = ?`, [commercialUsername]);
+      for (const rule of scaleRules) {
+        await db.run(
+          `INSERT INTO payroll_active_scale_copy
+           (commercialUsername, scaleCode, activityType, calcMode, ratePercent, flatAmount, minThreshold, maxCap, overrideRate, overrideFlat, syncedAt)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [
+            commercialUsername,
+            rule.scaleCode,
+            rule.activityType,
+            rule.calcMode,
+            rule.ratePercent,
+            rule.flatAmount,
+            rule.minThreshold,
+            rule.maxCap ?? null,
+            rule.overrideRate ?? null,
+            rule.overrideFlat ?? null,
             now,
           ],
         );
@@ -134,6 +183,44 @@ export class PayrollMirrorRepository {
       await db.execute('ROLLBACK;');
       throw err;
     }
+  }
+
+  async replaceStaffProfile(profile: PayrollStaffProfileCopy): Promise<void> {
+    const db = this.requireDb();
+    const now = new Date().toISOString();
+    await db.run(
+      `INSERT OR REPLACE INTO payroll_staff_profile_copy
+       (commercialUsername, staffMemberId, matricule, fullName, jobRoleCode, phoneNumber, email, status,
+        contractNumber, contractTypeCode, remunerationMode, baseSalary, contractStartDate, contractEndDate, contractStatus, syncedAt)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        profile.commercialUsername,
+        profile.staffMemberId ?? null,
+        profile.matricule ?? null,
+        profile.fullName ?? null,
+        profile.jobRoleCode ?? null,
+        profile.phoneNumber ?? null,
+        profile.email ?? null,
+        profile.status ?? null,
+        profile.contractNumber ?? null,
+        profile.contractTypeCode ?? null,
+        profile.remunerationMode ?? null,
+        profile.baseSalary ?? null,
+        profile.contractStartDate ?? null,
+        profile.contractEndDate ?? null,
+        profile.contractStatus ?? null,
+        now,
+      ],
+    );
+  }
+
+  async getStaffProfile(commercialUsername: string): Promise<PayrollStaffProfileCopy | null> {
+    const db = this.requireDb();
+    const res = await db.query(
+      `SELECT * FROM payroll_staff_profile_copy WHERE commercialUsername = ? LIMIT 1`,
+      [commercialUsername],
+    );
+    return (res.values?.[0] as PayrollStaffProfileCopy) ?? null;
   }
 
   async getSummary(commercialUsername: string, payrollMonth: string): Promise<PayrollSummaryCopy | null> {
@@ -154,6 +241,15 @@ export class PayrollMirrorRepository {
     return (res.values as PayrollDailyEarningCopy[]) ?? [];
   }
 
+  async getDailyEarning(commercialUsername: string, businessDate: string): Promise<PayrollDailyEarningCopy | null> {
+    const db = this.requireDb();
+    const res = await db.query(
+      `SELECT * FROM payroll_daily_earning_copy WHERE commercialUsername = ? AND businessDate = ? LIMIT 1`,
+      [commercialUsername, businessDate],
+    );
+    return (res.values?.[0] as PayrollDailyEarningCopy) ?? null;
+  }
+
   async listPayslips(commercialUsername: string): Promise<PayrollPayslipCopy[]> {
     const db = this.requireDb();
     const res = await db.query(
@@ -161,6 +257,23 @@ export class PayrollMirrorRepository {
       [commercialUsername],
     );
     return (res.values as PayrollPayslipCopy[]) ?? [];
+  }
+
+  async markPayslipPdfPath(commercialUsername: string, payslipId: number, pdfPath: string): Promise<void> {
+    const db = this.requireDb();
+    await db.run(
+      `UPDATE payroll_payslip_copy SET pdfPath = ? WHERE commercialUsername = ? AND id = ?`,
+      [pdfPath, commercialUsername, payslipId],
+    );
+  }
+
+  async listScaleRules(commercialUsername: string): Promise<PayrollActiveScaleRuleCopy[]> {
+    const db = this.requireDb();
+    const res = await db.query(
+      `SELECT * FROM payroll_active_scale_copy WHERE commercialUsername = ?`,
+      [commercialUsername],
+    );
+    return (res.values as PayrollActiveScaleRuleCopy[]) ?? [];
   }
 
   async queueLocalAdvanceRequest(req: LocalAdvanceRequest): Promise<void> {
@@ -193,32 +306,80 @@ export class PayrollMirrorRepository {
     return (res.values as LocalAdvanceRequest[]) ?? [];
   }
 
+  async markAdvanceSynced(localId: string, commercialUsername: string): Promise<void> {
+    const db = this.requireDb();
+    await db.run(
+      `UPDATE payroll_advance_request_local SET syncStatus = 'SYNCED', lastError = NULL
+       WHERE localId = ? AND commercialUsername = ?`,
+      [localId, commercialUsername],
+    );
+  }
+
+  async markAdvanceError(localId: string, commercialUsername: string, lastError: string): Promise<void> {
+    const db = this.requireDb();
+    await db.run(
+      `UPDATE payroll_advance_request_local SET syncStatus = 'ERROR', lastError = ?
+       WHERE localId = ? AND commercialUsername = ?`,
+      [lastError, localId, commercialUsername],
+    );
+  }
+
+  async localUnsyncedVolumes(commercialUsername: string, businessDate: string): Promise<{
+    volumes: Record<string, number>;
+    counts: Record<string, number>;
+    hasUnsynced: boolean;
+  }> {
+    const db = this.requireDb();
+    const credit = await db.query(
+      `SELECT COALESCE(SUM(totalAmount), 0) AS amount, COUNT(*) AS cnt
+       FROM distributions
+       WHERE commercialId = ? AND substr(COALESCE(startDate, createdAt), 1, 10) = ?
+         AND status IN ('VALIDATED', 'INPROGRESS', 'DELIVERED', 'ENDED', 'SETTLED')
+         AND IFNULL(isSync, 0) = 0`,
+      [commercialUsername, businessDate],
+    );
+    const recoveries = await db.query(
+      `SELECT COALESCE(SUM(amount), 0) AS amount, COUNT(*) AS cnt
+       FROM recoveries
+       WHERE commercialId = ? AND substr(COALESCE(paymentDate, createdAt), 1, 10) = ?
+         AND IFNULL(isSync, 0) = 0`,
+      [commercialUsername, businessDate],
+    );
+    const tontine = await db.query(
+      `SELECT COALESCE(SUM(amount), 0) AS amount, COUNT(*) AS cnt
+       FROM tontine_collections
+       WHERE commercialUsername = ?
+         AND substr(COALESCE(cotisationDate, collectionDate), 1, 10) = ?
+         AND IFNULL(isSync, 0) = 0`,
+      [commercialUsername, businessDate],
+    );
+    const creditRow = credit.values?.[0] ?? { amount: 0, cnt: 0 };
+    const recoveryRow = recoveries.values?.[0] ?? { amount: 0, cnt: 0 };
+    const tontineRow = tontine.values?.[0] ?? { amount: 0, cnt: 0 };
+    const volumes = {
+      CREDIT_SALE: Number(creditRow.amount) || 0,
+      CREDIT_RECOVERY: Number(recoveryRow.amount) || 0,
+      TONTINE_COLLECTION: Number(tontineRow.amount) || 0,
+      CASH_SALE: 0,
+    };
+    const counts = {
+      CREDIT_SALE: Number(creditRow.cnt) || 0,
+      CREDIT_RECOVERY: Number(recoveryRow.cnt) || 0,
+      TONTINE_COLLECTION: Number(tontineRow.cnt) || 0,
+      CASH_SALE: 0,
+    };
+    const hasUnsynced = counts.CREDIT_SALE + counts.CREDIT_RECOVERY + counts.TONTINE_COLLECTION > 0;
+    return { volumes, counts, hasUnsynced };
+  }
+
   /**
-   * Estimateur local hors ligne basé sur les règles du barème actif mis en cache (CH-11 = B).
+   * Estimateur hors ligne aligné sur le calcul serveur (seuil, HALF_UP, plafond, override).
    */
   estimateOfflineCommission(
     rules: PayrollActiveScaleRuleCopy[],
     volumesByActivity: Record<string, number>,
     opCountsByActivity: Record<string, number> = {},
   ): number {
-    let total = 0;
-    for (const rule of rules) {
-      const volume = volumesByActivity[rule.activityType] ?? 0;
-      if (volume < (rule.minThreshold ?? 0)) {
-        continue;
-      }
-      let earned = 0;
-      if (rule.calcMode === 'FLAT_PER_OP') {
-        const count = Math.max(opCountsByActivity[rule.activityType] ?? 0, 0);
-        earned = rule.flatAmount * count;
-      } else {
-        earned = (volume * rule.ratePercent) / 100;
-      }
-      if (rule.maxCap != null && earned > rule.maxCap) {
-        earned = rule.maxCap;
-      }
-      total += Math.round(earned * 100) / 100;
-    }
-    return Math.round(total * 100) / 100;
+    return estimateCommissionLikeServer(rules, volumesByActivity, opCountsByActivity);
   }
 }

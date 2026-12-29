@@ -15,6 +15,7 @@ import { DashboardPage } from './dashboard.page';
 import { ExploreContainerComponentModule } from '../../explore-container/explore-container.module';
 
 import { DashboardPageRoutingModule } from './dashboard-routing.module';
+import { RouterModule } from '@angular/router';
 
 @NgModule({
   imports: [
@@ -23,7 +24,8 @@ import { DashboardPageRoutingModule } from './dashboard-routing.module';
     FormsModule,
     ReactiveFormsModule,
     ExploreContainerComponentModule,
-    DashboardPageRoutingModule
+    DashboardPageRoutingModule,
+    RouterModule
   ],
   declarations: [DashboardPage]
 })

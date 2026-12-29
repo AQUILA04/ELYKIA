@@ -27,6 +27,15 @@ public class PayrollPdfService {
         PayrollPayslip slip = payslipRepository.findById(payslipId)
                 .orElseThrow(() -> new ResourceNotFoundException("Bulletin de paie introuvable."));
         payrollRunService.getRun(slip.getPayrollRunId());
+        return renderPayslip(slip);
+    }
+
+    public byte[] myPayslip(Long payslipId) {
+        return renderPayslip(payrollRunService.requireVisibleOwnPayslip(payslipId));
+    }
+
+    /** Rendu du bulletin déjà autorisé (audit agence ou self-service du titulaire). */
+    public byte[] renderPayslip(PayrollPayslip slip) {
         StringBuilder lines = new StringBuilder();
         for (PayrollPayslipLine line : slip.getLines()) {
             lines.append("<tr><td>").append(escape(line.getLabel())).append("</td><td>")

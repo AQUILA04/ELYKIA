@@ -95,6 +95,14 @@ public class PayrollV2Controller {
                 body.dailyEarningId(), body.reason(), body.expectedAmount()));
     }
 
+    @GetMapping("/my-remuneration/payslips/{payslipId}/pdf")
+    @PreAuthorize(SELF)
+    public ResponseEntity<byte[]> myPayslipPdf(@PathVariable Long payslipId) {
+        return ResponseEntity.ok()
+                .header("Content-Type", "application/pdf")
+                .body(payrollPdfService.myPayslip(payslipId));
+    }
+
     // ─── Barèmes & Simulateur ────────────────────────────────────────────────
     @GetMapping("/scales")
     @PreAuthorize(AUDIT)
