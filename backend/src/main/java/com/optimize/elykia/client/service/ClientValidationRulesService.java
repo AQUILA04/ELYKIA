@@ -287,6 +287,43 @@ public class ClientValidationRulesService {
     }
 
     /**
+     * Inscription espace client : âge, préfixes et numéros génériques du paramétrage (RG-01, RG-04).
+     * La pièce d'identité, le GPS et les commerciaux restent facultatifs à cette étape.
+     */
+    public void validateForCustomerSpaceRegistration(
+            String firstname,
+            String lastname,
+            LocalDate dateOfBirth,
+            String phone,
+            String cardType,
+            String cardId,
+            String address,
+            String quarter,
+            String occupation) {
+        ClientValidationConfig cfg = getOrDefaultConfig();
+        List<String> errors = new ArrayList<>();
+        validateName(firstname, "Le prénom", errors);
+        validateName(lastname, "Le nom", errors);
+        validateDateOfBirth(dateOfBirth, cfg.getMinAge(), errors);
+        validatePhone(phone, cfg, errors);
+        if (StringUtils.hasText(cardType) || StringUtils.hasText(cardId)) {
+            validateCard(cardType, cardId, cfg, errors);
+        }
+        if (!StringUtils.hasText(address)) {
+            errors.add("L'adresse est obligatoire.");
+        }
+        if (!StringUtils.hasText(quarter)) {
+            errors.add("Le quartier est obligatoire.");
+        }
+        if (!StringUtils.hasText(occupation)) {
+            errors.add("La profession est obligatoire.");
+        }
+        if (!errors.isEmpty()) {
+            throw new CustomValidationException(String.join(" ", errors));
+        }
+    }
+
+    /**
      * Valide un téléphone seul (ex. mise à jour contact par le chef de recouvrement).
      */
     public void validatePhoneOnly(String rawPhone) {

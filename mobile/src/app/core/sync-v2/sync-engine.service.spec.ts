@@ -31,7 +31,8 @@ describe('SyncEngineService (Sync Engine v2)', () => {
     dbMock = {
       ensureReady: vi.fn().mockResolvedValue(undefined),
       execute: vi.fn().mockResolvedValue(undefined),
-      executeSet: vi.fn().mockResolvedValue(undefined)
+      executeSet: vi.fn().mockResolvedValue(undefined),
+      query: vi.fn().mockResolvedValue({ values: [] })
     };
     authMock = { currentUser: { username: 'comm1' } };
     connectivityMock = {

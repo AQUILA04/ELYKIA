@@ -275,6 +275,12 @@ export class SyncApplierService {
         })];
 
       case 'CLIENT': {
+        if (String(record.payload?.['activationStatus'] ?? '').toUpperCase() === 'ARCHIVED') {
+          return [
+            ...this.buildCascadeChildDeletes('CLIENT', record.uid),
+            { statement: `DELETE FROM clients WHERE id = ? AND COALESCE(syncState, 'SYNCED') = 'SYNCED'`, values: [record.uid] }
+          ];
+        }
         const cols = this.mapClientColumns(record, now);
         return [buildGuardedUpsert({
           table: 'clients',
@@ -681,6 +687,15 @@ export class SyncApplierService {
         return [{ statement: `DELETE FROM tontine_delivery_items WHERE tontineDeliveryId = ?`, values: [parentUid] }];
       case 'TONTINE_PACK':
         return [{ statement: `DELETE FROM tontine_pack_items WHERE packId = ?`, values: [parentUid] }];
+      case 'CLIENT':
+        return [
+          { statement: `DELETE FROM distribution_items WHERE distributionId IN (SELECT id FROM distributions WHERE clientId = ?)`, values: [parentUid] },
+          { statement: `DELETE FROM recoveries WHERE clientId = ?`, values: [parentUid] },
+          { statement: `DELETE FROM distributions WHERE clientId = ?`, values: [parentUid] },
+          { statement: `DELETE FROM order_items WHERE orderId IN (SELECT id FROM orders WHERE clientId = ?)`, values: [parentUid] },
+          { statement: `DELETE FROM orders WHERE clientId = ?`, values: [parentUid] },
+          { statement: `DELETE FROM accounts WHERE clientId = ?`, values: [parentUid] }
+        ];
       default:
         return [];
     }

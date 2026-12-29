@@ -30,6 +30,16 @@ export interface SecretaryVerificationPage {
   size: number;
 }
 
+export interface SecretaryVerificationHistoryRow {
+  id: number;
+  clientId: number;
+  actor: string;
+  changedAt: string;
+  previousStatus: SecretaryVerificationStatus;
+  newStatus: SecretaryVerificationStatus;
+  reason?: string;
+}
+
 @Injectable({ providedIn: 'root' })
 export class ClientSecretaryVerificationService {
   private readonly apiUrl = `${environment.apiUrl}/v1/clients/secretary-verification`;
@@ -69,6 +79,22 @@ export class ClientSecretaryVerificationService {
   reject(clientId: number, reason: string): Observable<SecretaryVerificationClient> {
     return this.http.post<any>(`${this.apiUrl}/${clientId}/reject`, { reason }).pipe(
       map((res) => res?.data),
+    );
+  }
+
+  review(
+    clientId: number,
+    outcome: 'PENDING' | 'VERIFIED',
+    reason: string,
+  ): Observable<SecretaryVerificationClient> {
+    return this.http.post<any>(`${this.apiUrl}/${clientId}/review`, { outcome, reason }).pipe(
+      map((res) => res?.data),
+    );
+  }
+
+  history(clientId: number): Observable<SecretaryVerificationHistoryRow[]> {
+    return this.http.get<any>(`${this.apiUrl}/${clientId}/history`).pipe(
+      map((res) => res?.data ?? []),
     );
   }
 }

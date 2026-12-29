@@ -62,10 +62,6 @@ import { TontineSessionRow, TontineV2Service, apiMessage } from '../../tontine-v
 
           <div class="tontine-grid2">
             <label class="tontine-field">
-              <span>Identifiant client</span>
-              <input class="tontine-input tontine-mono" type="number" [(ngModel)]="clientId" placeholder="Ex. 1042" />
-            </label>
-            <label class="tontine-field">
               <span>Session</span>
               <select class="tontine-input" [(ngModel)]="sessionId">
                 @for (s of sessions(); track s.id) {
@@ -126,7 +122,6 @@ export class TontineEnrollComponent implements OnInit {
   readonly clientResults = signal<Client[]>([]);
   readonly selectedClient = signal<Client | null>(null);
 
-  clientId: number | null = null;
   sessionId: number | null = null;
   frequency = 'DAILY';
   amount = 1000;
@@ -162,20 +157,20 @@ export class TontineEnrollComponent implements OnInit {
 
   pickClient(client: Client): void {
     this.selectedClient.set(client);
-    this.clientId = client.id;
     this.clientResults.set([]);
     this.clientSearch.set(`${client.lastname} ${client.firstname}`);
   }
 
   submit(): void {
-    if (!this.clientId || this.clientId <= 0 || !this.amount || this.amount <= 0) {
-      this.alerts.showWarning('Renseignez un client valide et une mise strictement positive.');
+    const clientId = this.selectedClient()?.id;
+    if (!clientId || clientId <= 0 || !this.amount || this.amount <= 0) {
+      this.alerts.showWarning('Choisissez un client dans la recherche et indiquez une mise strictement positive.');
       return;
     }
     this.saving.set(true);
     this.api
       .enrollMember({
-        clientId: this.clientId,
+        clientId,
         sessionId: this.sessionId,
         frequency: this.frequency,
         amount: this.amount,

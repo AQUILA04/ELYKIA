@@ -75,5 +75,7 @@ Lorsque la vérification des nouveaux clients est activée dans les paramètres,
 2. Filtrez **En attente**, **Vérifiés** ou **Rejetés**, ou recherchez par nom, téléphone ou code.
 3. Cliquez sur **Vérifier** pour autoriser la suite du dossier. Pour une inscription faite depuis l’espace client, cette action active aussi le compte.
 4. Cliquez sur **Rejeter** et indiquez le motif. Le client reste bloqué tant que le dossier n’est pas vérifié.
+5. Sur l’onglet **Rejetés**, cliquez sur **Rouvrir** pour remettre le dossier en attente, ou sur **Accepter après revue** pour l’accepter. Le motif est obligatoire.
+6. Cliquez sur **Historique** pour voir les décisions déjà prises.
 
-Tant que le dossier est en attente, une commande peut encore être saisie si l’agence l’autorise. La validation de la commande et la vente restent bloquées jusqu’à la vérification. Si l’agence n’autorise pas la saisie avant vérification, même la création de commande est refusée.
+Tant que le dossier est en attente, une commande peut encore être saisie si l’agence l’autorise. Un dossier rejeté bloque aussi la création de commande. La validation de la commande et la vente restent bloquées jusqu’à la vérification. Si l’agence n’autorise pas la saisie avant vérification, même la création de commande est refusée.

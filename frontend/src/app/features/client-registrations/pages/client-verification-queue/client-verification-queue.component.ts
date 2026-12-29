@@ -6,6 +6,7 @@ import { AlertService } from '@shared/service/alert.service';
 import {
   ClientSecretaryVerificationService,
   SecretaryVerificationClient,
+  SecretaryVerificationHistoryRow,
   SecretaryVerificationStatus,
 } from '../../services/client-secretary-verification.service';
 
@@ -113,16 +114,28 @@ import {
                       </span>
                     </td>
                     <td class="actions-cell">
-                      @if (client.secretaryVerificationStatus !== 'VERIFIED') {
-                        <button type="button" class="btn-verify" [disabled]="busyId() === client.id" (click)="onVerify(client)">
-                          Vérifier
+                      @if (client.secretaryVerificationStatus === 'REJECTED') {
+                        <button type="button" class="btn-verify" data-testid="e2e-client-review-reopen"
+                                [disabled]="busyId() === client.id" (click)="onReview(client, 'PENDING')">
+                          Rouvrir
                         </button>
-                      }
-                      @if (client.secretaryVerificationStatus !== 'REJECTED') {
+                        <button type="button" class="btn-verify" data-testid="e2e-client-review-accept"
+                                [disabled]="busyId() === client.id" (click)="onReview(client, 'VERIFIED')">
+                          Accepter après revue
+                        </button>
+                      } @else {
+                        @if (client.secretaryVerificationStatus !== 'VERIFIED') {
+                          <button type="button" class="btn-verify" [disabled]="busyId() === client.id" (click)="onVerify(client)">
+                            Vérifier
+                          </button>
+                        }
                         <button type="button" class="btn-reject" [disabled]="busyId() === client.id" (click)="onReject(client)">
                           Rejeter
                         </button>
                       }
+                      <button type="button" class="btn-refresh" [disabled]="busyId() === client.id" (click)="onHistory(client)">
+                        Historique
+                      </button>
                     </td>
                   </tr>
                 }
@@ -131,6 +144,40 @@ import {
           }
         </div>
       </div>
+
+      @if (historyClient(); as selected) {
+        <div class="table-card a4" data-testid="e2e-client-verification-history">
+          <div class="table-wrapper">
+            <div class="empty-title">Historique de {{ selected.firstname }} {{ selected.lastname }}</div>
+            @if (historyRows().length === 0) {
+              <div class="empty-sub">Aucune décision enregistrée pour ce dossier.</div>
+            } @else {
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Auteur</th>
+                    <th>Avant</th>
+                    <th>Après</th>
+                    <th>Motif</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (row of historyRows(); track row.id) {
+                    <tr>
+                      <td>{{ row.changedAt | date:'dd/MM/yyyy HH:mm' }}</td>
+                      <td>{{ row.actor }}</td>
+                      <td>{{ statusLabel(row.previousStatus) }}</td>
+                      <td>{{ statusLabel(row.newStatus) }}</td>
+                      <td>{{ row.reason || '—' }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            }
+          </div>
+        </div>
+      }
     </div>
   `,
   styles: [`
@@ -325,6 +372,8 @@ export class ClientVerificationQueueComponent implements OnInit, OnDestroy {
   readonly busyId = signal<number | null>(null);
   readonly status = signal<SecretaryVerificationStatus>('PENDING');
   readonly totalElements = signal(0);
+  readonly historyClient = signal<SecretaryVerificationClient | null>(null);
+  readonly historyRows = signal<SecretaryVerificationHistoryRow[]>([]);
 
   searchTerm = '';
   currentDate = new Date();
@@ -412,6 +461,42 @@ export class ClientVerificationQueueComponent implements OnInit, OnDestroy {
       error: (err) => {
         this.busyId.set(null);
         this.alertService.showError(err?.error?.message || 'Erreur lors du rejet du client.');
+      },
+    });
+  }
+
+  async onReview(client: SecretaryVerificationClient, outcome: 'PENDING' | 'VERIFIED'): Promise<void> {
+    const reason = await this.alertService.showPrompt({
+      title: outcome === 'VERIFIED' ? 'Accepter après revue' : 'Rouvrir le dossier',
+      message: `Indiquez le motif de revue pour ${client.firstname} ${client.lastname} :`,
+      inputPlaceholder: 'Motif de la revue',
+      confirmButtonText: outcome === 'VERIFIED' ? 'Accepter' : 'Rouvrir',
+    });
+    if (!reason || !reason.trim()) {
+      return;
+    }
+    this.busyId.set(client.id);
+    this.service.review(client.id, outcome, reason.trim()).subscribe({
+      next: () => {
+        this.busyId.set(null);
+        this.alertService.showSuccess(outcome === 'VERIFIED' ? 'Dossier accepté après revue.' : 'Dossier rouvert.');
+        this.load();
+        this.onHistory(client);
+      },
+      error: (err) => {
+        this.busyId.set(null);
+        this.alertService.showError(err?.error?.message || 'Erreur lors de la revue du client.');
+      },
+    });
+  }
+
+  onHistory(client: SecretaryVerificationClient): void {
+    this.historyClient.set(client);
+    this.service.history(client.id).subscribe({
+      next: (rows) => this.historyRows.set(rows ?? []),
+      error: () => {
+        this.historyRows.set([]);
+        this.alertService.showError('Impossible de charger l’historique de vérification.');
       },
     });
   }

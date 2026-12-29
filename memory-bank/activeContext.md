@@ -4,10 +4,11 @@ Arrêt au **2026-12-29** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de
 
 ## Versions en tête
 
-- Frontend **3.37.1** (Angular 21 LTS ; `2.62.0` sur `main`) — Backend **2.57.1** (`1.63.0` sur `main`, Flyway `V139`, 22 modules Modulith) — Mobile **3.15.1** (Ionic 9.0.13 / Angular 21 LTS / Capacitor 8.6.2, SQLite `v55`) — Espace client **0.27.2** (2026-12-29).
+- Frontend **3.37.2** (Angular 21 LTS ; `2.62.0` sur `main`) — Backend **2.57.2** (`1.63.0` sur `main`, Flyway `V140`, 22 modules Modulith) — Mobile **3.15.2** (Ionic 9.0.13 / Angular 21 LTS / Capacitor 8.6.2, SQLite `v56`) — Espace client **0.27.3** (2026-12-29).
 
 ## Travail en cours
 
+- **G8 — clients, secrétaire, saisie web (2026-12-29, Backend `2.57.2`, Frontend `3.37.2`, Mobile `3.15.2`, Espace client `0.27.3`, Flyway `V140`, SQLite `v56`)** : l’inscription espace client suit le paramétrage d’âge et de préfixes ; la vérification secrétaire rejoue l’activation ; un client rejeté ne crée plus de commande tant que le dossier n’est pas revu ; le mobile retire un client archivé et envoie le marqueur de renouvellement local. Plan : `.cursor/plans/plan_audit_gaps_migration_develop.plan.md`.
 - **G9 — espace client tontine (2026-12-29, Backend `2.57.1`, Frontend `3.37.1`, Espace client `0.27.2`)** : l’estimation d’adhésion compte la durée réelle de session (11 mois du 1er janvier au 30 novembre). La jauge pack suit le net sur le prix du pack ; la formule libre suit les mois validés. Le statut `READY` s’affiche **Prête**. Lecture client sans coût, marge ni part société.
 - **G3 — paie, gel, préparation, paiement et écrans (2026-12-29, Backend `2.57.0`, Frontend `3.37.0`, Flyway `V139`)** : `/equipe/contracts`, `/equipe/remuneration/daily` et `/equipe/deductions` ouvrent chacun leur écran. La clôture de journée fige le gain. La préparation refuse une journée ouverte ou un écart non décidé. Le paiement écrit la dépense salaire. La dette propose la retenue sur salaire. L'assistant de sortie exécute la checklist.
 - **G2 — paie, volumes réels (2026-12-29, Backend `2.56.5`, Frontend `3.36.3`)** : le gain du jour vient des ventes validées et des mises enregistrées, sans saisie de volumes. `/bi/insights` n’affiche un coût variable que si un gain existe. Les rubriques « com » / « recov » et le statut en attente restent le lot V2-P1, pas encore dans le code. Mobile inchangé (G4).

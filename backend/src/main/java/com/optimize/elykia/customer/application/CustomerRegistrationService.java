@@ -13,6 +13,7 @@ import com.optimize.elykia.client.enumeration.ClientRegistrationSource;
 import com.optimize.elykia.client.enumeration.ClientType;
 import com.optimize.elykia.client.repository.ClientRepository;
 import com.optimize.elykia.client.service.ClientService;
+import com.optimize.elykia.client.service.ClientValidationRulesService;
 import com.optimize.elykia.customer.web.dto.CustomerLoginResponse;
 import com.optimize.elykia.customer.web.dto.CustomerRegisterRequest;
 import com.optimize.elykia.organization.infrastructure.persistence.LocalityRepository;
@@ -28,7 +29,6 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 import java.time.Instant;
-import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.Objects;
 
@@ -44,6 +44,7 @@ public class CustomerRegistrationService {
     private final AuthenticationManager authenticationManager;
     private final SecurityAuthFacade securityAuthFacade;
     private final LocalityRepository localityRepository;
+    private final ClientValidationRulesService validationRulesService;
 
     @Value("${bezkoder.app.jwtExpirationMs:86400000}")
     private long jwtExpirationMs;
@@ -69,8 +70,18 @@ public class CustomerRegistrationService {
         if (cardId != null && clientRepository.existsByCardID(cardId)) {
             throw new CustomValidationException("Ce numéro de pièce d'identité est déjà utilisé.");
         }
-        validateIdentity(request);
         String quarter = LocalityNames.normalize(request.getQuarter());
+        validationRulesService.validateForCustomerSpaceRegistration(
+                request.getFirstname(),
+                request.getLastname(),
+                request.getDateOfBirth(),
+                username,
+                request.getCardType(),
+                cardId,
+                request.getAddress(),
+                quarter,
+                request.getOccupation());
+        validateIdentity(request);
         boolean customQuarter = request.isCustomQuarter();
         if (customQuarter) {
             if (!StringUtils.hasText(quarter)
@@ -128,9 +139,6 @@ public class CustomerRegistrationService {
     }
 
     private void validateIdentity(CustomerRegisterRequest request) {
-        if (request.getDateOfBirth().isAfter(LocalDate.now().minusYears(18))) {
-            throw new CustomValidationException("Vous devez être majeur (18 ans ou plus).");
-        }
         if (!StringUtils.hasText(request.getPin()) || request.getPin().length() < 4) {
             throw new CustomValidationException("Le code PIN doit contenir 4 à 6 chiffres.");
         }

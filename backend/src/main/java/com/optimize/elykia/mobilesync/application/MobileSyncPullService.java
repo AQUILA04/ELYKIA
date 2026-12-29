@@ -18,9 +18,11 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -155,6 +157,18 @@ public class MobileSyncPullService {
                         type, upsertSeqs.keySet(), upsertSeqs, commercialUsername, agencyId
                 );
                 upserts.addAll(hydrated);
+                // Un client archivé sort du périmètre mobile : l'événement UPDATE doit retirer la fiche locale.
+                if (type == SyncEntityType.CLIENT) {
+                    Set<UUID> hydratedUids = new HashSet<>();
+                    for (SyncRecord record : hydrated) {
+                        hydratedUids.add(record.uid());
+                    }
+                    for (Map.Entry<UUID, Long> entry : upsertSeqs.entrySet()) {
+                        if (!hydratedUids.contains(entry.getKey())) {
+                            deletes.add(new SyncDelete(type.name(), entry.getKey(), null, entry.getValue()));
+                        }
+                    }
+                }
             }
         }
 

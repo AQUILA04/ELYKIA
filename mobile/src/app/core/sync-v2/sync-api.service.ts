@@ -83,10 +83,18 @@ export class SyncV2ApiService {
   }
 
   async pushBatch(request: PushRequest): Promise<PushResponse> {
+    let headers = this.authHeaders();
+    const attemptIds = new Set(
+      (request.mutations ?? [])
+        .map(m => m.payload?.['localRenewalAttemptId'])
+        .filter((value): value is string => typeof value === 'string' && value.trim().length > 0)
+        .map(value => value.trim())
+    );
+    if (attemptIds.size === 1) {
+      headers = headers.set('X-Local-Renewal-Attempt-Id', [...attemptIds][0]);
+    }
     const res = await firstValueFrom(
-      this.http.post<ApiResponse<PushResponse>>(`${this.baseUrl}/push`, request, {
-        headers: this.authHeaders()
-      })
+      this.http.post<ApiResponse<PushResponse>>(`${this.baseUrl}/push`, request, { headers })
     );
     return res.data;
   }

@@ -51,6 +51,7 @@ export interface Client {
   lastRenewedAt?: string;
   phoneVerifiedWithClient?: boolean;
   pendingRenewal?: boolean;
+  localRenewalAttemptId?: string;
   activeCycleYear?: number;
   secretaryVerificationStatus?: 'NOT_REQUIRED' | 'PENDING' | 'VERIFIED' | 'REJECTED' | string;
   creditAssignmentStatus?: 'ACTIVE' | 'INACTIVE' | string | null;
