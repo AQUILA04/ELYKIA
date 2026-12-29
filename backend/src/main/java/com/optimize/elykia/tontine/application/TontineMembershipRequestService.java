@@ -370,7 +370,6 @@ public class TontineMembershipRequestService {
                             c.getCotisationDate() != null ? c.getCotisationDate() : c.getCollectionDate().toLocalDate(),
                             c.getReceivedOn() != null ? c.getReceivedOn() : c.getCollectionDate().toLocalDate(),
                             TontineMoney.of(c.getAmount()),
-                            TontineMoney.of(c.getSocietyShareAmount()),
                             c.getCommercialUsername(),
                             Boolean.TRUE.equals(c.getBalanceTopUp())))
                     .toList();
@@ -393,7 +392,6 @@ public class TontineMembershipRequestService {
                     member.getDeliveryStatus().name(),
                     TontineMoney.of(member.getAmount()),
                     TontineMoney.of(member.getTotalContribution()),
-                    TontineMoney.of(member.getSocietyShare()),
                     TontineMoney.of(member.getAvailableContribution()),
                     ceiling,
                     lines,
@@ -418,7 +416,6 @@ public class TontineMembershipRequestService {
             LocalDate cotisationDate,
             LocalDate receivedOn,
             BigDecimal amount,
-            BigDecimal societyShareAmount,
             String commercialUsername,
             boolean balanceTopUp) {
     }
@@ -442,7 +439,6 @@ public class TontineMembershipRequestService {
             String deliveryStatus,
             BigDecimal dailyStake,
             BigDecimal totalContribution,
-            BigDecimal societyShare,
             BigDecimal availableContribution,
             BigDecimal orderCeiling,
             List<CollectionStatementLine> collections,

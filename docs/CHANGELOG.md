@@ -11,13 +11,18 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ## Backend
 
-### [2.57.33] - 2026-12-30
+### [2.57.35] - 2026-12-30
 
 #### Ajouté
 - **V2-K2 (serveur) —** plusieurs packs par membre (Flyway `V153`) : mise cumulée imposée, pack ajouté en cours d'édition, affectation des cotisations aux packs ; un versement non multiple exige de désigner les packs couverts.
 
 #### Modifié
 - La mise d'un membre en pack ne se ressaisit plus : elle est la somme des mises de ses packs.
+
+### [2.57.34] - 2026-12-30
+
+#### Modifié
+- **V2-K8 —** le reçu de collecte et le relevé client ne montrent plus la part société. Les vues et exports internes la gardent.
 
 ### [2.57.32] - 2026-12-29
 
@@ -68,6 +73,11 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 #### Ajouté
 - **V2-K2 —** packs à l'inscription et à la collecte, hors ligne (SQLite `v63`) : mise imposée, versement non multiple refusé avant enregistrement.
+
+### [3.15.31] - 2026-12-30
+
+#### Modifié
+- Le reçu de collecte hors ligne ne mentionne plus la part société.
 
 ### [3.15.30] - 2026-12-29
 
