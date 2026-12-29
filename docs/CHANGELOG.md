@@ -80,6 +80,10 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 - La désactivation d'un compte révoque les refresh tokens et les autorisations OAuth2 du principal.
 - La suspension ou la sortie d'un collaborateur clôt son affectation de compte commercial à la date d'effet, sans désactiver le compte `COM…` s'il peut être repris.
 
+### Fixed
+
+- Les branches de notification d'alerte personnel (identifiant manquant, doublon, titre et lien par défaut) et du scheduler (échéance proche, expiré sans décision, pièce expirée, doublon) sont couvertes par des tests. Le seuil JaCoCo du paquet `notification.application` reste inchangé.
+
 ## Backend — [2.57.12] — 2026-12-29
 
 ### Added

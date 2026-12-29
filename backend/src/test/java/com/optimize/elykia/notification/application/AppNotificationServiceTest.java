@@ -247,6 +247,98 @@ class AppNotificationServiceTest {
     }
 
     @Test
+    void notifyStaffAlert_refusesMissingAlertId() {
+        CustomValidationException ex = assertThrows(CustomValidationException.class,
+                () -> service.notifyStaffAlert(null, "Alerte", "msg", "/equipe/contracts"));
+        assertTrue(ex.getMessage().contains("obligatoire"));
+        verify(notificationRepository, never()).save(any());
+    }
+
+    @Test
+    void notifyStaffAlert_skipsDuplicateUnresolvedAlert() {
+        when(notificationRepository.findByTypeAndEntityIdAndResolvedAtIsNull(
+                AppNotificationType.STAFF_ALERT, 77L)).thenReturn(Optional.of(new AppNotification()));
+
+        service.notifyStaffAlert(77L, "Contrat à échéance J-30", "Afi", "/equipe/contracts");
+
+        verify(notificationRepository, never()).save(any());
+    }
+
+    @Test
+    void notifyStaffAlert_persistsManagerNotification() {
+        when(clock.instant()).thenReturn(java.time.Instant.parse("2026-12-01T08:00:00Z"));
+        when(clock.getZone()).thenReturn(java.time.ZoneOffset.UTC);
+        when(notificationRepository.findByTypeAndEntityIdAndResolvedAtIsNull(
+                AppNotificationType.STAFF_ALERT, 77L)).thenReturn(Optional.empty());
+
+        service.notifyStaffAlert(77L, "Contrat à échéance J-30", "Afi Koffi · 2026-12-31", "/equipe/contracts");
+
+        ArgumentCaptor<AppNotification> captor = ArgumentCaptor.forClass(AppNotification.class);
+        verify(notificationRepository).save(captor.capture());
+        AppNotification saved = captor.getValue();
+        assertEquals(AppNotificationType.STAFF_ALERT, saved.getType());
+        assertEquals(77L, saved.getEntityId());
+        assertEquals("Contrat à échéance J-30", saved.getTitle());
+        assertEquals("/equipe/contracts", saved.getLinkPath());
+        assertEquals(LocalDate.of(2026, 12, 1), saved.getOperationDate());
+    }
+
+    @Test
+    void notifyStaffAlert_usesDefaultTitleAndLinkWhenAbsent() {
+        when(clock.instant()).thenReturn(java.time.Instant.parse("2026-12-01T08:00:00Z"));
+        when(clock.getZone()).thenReturn(java.time.ZoneOffset.UTC);
+        when(notificationRepository.findByTypeAndEntityIdAndResolvedAtIsNull(
+                AppNotificationType.STAFF_ALERT, 78L)).thenReturn(Optional.empty());
+
+        service.notifyStaffAlert(78L, null, "Pièce expirée", null);
+
+        ArgumentCaptor<AppNotification> captor = ArgumentCaptor.forClass(AppNotification.class);
+        verify(notificationRepository).save(captor.capture());
+        assertEquals("Alerte personnel", captor.getValue().getTitle());
+        assertEquals("/equipe/contracts", captor.getValue().getLinkPath());
+    }
+
+    @Test
+    void matchesPromoterAudience_staffAlertNeverGoesToPromoter() {
+        User promoter = mock(User.class);
+        when(promoter.getUsername()).thenReturn("COM003");
+        assertTrue(!AppNotificationService.matchesPromoterAudience(
+                promoter, AppNotificationType.STAFF_ALERT, "COM003", "COM003"));
+    }
+
+    @Test
+    void markRead_managerCanReadStaffAlert() {
+        User manager = mock(User.class);
+        when(manager.getUsername()).thenReturn("GEST");
+        when(manager.is(UserProfilConstant.SECRETARY)).thenReturn(false);
+        when(manager.is(UserProfilConstant.GESTIONNAIRE)).thenReturn(true);
+
+        AppNotification alert = new AppNotification();
+        alert.setId(9L);
+        alert.setType(AppNotificationType.STAFF_ALERT);
+        when(notificationRepository.findById(9L)).thenReturn(Optional.of(alert));
+        when(readRepository.existsByNotificationIdAndUsernameIgnoreCase(9L, "GEST")).thenReturn(false);
+
+        service.markRead(manager, 9L);
+
+        verify(readRepository).save(any());
+    }
+
+    @Test
+    void markRead_promoterCannotReadStaffAlert() {
+        User promoter = promoterOnly("COM003");
+        AppNotification alert = new AppNotification();
+        alert.setId(9L);
+        alert.setType(AppNotificationType.STAFF_ALERT);
+        when(notificationRepository.findById(9L)).thenReturn(Optional.of(alert));
+
+        CustomValidationException ex = assertThrows(CustomValidationException.class,
+                () -> service.markRead(promoter, 9L));
+        assertTrue(ex.getMessage().contains("non autorisé"));
+        verify(readRepository, never()).save(any());
+    }
+
+    @Test
     void matchesPromoterAudience_tontinePaymentGoesToTontineCollectorOnly() {
         User comA = mock(User.class);
         when(comA.getUsername()).thenReturn("comA");
