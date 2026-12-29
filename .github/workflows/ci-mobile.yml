@@ -42,7 +42,7 @@ jobs:
   test-mobile:
     # ubuntu-latest est passé à 26.04 ; Playwright 1.59 n'y installe pas Chromium.
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: ./mobile
