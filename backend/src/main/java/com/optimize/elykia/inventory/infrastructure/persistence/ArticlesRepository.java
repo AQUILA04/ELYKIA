@@ -18,16 +18,6 @@ import java.util.Optional;
 
 public interface ArticlesRepository extends GenericRepository<Articles, Long> {
 
-    Page<Articles> findByStockQuantityEquals(Integer stockQuantity, Pageable pageable);
-
-    List<Articles> findAllByStockQuantity(Integer stockQuantity);
-
-    Page<Articles> findByStockQuantityLessThanEqualAndStockQuantityGreaterThan(Integer stockQuantity, Integer zeroValue,
-            Pageable pageable);
-
-    List<Articles> findAllByStockQuantityLessThanEqualAndStockQuantityGreaterThan(Integer stockQuantity,
-            Integer zeroValue);
-
     Optional<Articles> findByName(String name);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
@@ -101,47 +91,52 @@ public interface ArticlesRepository extends GenericRepository<Articles, Long> {
         return allTokens;
     }
 
+    /** Valorisation du stock physique, lu sur les positions magasin ({@code agencyId = -1} : toutes les agences). */
     @Query("""
             SELECT new com.optimize.elykia.inventory.web.dto.StockValuesDto(
-                   SUM(a.purchasePrice * a.stockQuantity),
-                   SUM(a.creditSalePrice * a.stockQuantity),
-                   SUM(a.sellingPrice * a.stockQuantity)
+                   SUM(a.purchasePrice * p.onHandQuantity),
+                   SUM(a.creditSalePrice * p.onHandQuantity),
+                   SUM(a.sellingPrice * p.onHandQuantity)
             )
-            FROM Articles a
+            FROM Articles a, WarehouseStockPosition p
+            WHERE p.articleId = a.id
+              AND (:agencyId = -1 OR p.agencyId = :agencyId)
             """)
-    // Le type de retour n'est plus Object[], mais directement notre DTO
-    StockValuesDto getDetailedStockValues();
+    StockValuesDto getDetailedStockValues(@org.springframework.data.repository.query.Param("agencyId") Long agencyId);
 
-    long countByStockQuantityGreaterThan(int quantity);
+    /** Disponible magasin (physique moins réservé) d'un article {@code a}. */
+    String WAREHOUSE_AVAILABLE = """
+            (SELECT COALESCE(SUM(p.onHandQuantity - p.reservedQuantity), 0) FROM WarehouseStockPosition p
+              WHERE p.articleId = a.id AND (:agencyId = -1 OR p.agencyId = :agencyId))
+            """;
+
+    @Query("SELECT a FROM Articles a WHERE " + WAREHOUSE_AVAILABLE + " <= 0")
+    Page<Articles> pageOutOfStock(@Param("agencyId") Long agencyId, Pageable pageable);
+
+    @Query("SELECT a FROM Articles a WHERE " + WAREHOUSE_AVAILABLE + " > 0 AND " + WAREHOUSE_AVAILABLE + " <= :max")
+    Page<Articles> pageAvailableAtMost(@Param("max") long max, @Param("agencyId") Long agencyId, Pageable pageable);
+
+    @Query("SELECT a FROM Articles a WHERE " + WAREHOUSE_AVAILABLE + " > 0 AND " + WAREHOUSE_AVAILABLE + " <= :max")
+    List<Articles> listAvailableAtMost(@Param("max") long max, @Param("agencyId") Long agencyId);
+
+    @Query("SELECT COUNT(a) FROM Articles a WHERE " + WAREHOUSE_AVAILABLE + " > 0")
+    long countInStock(@org.springframework.data.repository.query.Param("agencyId") Long agencyId);
+
+    @Query("SELECT COUNT(a) FROM Articles a WHERE " + WAREHOUSE_AVAILABLE + " <= 0")
+    long countOutOfStock(@org.springframework.data.repository.query.Param("agencyId") Long agencyId);
 
     // AJOUTS POUR BI DASHBOARD
-    long countByStockQuantityEquals(int quantity);
+    @Query("SELECT COUNT(a) FROM Articles a WHERE a.reorderPoint IS NOT NULL AND "
+            + WAREHOUSE_AVAILABLE + " > 0 AND " + WAREHOUSE_AVAILABLE + " <= a.reorderPoint")
+    long countLowStockByReorderPoint(@org.springframework.data.repository.query.Param("agencyId") Long agencyId);
 
-    long countByStockQuantityLessThanEqualAndStockQuantityGreaterThan(int max, int min);
+    @Query("SELECT a FROM Articles a WHERE a.reorderPoint IS NOT NULL AND "
+            + WAREHOUSE_AVAILABLE + " > 0 AND " + WAREHOUSE_AVAILABLE + " <= a.reorderPoint"
+            + " ORDER BY a.marque ASC, a.model ASC")
+    List<Articles> findLowStockByReorderPoint(@org.springframework.data.repository.query.Param("agencyId") Long agencyId);
 
-    @Query("""
-            SELECT COUNT(a) FROM Articles a
-            WHERE a.stockQuantity > 0
-              AND a.reorderPoint IS NOT NULL
-              AND a.stockQuantity <= a.reorderPoint
-            """)
-    long countLowStockByReorderPoint();
-
-    @Query("""
-            SELECT a FROM Articles a
-            WHERE a.stockQuantity > 0
-              AND a.reorderPoint IS NOT NULL
-              AND a.stockQuantity <= a.reorderPoint
-            ORDER BY a.stockQuantity ASC, a.marque ASC, a.model ASC
-            """)
-    List<Articles> findLowStockByReorderPoint();
-
-    @Query("""
-            SELECT a FROM Articles a
-            WHERE a.stockQuantity = 0
-            ORDER BY a.marque ASC, a.model ASC
-            """)
-    List<Articles> findOutOfStock();
+    @Query("SELECT a FROM Articles a WHERE " + WAREHOUSE_AVAILABLE + " <= 0 ORDER BY a.marque ASC, a.model ASC")
+    List<Articles> findOutOfStock(@org.springframework.data.repository.query.Param("agencyId") Long agencyId);
 
     @Query("SELECT AVG(a.stockTurnoverRate) FROM Articles a")
     Double getAverageTurnoverRate();

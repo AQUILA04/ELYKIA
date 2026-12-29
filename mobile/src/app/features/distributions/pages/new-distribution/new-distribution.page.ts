@@ -107,7 +107,7 @@ export class NewDistributionPage implements OnInit, OnDestroy, CanComponentDeact
     if ((article.stockQuantity ?? 0) > 0) {
       return;
     }
-    this.substitutesByArticle[article.id] = await this.localSubstitutes.findCreditAvailableSubstitutes(Number(article.id));
+    this.substitutesByArticle[article.id] = await this.localSubstitutes.findCreditAvailableSubstitutes(article.id);
     this.cdr.detectChanges();
   }
 
@@ -120,7 +120,9 @@ export class NewDistributionPage implements OnInit, OnDestroy, CanComponentDeact
       creditSalePrice: substitute.creditSalePrice,
       stockQuantity: substitute.availableQuantity,
     } as Article;
-    this.substitutedFromByArticle[replacement.id] = Number(original.id);
+    if (substitute.originalServerId != null) {
+      this.substitutedFromByArticle[replacement.id] = substitute.originalServerId;
+    }
     this.store.dispatch(DistributionActions.updateArticleQuantity({
       articleId: original.id,
       quantity: 0,

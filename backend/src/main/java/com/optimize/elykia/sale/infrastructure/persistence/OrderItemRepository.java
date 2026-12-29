@@ -2,7 +2,6 @@ package com.optimize.elykia.sale.infrastructure.persistence;
 
 import com.optimize.common.entities.repository.GenericRepository;
 import com.optimize.elykia.sale.web.dto.ArticleOrderSummaryDto;
-import com.optimize.elykia.sale.web.dto.RestockNeededDto;
 import com.optimize.elykia.sale.domain.OrderItem;
 import com.optimize.elykia.sale.domain.OrderStatus;
 import org.springframework.data.domain.Page;
@@ -28,17 +27,7 @@ public interface OrderItemRepository extends GenericRepository<OrderItem, Long> 
                                                                              @Param("commercialUsername") String commercialUsername,
                                                                              Pageable pageable);
 
-    @Query("""
-        SELECT new com.optimize.elykia.sale.web.dto.RestockNeededDto(
-            oi.article,
-            SUM(oi.quantity),
-            oi.article.stockQuantity,
-            (SUM(oi.quantity) - oi.article.stockQuantity)
-        )
-        FROM OrderItem oi
-        WHERE oi.order.status = com.optimize.elykia.sale.domain.OrderStatus.ACCEPTED
-        GROUP BY oi.article, oi.article.stockQuantity
-        HAVING SUM(oi.quantity) > oi.article.stockQuantity
-    """)
-    List<RestockNeededDto> findRestockNeeded();
+    /** Lignes des commandes dans ce statut. Le stock magasin se lit à part, jamais sur l'article. */
+    @Query("SELECT oi FROM OrderItem oi JOIN FETCH oi.order JOIN FETCH oi.article WHERE oi.order.status = :status")
+    List<OrderItem> findLinesByOrderStatus(@Param("status") OrderStatus status);
 }

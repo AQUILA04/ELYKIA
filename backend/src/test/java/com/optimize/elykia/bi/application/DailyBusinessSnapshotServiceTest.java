@@ -49,7 +49,7 @@ class DailyBusinessSnapshotServiceTest {
         when(timelineRepository.sumAmountByDate(date.atStartOfDay(), date.atTime(23, 59, 59))).thenReturn(14_000.0);
         when(articlesService.getDetailedStockValues()).thenReturn(Map.of("purchaseTotal", 75_000.0));
         when(articlesService.getRepository()).thenReturn(articlesRepository);
-        when(articlesRepository.countByStockQuantityEquals(0)).thenReturn(4L);
+        when(articlesService.countOutOfStockItems()).thenReturn(4L);
         when(articlesService.countLowStockItems()).thenReturn(7L);
         when(biCreditQueryRepository.getPortfolioMetricsAsOf(date)).thenReturn(portfolioMetrics);
         when(portfolioMetrics.getActiveCount()).thenReturn(12);
@@ -87,7 +87,7 @@ class DailyBusinessSnapshotServiceTest {
         when(timelineRepository.sumAmountByDate(date.atStartOfDay(), date.atTime(23, 59, 59))).thenReturn(null);
         when(articlesService.getDetailedStockValues()).thenReturn(Map.of());
         when(articlesService.getRepository()).thenReturn(articlesRepository);
-        when(articlesRepository.countByStockQuantityEquals(0)).thenReturn(0L);
+        when(articlesService.countOutOfStockItems()).thenReturn(0L);
         when(articlesService.countLowStockItems()).thenReturn(0L);
         when(biCreditQueryRepository.getPortfolioMetricsAsOf(date)).thenReturn(null);
         when(creditRepository.sumExpectedDailyCollection()).thenReturn(null);

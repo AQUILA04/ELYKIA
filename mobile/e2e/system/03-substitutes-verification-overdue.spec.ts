@@ -38,6 +38,19 @@ test.describe('Mobile System — substitutes, secretary verification, overdue pr
     expect([401, 403]).toContain(unauthPreview.status);
   });
 
+  test('the article bootstrap carries the substitute list used offline', async () => {
+    const token = await signIn(process.env['E2E_COMMERCIAL_USERNAME'] ?? 'COM020');
+    const page = await fetch(
+      `${API_URL}/api/v2/mobile/sync/bootstrap?entityType=ARTICLE&afterId=0&limit=20&snapshotCursor=0`,
+      { headers: { Authorization: `Bearer ${token}` } },
+    );
+    expect(page.ok, `bootstrap ARTICLE failed: ${page.status}`).toBe(true);
+    const body = (await page.json()) as { data?: { items: Array<{ payload: { substitutes?: unknown } }> } };
+    const items = body.data?.items ?? [];
+    expect(items.length).toBeGreaterThan(0);
+    expect(items.every(item => Array.isArray(item.payload.substitutes))).toBe(true);
+  });
+
   test('commercial cannot cancel a delivered tontine handover', async () => {
     const token = await signIn(process.env['E2E_COMMERCIAL_USERNAME'] ?? 'COM020');
     const cancel = await fetch(`${API_URL}/api/v1/tontines/deliveries/999999991/cancel-delivered`, {
