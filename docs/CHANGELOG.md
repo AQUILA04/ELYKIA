@@ -142,6 +142,34 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Modifié
 - **Sécurité OAuth2 par défaut** : `deploy/docker-compose.{prod,test}.yml`, `.env.contabo.{prod,test}.example`, `.github/workflows/e2e.yml` et `qa-full-system.yml` activent par défaut `SECURITY_AUTH_MODE=HYBRID` + `SECURITY_OAUTH2_PROVIDER=EMBEDDED`.
 
+## Backend — [2.57.18] — 2026-12-29
+
+### Added
+
+- **Paie —** commission du chef de recouvrement sur les sommes qu'il encaisse, avec un taux propre sur les crédits échus (migration V147).
+
+### Fixed
+
+- Un encaissement du chef de recouvrement n'est plus compté dans la commission du commercial.
+- Un barème ne peut plus porter deux taux pour la même activité.
+
+## Backend — [2.57.17] — 2026-12-29
+
+### Added
+
+- **Paie —** la commission d'une mise est « en attente » jusqu'au versement à la caisse, puis acquise (RG-30). Une campagne ne paie que la part acquise et pas encore payée, y compris celle des mois précédents (migration V146).
+
+### Changed
+
+- Une commission au pourcentage est arrondie au franc inférieur (RG-31).
+
+### Fixed
+
+- **Paie —** le gain recalculé après une vente ou une mise est désormais enregistré : le recalcul après commit n'avait pas de transaction à lui.
+- Une annulation après le gel de la journée ajoute une ligne de correction, payée ou reprise par la campagne suivante, au lieu d'être seulement journalisée.
+- Un ajustement saisi après le gel est désormais payé au lieu d'être marqué appliqué sans effet.
+- Une reprise plus forte que la paie du mois donne un net à 0 et un report sur le mois suivant.
+
 ## Backend — [2.57.16] — 2026-12-29
 
 ### Fixed
@@ -496,6 +524,19 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 - **Lot 1 — Session tontine annuelle dès janvier** : `TontineService.ensureAnnualSession` ouvre désormais les nouvelles sessions annuelles du 1er janvier au 30 novembre (sans migrer les sessions existantes) ; `TontineProjectedBalanceCalculator.MAX_MONTHS` passé à 11 ; mois de repli du contrôle carnet et du plan terrain élargis à janvier–novembre (`1..11`).
 
+## Frontend — [3.37.18] — 2026-12-29
+
+### Added
+
+- **Barèmes —** taux du recouvrement de crédit échu par le chef de recouvrement.
+
+## Frontend — [3.37.17] — 2026-12-29
+
+### Added
+
+- **Barèmes —** taux de la vente à crédit validée, à la création et au simulateur.
+- **Ma rémunération —** part en attente du versement à la caisse.
+
 ## Frontend — [3.37.16] — 2026-12-29
 
 ### Added
@@ -687,6 +728,16 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Changed
 
 - **Lot 1 — Tontine dès janvier** : `MemberDetailsComponent` étendu à 11 mois (`Janvier` → `Novembre`, `TONTINE_JS_MONTHS = 0..10`) et libellés du contrôle carnet alignés sur janvier–novembre.
+
+## Mobile — [3.15.9] — 2026-12-29
+
+### Added
+
+- **Ma rémunération —** part en attente du versement à la caisse (SQLite v61).
+
+### Changed
+
+- L'estimation hors ligne arrondit un pourcentage au franc inférieur, comme le serveur.
 
 ## Mobile — [3.15.8] — 2026-12-29
 

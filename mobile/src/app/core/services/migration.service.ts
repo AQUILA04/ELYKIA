@@ -230,6 +230,9 @@ export class MigrationService {
       case 60:
         await this.migrateToV60(db);
         break;
+      case 61:
+        await this.migrateToV61(db);
+        break;
       default:
         console.log(`No migration needed for version ${version}`);
     }
@@ -1288,6 +1291,7 @@ export class MigrationService {
         adjustmentsTotal REAL NOT NULL DEFAULT 0,
         netVariable REAL NOT NULL DEFAULT 0,
         status TEXT NOT NULL DEFAULT 'PROVISIONAL',
+        pendingAmount REAL NOT NULL DEFAULT 0,
         syncedAt TEXT
       );
       CREATE TABLE IF NOT EXISTS payroll_deduction_preview_copy (
@@ -1394,6 +1398,14 @@ export class MigrationService {
       );
     `);
     await this.addColumnIfNotExists(db, 'tontine_collections', 'cancelRequestPending', 'INTEGER DEFAULT 0');
+  }
+
+  /** v61 : part de commission qui attend le versement à la caisse. */
+  private async migrateToV61(db: SQLiteDBConnection): Promise<void> {
+    const columns = await db.query(`PRAGMA table_info(payroll_daily_earning_copy)`);
+    if (!(columns.values ?? []).some((c: { name?: string }) => c.name === 'pendingAmount')) {
+      await db.execute(`ALTER TABLE payroll_daily_earning_copy ADD COLUMN pendingAmount REAL NOT NULL DEFAULT 0;`);
+    }
   }
 
   private async migrateToV60(db: SQLiteDBConnection): Promise<void> {

@@ -78,6 +78,7 @@ test.describe('Mobile payroll self-service @layer-3', () => {
     const view = unwrap<Record<string, unknown>>(mine.data);
     expect(view['staffMemberId']).toBeTruthy();
     expect(Array.isArray(view['dailyEarnings'])).toBe(true);
+    expect(view['pendingVariableMtd']).toBeDefined();
     expect(Array.isArray(view['payslips'])).toBe(true);
     expect(Array.isArray(view['scaleRules'])).toBe(true);
 

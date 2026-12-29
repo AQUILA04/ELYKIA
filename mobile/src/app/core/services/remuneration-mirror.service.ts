@@ -26,6 +26,7 @@ interface MyRemunerationPayload {
     grossVariable: number;
     adjustmentsTotal: number;
     netVariable: number;
+    pendingAmount?: number;
     status: string;
   }>;
   payslips: Array<{
@@ -98,6 +99,7 @@ export class RemunerationMirrorService {
       grossVariable: Number(e.grossVariable) || 0,
       adjustmentsTotal: Number(e.adjustmentsTotal) || 0,
       netVariable: Number(e.netVariable) || 0,
+      pendingAmount: Number(e.pendingAmount) || 0,
       status: e.status,
     }));
     const payslips: PayrollPayslipCopy[] = (view.payslips ?? []).map(p => ({
