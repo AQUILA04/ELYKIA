@@ -41,6 +41,7 @@ public class TontineV2PackController {
     private final TontinePackCatalogService catalogService;
     private final TontinePackOfferService offerService;
     private final TontinePackEnrollmentService enrollmentService;
+    private final com.optimize.elykia.tontine.application.TontineService tontineService;
     private final TontinePackTrackingAndDeliveryService trackingService;
 
     @GetMapping
@@ -163,6 +164,20 @@ public class TontineV2PackController {
                         request != null ? request.reason() : null,
                         canApproveChanges(auth),
                         AgencyContext.getCurrentAgencyId())));
+    }
+
+    @GetMapping("/members/{memberId}/packs")
+    @PreAuthorize(VIEW)
+    public ResponseEntity<Response> memberPacks(@PathVariable Long memberId) {
+        return ResponseEntity.ok(ResponseUtil.successResponse(
+                enrollmentService.listMemberPacks(memberId, AgencyContext.getCurrentAgencyId())));
+    }
+
+    @PostMapping("/members/{memberId}/packs/{packId}")
+    @PreAuthorize(WRITE_MEMBER)
+    public ResponseEntity<Response> addMemberPack(@PathVariable Long memberId, @PathVariable Long packId) {
+        enrollmentService.listMemberPacks(memberId, AgencyContext.getCurrentAgencyId());
+        return ResponseEntity.ok(ResponseUtil.successResponse(tontineService.addMemberPack(memberId, packId)));
     }
 
     @GetMapping("/members/{memberId}/history")

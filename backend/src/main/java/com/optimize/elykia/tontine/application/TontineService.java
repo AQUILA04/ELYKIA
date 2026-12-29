@@ -29,6 +29,10 @@ import com.optimize.elykia.tontine.domain.TontineCollection;
 import com.optimize.elykia.tontine.domain.TontineDelivery;
 import com.optimize.elykia.tontine.domain.TontineMember;
 import com.optimize.elykia.tontine.domain.TontineStakeRules;
+import com.optimize.elykia.tontine.domain.TontineMemberPack;
+import com.optimize.elykia.tontine.domain.TontineCollectionPackAllocation;
+import com.optimize.elykia.tontine.domain.TontinePackCollectionSplit;
+import com.optimize.elykia.tontine.infrastructure.persistence.TontineCollectionPackAllocationRepository;
 import com.optimize.elykia.tontine.domain.TontineMemberAmountHistory;
 import com.optimize.elykia.tontine.domain.TontineMemberAmountHistoryArchive;
 import com.optimize.elykia.tontine.domain.TontineSession;
@@ -108,6 +112,7 @@ public class TontineService extends GenericService<TontineMember, Long> {
     private TontineAllocationPolicyResolver allocationPolicyResolver;
     private TontineAllocationMigrationService allocationMigrationService;
     private TontineAmountHistoryHelper amountHistoryHelper;
+    private TontineCollectionPackAllocationRepository packAllocationRepository;
     private TontineProjectedBalanceCalculator projectedBalanceCalculator;
     private com.optimize.elykia.tontine.application.DailyTontineReportReconciler dailyTontineReportReconciler;
     private java.time.Clock clock = java.time.Clock.systemDefaultZone();
@@ -206,6 +211,11 @@ public class TontineService extends GenericService<TontineMember, Long> {
     @Autowired
     public void setAllocationMigrationService(TontineAllocationMigrationService allocationMigrationService) {
         this.allocationMigrationService = allocationMigrationService;
+    }
+
+    @Autowired
+    public void setPackAllocationRepository(TontineCollectionPackAllocationRepository packAllocationRepository) {
+        this.packAllocationRepository = packAllocationRepository;
     }
 
     @Autowired
@@ -476,6 +486,15 @@ public class TontineService extends GenericService<TontineMember, Long> {
                 ? registrationSource
                 : TontineMemberRegistrationSource.STAFF;
 
+        List<Long> packIds = requestedPackIds(dto);
+        if (!packIds.isEmpty() && packEnrollmentService != null) {
+            BigDecimal imposed = TontineMoney.of(packEnrollmentService.requiredDailyStake(packIds));
+            if (dto.getAmount() != null && TontineMoney.of(dto.getAmount()).compareTo(imposed) != 0) {
+                throw new CustomValidationException("La mise des packs choisis est de "
+                        + imposed.stripTrailingZeros().toPlainString() + " FCFA par jour.");
+            }
+            dto.setAmount(imposed.doubleValue());
+        }
         TontineStakeRules.requireMinimumDailyStake(TontineMoney.of(dto.getAmount()));
 
         TontineMember newMember = new TontineMember();
@@ -519,8 +538,8 @@ public class TontineService extends GenericService<TontineMember, Long> {
             savedMember.setMembershipFeeAmount(TontineMoney.ZERO);
             savedMember.setMembershipFeeSource(source);
         }
-        if (dto.getTontinePackId() != null && packEnrollmentService != null) {
-            packEnrollmentService.attachPackOnEnrollment(savedMember, dto.getTontinePackId());
+        if (!packIds.isEmpty() && packEnrollmentService != null) {
+            packEnrollmentService.attachPacksOnEnrollment(savedMember, packIds);
         }
 
         if (eventPublisher != null) {
@@ -536,6 +555,39 @@ public class TontineService extends GenericService<TontineMember, Long> {
         }
 
         return TontineMemberRespDto.fromTontineMember(savedMember);
+    }
+
+    private static List<Long> requestedPackIds(TontineMemberDto dto) {
+        if (dto.getTontinePackIds() != null && !dto.getTontinePackIds().isEmpty()) {
+            return dto.getTontinePackIds().stream().filter(Objects::nonNull).distinct().toList();
+        }
+        return dto.getTontinePackId() != null ? List.of(dto.getTontinePackId()) : List.of();
+    }
+
+    /** En pack, la mise est imposée par les offres suivies (CH-03 A). */
+    private void assertStakeMatchesPacks(TontineMember member, BigDecimal requestedStake) {
+        if (packEnrollmentService == null) {
+            return;
+        }
+        BigDecimal imposed = packEnrollmentService.activePacks(member.getId()).stream()
+                .map(TontineMemberPack::getDailyStake)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        if (imposed.signum() > 0 && requestedStake.compareTo(imposed) != 0) {
+            throw new CustomValidationException("La mise de ce membre est fixée par ses packs : "
+                    + imposed.stripTrailingZeros().toPlainString() + " FCFA par jour.");
+        }
+    }
+
+    /** Pack pris en cours d'édition : la mise du membre augmente à partir du mois en cours. */
+    public TontineMemberRespDto addMemberPack(Long memberId, Long packId) {
+        assertTontineWritesAllowed();
+        TontineMember member = getById(memberId);
+        BigDecimal addedStake = packEnrollmentService.addPack(member, packId);
+        BigDecimal newStake = TontineMoney.of(member.getAmount()).add(addedStake);
+        handleAmountChange(member, newStake.doubleValue(), TontineMemberUpdateScope.CURRENT_AND_FUTURE,
+                "Pack ajouté");
+        member.setAmount(TontineMoney.of(getApplicableAmountForDate(member, LocalDate.now(), LocalDate.now())));
+        return TontineMemberRespDto.fromTontineMember(this.update(member));
     }
 
     public TontineMemberRespDto updateMember(Long id, TontineMemberDto dto) {
@@ -560,6 +612,7 @@ public class TontineService extends GenericService<TontineMember, Long> {
             BigDecimal requestedStake = TontineMoney.of(dto.getAmount());
             if (member.getAmount() == null || requestedStake.compareTo(member.getAmount()) != 0) {
                 TontineStakeRules.requireMinimumDailyStake(requestedStake);
+                assertStakeMatchesPacks(member, requestedStake);
             }
 
             // Amount has changed, handle history based on scope
@@ -868,6 +921,33 @@ public class TontineService extends GenericService<TontineMember, Long> {
         }
     }
 
+    private Map<Long, BigDecimal> splitBetweenPacks(
+            TontineMember member, TontineCollectionDto dto, boolean deliveryTopUp) {
+        if (packEnrollmentService == null || deliveryTopUp || member.getTontinePackId() == null) {
+            return Map.of();
+        }
+        List<TontineMemberPack> links = packEnrollmentService.activePacks(member.getId());
+        // Un seul pack : tout lui revient, sans contrainte de multiple.
+        if (links.size() < 2) {
+            return links.isEmpty() ? Map.of()
+                    : Map.of(links.getFirst().getId(), TontineMoney.of(dto.getAmount()));
+        }
+        return TontinePackCollectionSplit.split(TontineMoney.of(dto.getAmount()), links, dto.getCoveredPackIds());
+    }
+
+    private void savePackShares(TontineCollection collection, Map<Long, BigDecimal> shares) {
+        if (packAllocationRepository == null) {
+            return;
+        }
+        shares.forEach((memberPackId, amount) -> {
+            TontineCollectionPackAllocation allocation = new TontineCollectionPackAllocation();
+            allocation.setCollectionId(collection.getId());
+            allocation.setMemberPackId(memberPackId);
+            allocation.setAmount(amount);
+            packAllocationRepository.save(allocation);
+        });
+    }
+
     public TontineCollectionRespDto recordCollection(TontineCollectionDto dto) {
         assertTontineWritesAllowed();
         // Check for duplicate reference (K1 : idempotence stricte par référence de pièce)
@@ -943,6 +1023,7 @@ public class TontineService extends GenericService<TontineMember, Long> {
                 ? dto.getCotisationDate()
                 : dto.getCollectionDate();
         assertWithinCollectionCeiling(member, dto.getAmount(), requestedCotisation, receivedOn, deliveryTopUp);
+        Map<Long, BigDecimal> packShares = splitBetweenPacks(member, dto, deliveryTopUp);
 
         LocalDate allocationDate = offlineCapturedBeforeClose ? receivedOn : today;
         LocalDateTime collectionDateTime = offlineCapturedBeforeClose ? operationDateTime : now;
@@ -1017,6 +1098,7 @@ public class TontineService extends GenericService<TontineMember, Long> {
         updateSessionRevenue(member.getTontineSession());
 
         TontineCollection savedCollection = tontineCollectionRepository.save(collection);
+        savePackShares(savedCollection, packShares);
 
         if (syncRejectionService != null && StringUtils.hasText(savedCollection.getReference())) {
             syncRejectionService.markResolved(

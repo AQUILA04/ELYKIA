@@ -7953,6 +7953,28 @@
       ]
     },
     {
+      "name": "tontine_member_pack",
+      "description": "Packs suivis par un membre tontine (V153). Ligne active : ended_at vide.",
+      "columns": [
+        { "name": "id", "type": "BIGINT", "description": "Identifiant" },
+        { "name": "tontine_member_id", "type": "BIGINT", "description": "Membre" },
+        { "name": "pack_id", "type": "BIGINT", "description": "Offre d'édition (tontine_pack)" },
+        { "name": "daily_stake", "type": "NUMERIC", "description": "Mise par jour de ce pack" },
+        { "name": "start_date", "type": "DATE", "description": "Début du pack" },
+        { "name": "ended_at", "type": "TIMESTAMP", "description": "Fin du suivi" }
+      ]
+    },
+    {
+      "name": "tontine_collection_pack_allocation",
+      "description": "Part d'une cotisation affectée à un pack (V153). Joindre tontine_collection et exclure les cotisations annulées.",
+      "columns": [
+        { "name": "id", "type": "BIGINT", "description": "Identifiant" },
+        { "name": "collection_id", "type": "BIGINT", "description": "Cotisation" },
+        { "name": "member_pack_id", "type": "BIGINT", "description": "Pack du membre" },
+        { "name": "amount", "type": "NUMERIC", "description": "Montant affecté" }
+      ]
+    },
+    {
       "name": "pack_offer",
       "description": "Offres crédit ou comptant en brouillon (V151). Aucune vente : ne pas compter dans un chiffre d'affaires.",
       "columns": [

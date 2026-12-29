@@ -11,6 +11,14 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ## Backend
 
+### [2.57.33] - 2026-12-30
+
+#### Ajouté
+- **V2-K2 (serveur) —** plusieurs packs par membre (Flyway `V153`) : mise cumulée imposée, pack ajouté en cours d'édition, affectation des cotisations aux packs ; un versement non multiple exige de désigner les packs couverts.
+
+#### Modifié
+- La mise d'un membre en pack ne se ressaisit plus : elle est la somme des mises de ses packs.
+
 ### [2.57.32] - 2026-12-29
 
 #### Modifié
