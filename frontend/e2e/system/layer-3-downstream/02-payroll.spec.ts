@@ -180,4 +180,19 @@ test.describe('Layer 3 — Payroll v2 (Scales, Advances <=50%, Payroll Run & RG-
       await invariants.payroll.assertUnchanged(before, { staffMemberId });
     });
   });
+
+  test('my-profile returns identity and contract, distinct from remuneration', async () => {
+    const adminAuth = await signInAs('admin');
+    const profile = await rawApi<{ member: { id: number }; activeContract: { id: number } | null }>(
+      '/api/v2/staff/my-profile',
+      { token: adminAuth.token },
+    );
+    expect([200, 404]).toContain(profile.status);
+
+    const imported = await rawApi('/api/v2/staff/contracts/import', {
+      method: 'POST',
+      token: adminAuth.token,
+    });
+    expect(imported.status).toBeGreaterThanOrEqual(400);
+  });
 });

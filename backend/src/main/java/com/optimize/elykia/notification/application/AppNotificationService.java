@@ -40,6 +40,7 @@ public class AppNotificationService implements AppNotificationFacade {
 
     private final AppNotificationRepository notificationRepository;
     private final AppNotificationReadRepository readRepository;
+    private final java.time.Clock clock;
 
     @Override
     @Transactional
@@ -428,6 +429,27 @@ public class AppNotificationService implements AppNotificationFacade {
         notification.setOperationDate(LocalDate.now());
         notification.setAmount(amount);
         notification.setLinkPath("/carnet-ecarts");
+        notificationRepository.save(notification);
+    }
+
+    @Override
+    @Transactional
+    public void notifyStaffAlert(Long alertLogId, String title, String message, String linkPath) {
+        if (alertLogId == null) {
+            throw new CustomValidationException("L'alerte personnel à notifier est obligatoire.");
+        }
+        if (notificationRepository
+                .findByTypeAndEntityIdAndResolvedAtIsNull(AppNotificationType.STAFF_ALERT, alertLogId)
+                .isPresent()) {
+            return;
+        }
+        AppNotification notification = new AppNotification();
+        notification.setType(AppNotificationType.STAFF_ALERT);
+        notification.setEntityId(alertLogId);
+        notification.setTitle(title != null ? title : "Alerte personnel");
+        notification.setMessage(message);
+        notification.setOperationDate(java.time.LocalDate.now(clock));
+        notification.setLinkPath(linkPath != null ? linkPath : "/equipe/contracts");
         notificationRepository.save(notification);
     }
 

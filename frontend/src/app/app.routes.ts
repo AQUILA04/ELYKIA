@@ -421,8 +421,8 @@ export const APP_ROUTES: Routes = [
       {
         path: 'my-profile',
         loadComponent: () =>
-          import('@features/staff/pages/my-remuneration/my-remuneration.component').then(
-            (m) => m.MyRemunerationComponent,
+          import('@features/staff/pages/my-profile/my-profile.component').then(
+            (m) => m.MyProfileComponent,
           ),
         canActivate: [NgxPermissionsGuard],
         data: {

@@ -17,7 +17,21 @@ import { StaffPayrollApiService } from '../../services/staff-payroll-api.service
           <h1>Contrats</h1>
           <p>Cycle de vie des contrats, validation et sortie du collaborateur.</p>
         </div>
+        <label class="btn-ely-ghost">
+          Importer un fichier Excel
+          <input type="file" accept=".xlsx,.xls" (change)="onImport($event)" hidden />
+        </label>
       </header>
+      @if (importErrors().length > 0) {
+        <div class="card">
+          <h2>Lignes refusées</h2>
+          <ul>
+            @for (err of importErrors(); track err.line) {
+              <li>Ligne {{ err.line }} : {{ err.message }}</li>
+            }
+          </ul>
+        </div>
+      }
       <div class="card">
         @if (contracts().length === 0) {
           <p class="muted">Aucun contrat enregistré.</p>
@@ -43,7 +57,7 @@ import { StaffPayrollApiService } from '../../services/staff-payroll-api.service
                     @if (c.status === 'DRAFT' || c.status === 'PENDING_VALIDATION') {
                       <button type="button" class="btn-ely-primary" (click)="validate(c)">Valider</button>
                     }
-                    @if (c.status === 'ACTIVE' || c.status === 'SUSPENDED') {
+                    @if (c.status === 'ACTIVE' || c.status === 'EXPIRING_SOON' || c.status === 'SUSPENDED' || c.status === 'EXPIRED_NO_DECISION') {
                       <a class="btn-ely-ghost" [routerLink]="['/equipe/exit', c.id]">Sortie</a>
                     }
                   </td>
@@ -58,6 +72,7 @@ import { StaffPayrollApiService } from '../../services/staff-payroll-api.service
   styles: [`
     .staff-page { display: flex; flex-direction: column; gap: 1rem; padding: 1.25rem; }
     .breadcrumb { display: flex; gap: 0.5rem; color: var(--ely-text-muted); font-size: 0.85rem; }
+    .page-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap; }
     .page-header h1 { margin: 0 0 0.25rem; }
     .muted { color: var(--ely-text-muted); }
     .card { background: var(--ely-surface-card); border: 1px solid var(--ely-border-subtle); border-radius: 0.75rem; padding: 1rem; overflow-x: auto; }
@@ -73,6 +88,7 @@ export class StaffContractsComponent implements OnInit {
   private readonly api = inject(StaffPayrollApiService);
   private readonly alert = inject(AlertService);
   readonly contracts = signal<StaffContract[]>([]);
+  readonly importErrors = signal<Array<{ line: number; message: string }>>([]);
 
   ngOnInit(): void {
     this.reload();
@@ -82,6 +98,23 @@ export class StaffContractsComponent implements OnInit {
     this.api.listContracts().subscribe({
       next: (list) => this.contracts.set(list),
       error: (err) => this.alert.showError(err?.error?.message || 'Chargement des contrats impossible.'),
+    });
+  }
+
+  onImport(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) {
+      return;
+    }
+    this.api.importContracts(file).subscribe({
+      next: (result) => {
+        this.importErrors.set(result.errors ?? []);
+        this.alert.showSuccess(`${result.created?.length ?? 0} contrat(s) importé(s) en brouillon.`);
+        this.reload();
+      },
+      error: (err) => this.alert.showError(err?.error?.message || 'Import des contrats refusé.'),
     });
   }
 

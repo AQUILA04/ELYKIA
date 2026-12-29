@@ -5,8 +5,9 @@ Le module **Organisation & Équipe** regroupe la gestion complète de l'annuaire
 ## 1. Annuaire du personnel et contrats
 
 - **Fiches collaborateurs (`/equipe/personnel`)** : chaque membre du personnel dispose d'un matricule unique, d'un poste métier (`COMMERCIAL`, `CAISSIER`, `MAGASINIER`, `SECRETAIRE`, `GESTIONNAIRE`, etc.), d'une agence de rattachement et d'un mode de règlement préféré (`CASH`, `MOBILE_MONEY`, `BANK_TRANSFER`).
-- **Suspension immédiate (`ROLE_STAFF_SUSPEND`)** : la suspension d'un collaborateur désactive immédiatement son compte applicatif et révoque ses jetons de rafraîchissement (`RG-05`).
-- **Contrats & avenants (`/equipe/contracts`)** : l'écran liste les contrats, distinct de l'annuaire. La sortie se prépare sur `/equipe/exit/:contractId`.
+- **Suspension immédiate (`ROLE_STAFF_SUSPEND`)** : la suspension d'un collaborateur désactive immédiatement son compte applicatif, coupe sa session et clôt son affectation de compte commercial. Le compte commercial peut être réaffecté le jour même.
+- **Contrats & avenants (`/equipe/contracts`)** : l'écran liste les contrats, distinct de l'annuaire. La sortie se prépare sur `/equipe/exit/:contractId`. **Importer un fichier Excel** charge les contrats initiaux à partir du fichier fourni ; une ligne dont le matricule est inconnu est refusée.
+- **Alertes** : les échéances de contrat, de période d'essai et de pièce apparaissent dans les notifications, aux jalons **J-30, J-15, J-7 et J0**. Un contrat dont la date de fin est passée sans décision passe à **Expiré sans décision**.
 - **Gains du jour (`/equipe/remuneration/daily`)** : liste des gains, provisoires ou figés.
 - **Avances, prêts et retenues (`/equipe/deductions`)** : suivi des avances, prêts et retenues du mois.
 - **Règles des contrats** :
@@ -33,5 +34,6 @@ Le module **Organisation & Équipe** regroupe la gestion complète de l'annuaire
 
 ## 4. Espace personnel & application mobile
 
-- **Web (`/my-remuneration`)** : chaque collaborateur (`ROLE_STAFF_SELF_VIEW`) consulte uniquement son propre profil, ses gains, ses demandes d'avance et ses bulletins de paie (code d'authenticité `ELY-PAY-YYYYMM-XXXX`).
+- **Web (`/my-profile`)** : chaque collaborateur (`ROLE_STAFF_SELF_VIEW`) consulte son identité et son contrat en cours.
+- **Web (`/my-remuneration`)** : chaque collaborateur consulte uniquement ses gains, ses demandes d'avance et ses bulletins de paie (code d'authenticité `ELY-PAY-YYYYMM-XXXX`).
 - **Mobile** : **Plus > Ma rémunération** et **Plus > Mon dossier**. Après synchronisation, le téléphone reprend les mêmes gains que le web. Un jour clos s'affiche **Figé**. Hors ligne, une estimation est marquée **Estimation**. Le bulletin d'un mois validé s'ouvre en PDF.

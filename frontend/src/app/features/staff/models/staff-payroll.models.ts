@@ -1,7 +1,7 @@
 export type StaffStatus = 'ACTIVE' | 'SUSPENDED' | 'ON_LEAVE' | 'EXITED';
 export type StaffPaymentMode = 'CASH' | 'MOBILE_MONEY' | 'BANK_TRANSFER';
 export type StaffRemunerationMode = 'FIXED_ONLY' | 'VARIABLE_ONLY' | 'FIXED_PLUS_VARIABLE' | 'STIPEND';
-export type StaffContractStatus = 'DRAFT' | 'PENDING_VALIDATION' | 'ACTIVE' | 'SUSPENDED' | 'EXPIRED' | 'TERMINATED' | 'RENEWED';
+export type StaffContractStatus = 'DRAFT' | 'PENDING_VALIDATION' | 'ACTIVE' | 'EXPIRING_SOON' | 'SUSPENDED' | 'EXPIRED' | 'EXPIRED_NO_DECISION' | 'TERMINATED' | 'RENEWED';
 export type PayrollScaleStatus = 'DRAFT' | 'ACTIVE' | 'ARCHIVED';
 export type PayrollActivityType = 'CREDIT_RECOVERY' | 'TONTINE_COLLECTION' | 'CASH_SALE' | 'CREDIT_SALE' | 'FIXED_BONUS';
 export type PayrollRunStatus = 'DRAFT' | 'PREPARED' | 'VALIDATED' | 'PARTIALLY_PAID' | 'PAID' | 'CLOSED';

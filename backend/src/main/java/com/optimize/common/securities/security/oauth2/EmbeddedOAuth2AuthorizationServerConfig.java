@@ -394,6 +394,7 @@ public class EmbeddedOAuth2AuthorizationServerConfig {
     @Bean
     public OAuth2TokenRevocationHandler embeddedOAuth2RevocationHandler(
             OAuth2AuthorizationService authorizationService,
+            JdbcTemplate jdbcTemplate,
             SecurityAuthProperties properties) {
         return new OAuth2TokenRevocationHandler() {
             @Override
@@ -405,6 +406,14 @@ public class EmbeddedOAuth2AuthorizationServerConfig {
                 if (authorization != null) {
                     authorizationService.remove(authorization);
                 }
+            }
+
+            @Override
+            public void revokeAllForPrincipal(String principalName) {
+                if (!StringUtils.hasText(principalName)) {
+                    throw new IllegalArgumentException("Le compte OAuth2 à révoquer est obligatoire.");
+                }
+                jdbcTemplate.update("DELETE FROM oauth2_authorization WHERE principal_name = ?", principalName.trim());
             }
 
             @Override

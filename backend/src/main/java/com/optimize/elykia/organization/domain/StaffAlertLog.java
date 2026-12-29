@@ -24,8 +24,11 @@ public class StaffAlertLog {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "staff_contract_id", nullable = false)
+    @Column(name = "staff_contract_id")
     private Long staffContractId;
+
+    @Column(name = "staff_document_id")
+    private Long staffDocumentId;
 
     @Column(name = "staff_member_id", nullable = false)
     private Long staffMemberId;

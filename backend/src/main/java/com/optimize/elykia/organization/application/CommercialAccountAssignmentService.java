@@ -20,6 +20,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
 import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -37,6 +38,7 @@ public class CommercialAccountAssignmentService {
     private final UserService userService;
     private final UserManagement userManagement;
     private final CommercialStaffService staffService;
+    private final Clock clock;
 
     public List<CommercialAccountDto> listAccounts() {
         LocalDate today = LocalDate.now();
@@ -96,6 +98,36 @@ public class CommercialAccountAssignmentService {
         CommercialAccountAssignment assignment = requireAssignment(id);
         assignment.setState(State.DELETED);
         save(assignment);
+    }
+
+    /**
+     * Clôt les affectations encore ouvertes de cette personne à la date d'effet.
+     * Le compte {@code COM…} reste actif : un autre titulaire peut le reprendre le jour même
+     * lorsque la période close ne couvre plus ce jour.
+     */
+    @Transactional
+    public void closeOpenAssignmentsForPerson(Long promoterId, LocalDate effectiveDate) {
+        if (promoterId == null) {
+            return;
+        }
+        LocalDate day = effectiveDate != null ? effectiveDate : LocalDate.now(clock);
+        for (CommercialAccountAssignment assignment : assignmentRepository.findByPromoterIdAndState(promoterId, State.ENABLED)) {
+            if (assignment.getEndDate() != null && assignment.getEndDate().isBefore(day)) {
+                continue;
+            }
+            if (assignment.getStartDate() != null && assignment.getStartDate().isAfter(day)) {
+                assignment.setState(State.DELETED);
+                save(assignment);
+                continue;
+            }
+            LocalDate closeOn = day.minusDays(1);
+            if (assignment.getStartDate() != null && closeOn.isBefore(assignment.getStartDate())) {
+                assignment.setState(State.DISABLED);
+            } else {
+                assignment.setEndDate(closeOn);
+            }
+            save(assignment);
+        }
     }
 
     private CommercialAccountAssignment save(CommercialAccountAssignment assignment) {
