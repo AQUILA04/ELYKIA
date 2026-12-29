@@ -40,6 +40,10 @@ public class TontinePackEnrollmentService {
     private final TontineSettings settings;
     private final Clock clock;
     private final TontineMemberPackRepository memberPackRepository;
+    private final org.springframework.context.ApplicationEventPublisher eventPublisher;
+
+    private static final List<TontinePackChangeStatus> OPEN_CHANGES =
+            List.of(TontinePackChangeStatus.PENDING_APPROVAL, TontinePackChangeStatus.PENDING_REGULARIZATION);
 
     /**
      * Valide et attache un pack publié au membre lors de son adhésion (sous verrou pessimiste sur le pack).
@@ -185,9 +189,9 @@ public class TontinePackEnrollmentService {
         assertMemberAgency(member, callerAgencyId);
         assertMemberEligibleForPackChange(member);
 
-        if (packHistoryRepository.existsByTontineMemberIdAndStatus(member.getId(), TontinePackChangeStatus.PENDING_APPROVAL)) {
+        if (packHistoryRepository.existsByTontineMemberIdAndStatusIn(member.getId(), OPEN_CHANGES)) {
             throw new CustomValidationException(
-                    "Une demande de changement de pack est déjà en attente de validation pour ce membre.");
+                    "Une demande de changement de pack est déjà en cours pour ce membre.");
         }
 
         Long oldPackId = member.getTontinePackId();
@@ -211,9 +215,8 @@ public class TontinePackEnrollmentService {
         history.setOccurredAt(now);
 
         if (withinDeadline || canApproveOutOfDeadline) {
-            applySwapOrdered(member, oldPackId, newPackId, now);
-            history.setStatus(TontinePackChangeStatus.APPLIED);
             history.setApprovedBy(actor);
+            applyOrAwaitRegularization(history, member, now);
         } else {
             // Vérification préalable de la cible sans verrou prolongé avant soumission.
             if (newPackId != null) {
@@ -233,7 +236,7 @@ public class TontinePackEnrollmentService {
             Long historyId, boolean approve, String note, Long callerAgencyId) {
         TontineMemberPackHistory history = packHistoryRepository.findById(historyId)
                 .orElseThrow(() -> new ResourceNotFoundException("Demande de changement introuvable : " + historyId));
-        if (history.getStatus() != TontinePackChangeStatus.PENDING_APPROVAL) {
+        if (!OPEN_CHANGES.contains(history.getStatus())) {
             throw new CustomValidationException("Cette demande a déjà été traitée.");
         }
         TontineMember member = memberRepository.findById(history.getTontineMemberId())
@@ -248,14 +251,16 @@ public class TontinePackEnrollmentService {
                     + " · Décision : " + note.trim()));
         }
         if (approve) {
+            if (history.getStatus() == TontinePackChangeStatus.PENDING_REGULARIZATION) {
+                throw new CustomValidationException("La demande est acceptée : elle attend le versement de la période écoulée.");
+            }
             // Revérification complète à l'approbation (commande/livraison survenue entre-temps ou pack modifié).
             assertMemberEligibleForPackChange(member);
             if (!Objects.equals(member.getTontinePackId(), history.getOldPackId())) {
                 throw new CustomValidationException(
                         "Le pack actuel du membre a changé depuis la demande ; la demande est obsolète.");
             }
-            applySwapOrdered(member, history.getOldPackId(), history.getNewPackId(), now);
-            history.setStatus(TontinePackChangeStatus.APPLIED);
+            applyOrAwaitRegularization(history, member, now);
         } else {
             history.setStatus(TontinePackChangeStatus.REJECTED);
         }
@@ -273,10 +278,81 @@ public class TontinePackEnrollmentService {
 
     /** Demandes en attente, limitées à l'agence de l'appelant lorsqu'il en a une (RG agence). */
     public List<TontinePackDtos.MemberPackChangeView> listPendingChanges(Long callerAgencyId) {
-        return packHistoryRepository.findByStatusOrderByOccurredAtDesc(TontinePackChangeStatus.PENDING_APPROVAL).stream()
+        return OPEN_CHANGES.stream()
+                .flatMap(status -> packHistoryRepository.findByStatusOrderByOccurredAtDesc(status).stream())
                 .filter(h -> callerAgencyId == null || memberInAgency(h.getTontineMemberId(), callerAgencyId))
                 .map(this::toView)
                 .toList();
+    }
+
+    private void applyOrAwaitRegularization(
+            TontineMemberPackHistory history, TontineMember member, LocalDateTime now) {
+        BigDecimal due = regularizationDue(member, history.getNewPackId(), now.toLocalDate());
+        if (due.signum() > 0) {
+            // La cible est vérifiée tout de suite ; la place n'est prise qu'au versement.
+            TontinePack target = packRepository.findById(history.getNewPackId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Pack cible introuvable : " + history.getNewPackId()));
+            validatePackForMember(member, target, now.toLocalDate());
+            history.setRegularizationAmount(due);
+            history.setStatus(TontinePackChangeStatus.PENDING_REGULARIZATION);
+            return;
+        }
+        applySwapOrdered(member, history.getOldPackId(), history.getNewPackId(), now);
+        history.setStatus(TontinePackChangeStatus.APPLIED);
+    }
+
+    /**
+     * Montée de pack : écart de mise multiplié par les jours écoulés depuis le début du pack (RG-32).
+     * Une descente ou un changement le jour même ne demande rien.
+     */
+    BigDecimal regularizationDue(TontineMember member, Long newPackId, LocalDate today) {
+        if (newPackId == null) {
+            return BigDecimal.ZERO;
+        }
+        List<TontineMemberPack> links = activePacks(member.getId());
+        BigDecimal oldStake = links.isEmpty() ? member.getAmount() : links.getFirst().getDailyStake();
+        BigDecimal newStake = requiredDailyStake(List.of(newPackId));
+        if (oldStake == null || newStake.compareTo(oldStake) <= 0) {
+            return BigDecimal.ZERO;
+        }
+        LocalDate start = !links.isEmpty() ? links.getFirst().getStartDate()
+                : member.getRegistrationDate() != null ? member.getRegistrationDate().toLocalDate() : today;
+        if (member.getTontineSession() != null && member.getTontineSession().getStartDate() != null
+                && member.getTontineSession().getStartDate().isAfter(start)) {
+            start = member.getTontineSession().getStartDate();
+        }
+        long days = Math.max(0, ChronoUnit.DAYS.between(start, today));
+        return newStake.subtract(oldStake).multiply(BigDecimal.valueOf(days));
+    }
+
+    /**
+     * Applique la montée de pack au moment du versement. Le montant encaissé doit être celui dû ce jour.
+     */
+    @Transactional
+    public TontineMemberPackHistory applyRegularizedChange(Long historyId, BigDecimal paid, Long callerAgencyId) {
+        TontineMemberPackHistory history = packHistoryRepository.findById(historyId)
+                .orElseThrow(() -> new ResourceNotFoundException("Demande de changement introuvable : " + historyId));
+        if (history.getStatus() != TontinePackChangeStatus.PENDING_REGULARIZATION) {
+            throw new CustomValidationException("Cette demande n'attend pas de versement.");
+        }
+        TontineMember member = memberRepository.findById(history.getTontineMemberId())
+                .orElseThrow(() -> new ResourceNotFoundException("Membre introuvable : " + history.getTontineMemberId()));
+        assertMemberAgency(member, callerAgencyId);
+        assertMemberEligibleForPackChange(member);
+        if (!Objects.equals(member.getTontinePackId(), history.getOldPackId())) {
+            throw new CustomValidationException(
+                    "Le pack actuel du membre a changé depuis la demande ; la demande est obsolète.");
+        }
+        LocalDateTime now = LocalDateTime.now(clock);
+        BigDecimal due = regularizationDue(member, history.getNewPackId(), now.toLocalDate());
+        if (paid == null || paid.compareTo(due) != 0) {
+            throw new CustomValidationException("Le versement dû ce jour est de "
+                    + due.stripTrailingZeros().toPlainString() + " FCFA.");
+        }
+        applySwapOrdered(member, history.getOldPackId(), history.getNewPackId(), now);
+        history.setRegularizationAmount(due);
+        history.setStatus(TontinePackChangeStatus.APPLIED);
+        return packHistoryRepository.save(history);
     }
 
     /**
@@ -338,6 +414,8 @@ public class TontinePackEnrollmentService {
             member.setTontinePackId(newPack.getId());
             member.setFormulaType(TontineFormulaType.PACK);
             member.setPackChosenAt(now);
+            eventPublisher.publishEvent(new com.optimize.elykia.tontine.event.TontineMemberStakeImposedEvent(
+                    member.getId(), newPack.getAssociatedDailyStake()));
         } else {
             member.setTontinePackId(null);
             member.setFormulaType(TontineFormulaType.FREE);
@@ -411,7 +489,8 @@ public class TontinePackEnrollmentService {
     private TontinePackDtos.MemberPackChangeView toView(TontineMemberPackHistory h) {
         return new TontinePackDtos.MemberPackChangeView(
                 h.getId(), h.getTontineMemberId(), h.getOldPackId(), h.getNewPackId(),
-                h.getReason(), h.getStatus(), h.getRequestedBy(), h.getApprovedBy(), h.getOccurredAt());
+                h.getReason(), h.getStatus(), h.getRequestedBy(), h.getApprovedBy(), h.getOccurredAt(),
+                h.getRegularizationAmount());
     }
 
     private static String currentActor() {

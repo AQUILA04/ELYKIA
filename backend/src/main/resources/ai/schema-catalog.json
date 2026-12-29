@@ -8089,6 +8089,8 @@
       "name": "tontine_member_pack_history",
       "description": "Historique des changements de pack d un membre (V113).",
       "columns": [
+        { "name": "regularization_amount", "type": "NUMERIC", "description": "Versement dû pour une montée de pack" },
+        { "name": "regularization_collection_id", "type": "BIGINT", "description": "Cotisation de régularisation" },
         {
           "name": "id",
           "type": "BIGINT",

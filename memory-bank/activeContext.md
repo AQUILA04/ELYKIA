@@ -8,6 +8,7 @@ Arrêt au **2026-12-29** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de
 
 ## Travail en cours
 
+- **V2-K3 (Backend `2.57.36`, Flyway `V154`)** : montée de pack = statut `PENDING_REGULARIZATION` puis versement de (nouvelle mise − ancienne) × jours écoulés ; la mise du membre suit le pack. Écran de changement de pack prévu avec G7 E06.
 - **V2-K2 (Backend `2.57.35`, Frontend `3.37.32`, Mobile `3.15.32`, Flyway `V153`)** : `tontine_member_pack`, `tontine_collection_pack_allocation`, `GET/POST /api/v2/tontine/packs/members/{id}/packs`. Écrans web et mobile livrés (`member-packs.ts` mobile, SQLite `v63`, push `tontinePackUids` / `coveredPackUids`). Ajouter un pack après adhésion n’a pas encore d’écran (prévu avec G7 E06).
 - **V2-K8 (Backend `2.57.34`, Mobile `3.15.31`)** : aucun document remis au client (reçu de collecte, relevé) ne montre la part société ; ne pas la réintroduire dans un nouveau document client.
 - **V2-K1 — mise minimale (Backend `2.57.32`, Frontend `3.37.31`, Mobile `3.15.30`, Flyway `V152`)** : 100 FCFA par jour, libre ou pack ; `TontineStakeRules` ; la mise d’un membre est toujours par jour quel que soit le rythme.

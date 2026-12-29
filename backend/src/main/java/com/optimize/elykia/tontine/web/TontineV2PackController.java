@@ -193,6 +193,18 @@ public class TontineV2PackController {
         return ResponseEntity.ok(ResponseUtil.successResponse(enrollmentService.listPendingChanges(AgencyContext.getCurrentAgencyId())));
     }
 
+    @PostMapping("/changes/{historyId}/regularize")
+    @PreAuthorize(WRITE_MEMBER)
+    public ResponseEntity<Response> regularizeChange(
+            @PathVariable Long historyId, @RequestBody TontinePackDtos.RegularizationRequest request) {
+        return ResponseEntity.ok(ResponseUtil.successResponse(
+                tontineService.settlePackRegularization(
+                        historyId,
+                        request != null ? request.amount() : null,
+                        request != null ? request.reference() : null,
+                        AgencyContext.getCurrentAgencyId())));
+    }
+
     @PostMapping("/changes/{historyId}/decide")
     @PreAuthorize(APPROVE)
     public ResponseEntity<Response> decideChange(

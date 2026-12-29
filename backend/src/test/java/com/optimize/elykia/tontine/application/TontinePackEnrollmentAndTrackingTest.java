@@ -50,7 +50,8 @@ class TontinePackEnrollmentAndTrackingTest {
         Clock clock = Clock.fixed(Instant.parse("2027-03-15T10:00:00Z"), ZoneOffset.UTC);
         enrollmentService = new TontinePackEnrollmentService(
                 packRepository, memberRepository, packHistoryRepository, settings, clock,
-                memberPackRepository);
+                memberPackRepository,
+                mock(org.springframework.context.ApplicationEventPublisher.class));
         trackingService = new TontinePackTrackingAndDeliveryService(
                 packRepository, memberRepository, sessionRepository, deliveryRepository,
                 substitutionRepository, needSnapshotRepository, articlesRepository,
@@ -149,7 +150,7 @@ class TontinePackEnrollmentAndTrackingTest {
         target.setScopeAllAgencies(true);
 
         when(memberRepository.findById(12L)).thenReturn(Optional.of(member));
-        when(packHistoryRepository.existsByTontineMemberIdAndStatus(12L, TontinePackChangeStatus.PENDING_APPROVAL))
+        when(packHistoryRepository.existsByTontineMemberIdAndStatusIn(org.mockito.ArgumentMatchers.eq(12L), any()))
                 .thenReturn(false, true);
         when(packRepository.findById(8L)).thenReturn(Optional.of(target));
         when(settings.packMinDailyStake()).thenReturn(new BigDecimal("200"));
@@ -342,5 +343,24 @@ class TontinePackEnrollmentAndTrackingTest {
         pack.setScopeAllAgencies(true);
         pack.setAssociatedDailyStake(new BigDecimal(stake));
         return pack;
+    }
+
+    @Test
+    void upgradeOwesTheStakeGapForElapsedDays_downgradeOwesNothing() {
+        TontineMember member = new TontineMember();
+        member.setId(10L);
+        member.setAmount(new BigDecimal("200"));
+        var link = new com.optimize.elykia.tontine.domain.TontineMemberPack();
+        link.setDailyStake(new BigDecimal("200"));
+        link.setStartDate(java.time.LocalDate.of(2027, 3, 5));
+        when(memberPackRepository.findByTontineMemberIdAndEndedAtIsNullOrderById(10L))
+                .thenReturn(java.util.List.of(link));
+        when(packRepository.findById(8L)).thenReturn(Optional.of(publishedPack(8L, "500")));
+        when(packRepository.findById(9L)).thenReturn(Optional.of(publishedPack(9L, "100")));
+        java.time.LocalDate today = java.time.LocalDate.of(2027, 3, 15);
+
+        assertEquals(new BigDecimal("3000"), enrollmentService.regularizationDue(member, 8L, today));
+        assertEquals(BigDecimal.ZERO, enrollmentService.regularizationDue(member, 9L, today));
+        assertEquals(BigDecimal.ZERO, enrollmentService.regularizationDue(member, 8L, link.getStartDate()));
     }
 }

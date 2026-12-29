@@ -14,4 +14,7 @@ public interface TontineMemberPackHistoryRepository extends JpaRepository<Tontin
     boolean existsByTontineMemberIdAndStatus(Long tontineMemberId, TontinePackChangeStatus status);
 
     boolean existsByNewPackIdAndStatus(Long newPackId, TontinePackChangeStatus status);
+
+    boolean existsByTontineMemberIdAndStatusIn(Long tontineMemberId,
+            java.util.Collection<com.optimize.elykia.tontine.domain.TontinePackChangeStatus> statuses);
 }

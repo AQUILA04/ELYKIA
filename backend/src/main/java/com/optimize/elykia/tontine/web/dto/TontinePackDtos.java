@@ -172,7 +172,8 @@ public final class TontinePackDtos {
             String requestedBy,
             String approvedBy,
             LocalDateTime occurredAt
-    ) {
+    ,
+            java.math.BigDecimal regularizationAmount) {
     }
 
     public record MemberProgressRow(
@@ -268,5 +269,8 @@ public final class TontinePackDtos {
 
     public record MemberPackView(Long packId, String packName, java.math.BigDecimal dailyStake,
                                  java.time.LocalDate startDate) {
+    }
+
+    public record RegularizationRequest(java.math.BigDecimal amount, String reference) {
     }
 }
