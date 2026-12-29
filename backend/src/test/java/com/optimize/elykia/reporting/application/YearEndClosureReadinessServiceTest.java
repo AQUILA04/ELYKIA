@@ -68,8 +68,8 @@ class YearEndClosureReadinessServiceTest {
                         new PilotageInsightsService.CommercialClientStatus("TOTAL", 120, 30, 15, 2, 167, 60, 40.0),
                         List.of()));
 
-        YearEndClosureReadinessService.YearEndReadinessSnapshot snap = service.snapshot(null);
-        assertThat(snap.openStaffDebtsGlobal()).isEqualByComparingTo("85000.00");
+        YearEndClosureReadinessService.YearEndReadinessSnapshot snap = service.snapshot(null, true);
+        assertThat(snap.openStaffDebts()).isEqualByComparingTo("85000.00");
         assertThat(snap.payrollTotalOutstanding()).isEqualByComparingTo("170000");
         assertThat(snap.commercialCreditBalances()).isEqualByComparingTo("35000.00");
         assertThat(snap.clientAccountsBalance()).isEqualByComparingTo("420000.00");
@@ -78,7 +78,7 @@ class YearEndClosureReadinessServiceTest {
     }
 
     @Test
-    void snapshotHidesGlobalDebtsWhenAgencyScopedAndBlocksForeignAgency() {
+    void snapshotScopesDebtsToTheAgencyAndBlocksForeignAgency() {
         AgencyContext.setCurrentAgencyId(10L);
         when(payrollReportingApi.outstanding(10L)).thenReturn(
                 new PayrollReportingApi.PayrollOutstandingSummary(
@@ -91,12 +91,34 @@ class YearEndClosureReadinessServiceTest {
                         new PilotageInsightsService.CommercialClientStatus("TOTAL", 50, 5, 4, 0, 59, 25, 45.45),
                         List.of()));
 
-        YearEndClosureReadinessService.YearEndReadinessSnapshot snap = service.snapshot(null);
+        when(debtDocumentRepository.sumOpenDebtRemainingByAgency(10L)).thenReturn(12000.0);
+
+        YearEndClosureReadinessService.YearEndReadinessSnapshot snap = service.snapshot(null, true);
         assertThat(snap.agencyId()).isEqualTo(10L);
-        assertThat(snap.openStaffDebtsGlobal()).isNull();
+        assertThat(snap.openStaffDebts()).isEqualByComparingTo("12000.00");
         assertThat(snap.clientAccountsBalance()).isEqualByComparingTo("95000.00");
 
-        assertThatThrownBy(() -> service.snapshot(99L))
+        assertThatThrownBy(() -> service.snapshot(99L, true))
                 .isInstanceOf(CustomValidationException.class);
+    }
+
+    @Test
+    void snapshotWithoutPayrollRightNeverReadsPayrollAmounts() {
+        AgencyContext.setCurrentAgencyId(10L);
+        when(debtDocumentRepository.sumOpenDebtRemainingByAgency(10L)).thenReturn(0.0);
+        when(commercialCreditBalanceRepository.sumBalanceByAgency(10L)).thenReturn(BigDecimal.ZERO);
+        when(accountRepository.sumActiveAccountsBalanceByAgency(State.DELETED, AccountStatus.ACTIF, 10L))
+                .thenReturn(0.0);
+        when(pilotageInsightsService.clientStatusInsights(10L)).thenReturn(
+                new PilotageInsightsService.ClientStatusInsights(
+                        new PilotageInsightsService.CommercialClientStatus("TOTAL", 0, 0, 0, 0, 0, 0, 0.0),
+                        List.of()));
+
+        YearEndClosureReadinessService.YearEndReadinessSnapshot snap = service.snapshot(null, false);
+
+        assertThat(snap.payrollAdvancesOutstanding()).isNull();
+        assertThat(snap.payrollLoansOutstanding()).isNull();
+        assertThat(snap.payrollTotalOutstanding()).isNull();
+        org.mockito.Mockito.verifyNoInteractions(payrollReportingApi);
     }
 }

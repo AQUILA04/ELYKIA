@@ -112,6 +112,9 @@ test.describe('Layer 2 — Finance, Accounting Day, Expenses, Month Closure & Fi
       const fyRes = await rawApi('/api/v2/finance/fiscal-years', { token: adminAuth.token });
       expect(fyRes.ok, `fiscal-years failed: ${fyRes.status} ${fyRes.text}`).toBe(true);
 
+      const readinessRes = await rawApi('/api/v1/pilotage/insights/year-end-readiness', { token: adminAuth.token });
+      expect(readinessRes.ok, `year-end-readiness failed: ${readinessRes.status} ${readinessRes.text}`).toBe(true);
+
       const nwdRes = await rawApi(`/api/v2/finance/fiscal-years/non-working-days?year=${now.getUTCFullYear()}`, { token: adminAuth.token });
       expect(nwdRes.ok, `non-working-days failed: ${nwdRes.status} ${nwdRes.text}`).toBe(true);
     });
@@ -145,6 +148,9 @@ test.describe('Layer 2 — Finance, Accounting Day, Expenses, Month Closure & Fi
 
       const forbFy = await rawApi('/api/v2/finance/fiscal-years', { token: commercialAuth.token });
       expect([401, 403]).toContain(forbFy.status);
+
+      const forbReadiness = await rawApi('/api/v1/pilotage/insights/year-end-readiness', { token: commercialAuth.token });
+      expect([401, 403]).toContain(forbReadiness.status);
 
       await invariants.finance.assertUnchanged(before, { agencyId, businessDate: today });
     });

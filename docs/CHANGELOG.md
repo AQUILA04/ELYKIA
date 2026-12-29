@@ -74,6 +74,14 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 - Une collecte tontine saisie hors ligne sur le téléphone garde sa date de cotisation et sa date de réception à la synchronisation, y compris quand elle vient d’un envoi qui ne portait que la date de saisie.
 - La synchro v2 conserve le conditionnement (unité, gros, demi-gros, lot) des lignes de commande tontine, à l’envoi comme au retour.
 
+## Backend — [2.57.16] — 2026-12-29
+
+### Fixed
+
+- Synthèse de clôture d'exercice : limitée à une agence, elle renvoie désormais les dettes du personnel de cette agence au lieu d'un montant vide.
+- La synthèse est ouverte au droit `ROLE_FINANCE_VIEW`. Sans droit de paie, les avances et les prêts ne sont ni lus ni renvoyés.
+- Le champ `openStaffDebtsGlobal` devient `openStaffDebts`.
+
 ## Backend — [2.57.15] — 2026-12-29
 
 ### Fixed
@@ -425,6 +433,12 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Changed
 
 - Guide utilisateur régénéré (collecte hors ligne, prix des packs, solde sans livraison sur téléphone).
+
+## Frontend — [3.37.16] — 2026-12-29
+
+### Added
+
+- **Clôture de l'exercice —** bloc « Soldes à traiter avant la clôture » : dettes du personnel, avances et prêts (avec droit de paie), avoirs des commerciaux, soldes clients, clients archivés (E47).
 
 ## Frontend — [3.37.15] — 2026-12-29
 

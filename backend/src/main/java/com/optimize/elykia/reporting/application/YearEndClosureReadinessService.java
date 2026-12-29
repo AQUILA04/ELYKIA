@@ -37,15 +37,16 @@ public class YearEndClosureReadinessService {
     private final AccountRepository accountRepository;
     private final PilotageInsightsService pilotageInsightsService;
 
-    public YearEndReadinessSnapshot snapshot(Long requestedAgencyId) {
+    public YearEndReadinessSnapshot snapshot(Long requestedAgencyId, boolean includePayroll) {
         Long scope = resolveAgencyScope(requestedAgencyId);
 
-        PayrollReportingApi.PayrollOutstandingSummary payrollOutstanding = payrollReportingApi.outstanding(scope);
-        // DebtDocument ne porte pas de colonne agency_id : en périmètre agence, on n'expose pas le total global
-        // pour éviter toute fuite inter-agences.
-        BigDecimal openStaffDebts = scope == null
-                ? money(debtDocumentRepository.sumOpenDebtRemaining())
-                : null;
+        // Sans droit de paie, les montants de paie ne sont pas lus, et non pas seulement masqués à l'écran.
+        PayrollReportingApi.PayrollOutstandingSummary payrollOutstanding =
+                includePayroll ? payrollReportingApi.outstanding(scope) : null;
+        // DebtDocument n'a pas de colonne agency_id : l'agence est celle du compte du titulaire.
+        BigDecimal openStaffDebts = money(scope == null
+                ? debtDocumentRepository.sumOpenDebtRemaining()
+                : debtDocumentRepository.sumOpenDebtRemainingByAgency(scope));
         BigDecimal commercialCreditBalances = nz(commercialCreditBalanceRepository.sumBalanceByAgency(scope));
         BigDecimal clientAccountsBalance = money(accountRepository.sumActiveAccountsBalanceByAgency(
                 State.DELETED, AccountStatus.ACTIF, scope));
@@ -56,9 +57,9 @@ public class YearEndClosureReadinessService {
         return new YearEndReadinessSnapshot(
                 scope,
                 openStaffDebts,
-                payrollOutstanding.advancesAmount(),
-                payrollOutstanding.loansRemainingAmount(),
-                payrollOutstanding.totalOutstanding(),
+                payrollOutstanding == null ? null : payrollOutstanding.advancesAmount(),
+                payrollOutstanding == null ? null : payrollOutstanding.loansRemainingAmount(),
+                payrollOutstanding == null ? null : payrollOutstanding.totalOutstanding(),
                 commercialCreditBalances,
                 clientAccountsBalance,
                 clientInsights.global().active(),
@@ -87,7 +88,7 @@ public class YearEndClosureReadinessService {
 
     public record YearEndReadinessSnapshot(
             Long agencyId,
-            BigDecimal openStaffDebtsGlobal,
+            BigDecimal openStaffDebts,
             BigDecimal payrollAdvancesOutstanding,
             BigDecimal payrollLoansOutstanding,
             BigDecimal payrollTotalOutstanding,
