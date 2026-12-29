@@ -97,6 +97,9 @@ public class CommissionScaleService {
         scale.setState(State.ENABLED);
 
         if (cmd.rules() != null) {
+            if (cmd.rules().stream().map(RuleWriteCommand::activityType).distinct().count() != cmd.rules().size()) {
+                throw new CustomValidationException("Un barème ne porte qu'un seul taux par activité.");
+            }
             for (RuleWriteCommand r : cmd.rules()) {
                 scale.addRule(toRuleEntity(r));
             }
@@ -205,7 +208,8 @@ public class CommissionScaleService {
             BigDecimal rate = (override != null && override.getOverrideRate() != null)
                     ? override.getOverrideRate()
                     : rule.getRatePercent();
-            earned = safeBase.multiply(rate).divide(HUNDRED, 2, RoundingMode.HALF_UP);
+            // RG-31 : une commission au pourcentage est arrondie au franc inférieur.
+            earned = safeBase.multiply(rate).divide(HUNDRED, 0, RoundingMode.DOWN);
         }
         if (rule.getMaxCap() != null && earned.compareTo(rule.getMaxCap()) > 0) {
             earned = rule.getMaxCap();
