@@ -141,6 +141,27 @@
                 </span>
               </dd>
             </div>
+            <div class="info-item" data-testid="e2e-user-oauth2-link">
+              <dt>Connexion SSO</dt>
+              <dd>
+                @if (user.oauth2Linked) {
+                  <span>Liée</span>
+                  @if (user.oauth2LinkedAt) {
+                    <span class="mono"> · {{ user.oauth2LinkedAt | date:'dd/MM/yyyy HH:mm' }}</span>
+                  }
+                  <button
+                    *ngxPermissionsOnly="['ROLE_EDIT_USER', 'ROLE_ADMIN']"
+                    type="button"
+                    class="btn-outline btn-sm"
+                    data-testid="e2e-user-oauth2-unlink"
+                    (click)="unlinkOAuth2Identity()">
+                    Retirer le lien OAuth2
+                  </button>
+                } @else {
+                  <span>Non liée</span>
+                }
+              </dd>
+            </div>
           </dl>
         </section>
         @if (mobileDeviceManagementEnabled) {

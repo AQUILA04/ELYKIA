@@ -29,7 +29,7 @@ import { TontineSessionRow, TontineV2Service, apiMessage, fcfa } from '../../ton
     ElySegmentedComponent,
   ],
   template: `
-    <div class="tontine-page">
+    <div class="tontine-page" data-testid="e2e-tontine-sessions">
       <ely-page-header
         surtitle="Sessions & membres · Unicité par agence et par année"
         title="Sessions de tontine"

@@ -73,7 +73,9 @@ export class TokenStorageService {
 
     public saveAgencyId(agencyId: string): void {
         localStorage.removeItem('agencyId');
-        localStorage.setItem('agencyId', agencyId);
+        if (agencyId) {
+            localStorage.setItem('agencyId', agencyId);
+        }
     }
 
     public getAgencyId(): string | null {

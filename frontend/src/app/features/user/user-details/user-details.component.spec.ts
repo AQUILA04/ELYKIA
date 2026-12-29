@@ -27,9 +27,11 @@ describe('UserDetailsComponent', () => {
         featureFlagService.isFeatureEnabled.mockReturnValue(false);
 
         const userService = {
-            getUserById: vi.fn().mockName("UserService.getUserById")
+            getUserById: vi.fn().mockName("UserService.getUserById"),
+            unlinkOAuth2Identity: vi.fn().mockName("UserService.unlinkOAuth2Identity")
         };
-        userService.getUserById.mockReturnValue(of({ data: { id: 1, username: 'test', userPermissions: [] } }));
+        userService.getUserById.mockReturnValue(of({ data: { id: 1, username: 'test', userPermissions: [], oauth2Linked: true } }));
+        userService.unlinkOAuth2Identity.mockReturnValue(of({}));
         const permissionService = {
             getAllList: vi.fn().mockName("PermissionService.getAllList")
         };
@@ -48,7 +50,7 @@ describe('UserDetailsComponent', () => {
                 { provide: AlertService, useValue: {
                         showError: vi.fn().mockName("AlertService.showError"),
                         showDefaultSucces: vi.fn().mockName("AlertService.showDefaultSucces"),
-                        showConfirmation: vi.fn().mockName("AlertService.showConfirmation"),
+                        showConfirmation: vi.fn().mockName("AlertService.showConfirmation").mockResolvedValue(true),
                         showPrompt: vi.fn().mockName("AlertService.showPrompt")
                     } },
                 { provide: TokenStorageService, useValue: {
@@ -92,5 +94,16 @@ describe('UserDetailsComponent', () => {
         findStaffByUserId.mockReturnValue(of(null));
         component.loadUserDetails(2);
         expect(component.linkedStaffMember).toBeNull();
+    });
+
+    it('asks the API to remove the OAuth2 link from the user form', async () => {
+        fixture.detectChanges();
+        const userService = TestBed.inject(UserService) as unknown as {
+            unlinkOAuth2Identity: ReturnType<typeof vi.fn>;
+            getUserById: ReturnType<typeof vi.fn>;
+        };
+        await component.unlinkOAuth2Identity();
+        expect(userService.unlinkOAuth2Identity).toHaveBeenCalledWith(1);
+        expect(userService.getUserById).toHaveBeenCalledTimes(2);
     });
 });

@@ -33,7 +33,7 @@ import { PositionRow, PositionsSummary, StockV2Service } from '../../services/st
     ElyEmptyStateComponent,
   ],
   template: `
-    <div class="stock-v2-page">
+    <div class="stock-v2-page" data-testid="e2e-warehouse-stock-list">
       <ely-page-header
         surtitle="STOCK & LOGISTIQUE"
         title="Stock magasin"

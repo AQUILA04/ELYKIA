@@ -111,6 +111,22 @@ class OAuth2LocalUserResolverTest {
     }
 
     @Test
+    void rebindsSubjectAfterTheOauth2LinkWasRemoved() {
+        User user = activeUser(4L, "com003", "c3@elykia.tg", "PROMOTER", 1L);
+        when(userRepository.findByUserAccount_oauth2IssuerAndUserAccount_oauth2Subject("https://auth.test", "sub-new"))
+                .thenReturn(Optional.empty());
+        when(userRepository.findByUserAccount_usernameIgnoreCase("com003")).thenReturn(Optional.of(user));
+
+        Jwt jwt = buildJwt("https://auth.test", "sub-new", Map.of("preferred_username", "com003"));
+        UserDetailsImpl details = resolver.resolve(jwt);
+
+        assertThat(details.getUsername()).isEqualTo("com003");
+        assertThat(user.getUserAccount().getOauth2Subject()).isEqualTo("sub-new");
+        assertThat(user.getUserAccount().getOauth2Issuer()).isEqualTo("https://auth.test");
+        verify(userAccountRepository).save(user.getUserAccount());
+    }
+
+    @Test
     void rejectsDifferentSubjectWhenAccountIsAlreadyBound() {
         User user = activeUser(3L, "com002", "c2@elykia.tg", "PROMOTER", 1L);
         user.getUserAccount().setOauth2Issuer("https://auth.test");

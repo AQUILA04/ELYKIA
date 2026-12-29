@@ -29,6 +29,8 @@ export interface User {
   userPermissions?: Array<{ name?: string; permission?: { name?: string } } | string>;
   mobileDeviceRestrictionEnabled?: boolean;
   mustChangePassword?: boolean;
+  oauth2Linked?: boolean;
+  oauth2LinkedAt?: string | null;
 }
 
 @Injectable({
@@ -143,6 +145,10 @@ export class UserService {
 
   removePermission(id: number, permission: string): Observable<any> {
     return this.http.patch(`${this.baseUrl}/${id}/permissions/remove?permission=${permission}`, {});
+  }
+
+  unlinkOAuth2Identity(id: number): Observable<any> {
+    return this.http.delete(`${this.baseUrl}/${id}/oauth2-link`);
   }
 
 }

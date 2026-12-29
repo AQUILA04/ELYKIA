@@ -118,6 +118,11 @@ button { cursor: pointer; border: none; background: none; }
   place-items: center;
   flex-shrink: 0;
 }
+.nav__mark--logo {
+  object-fit: contain;
+  background: var(--white);
+  padding: 2px;
+}
 .nav__logo-text {
   display: block;
   font-family: var(--font-display);

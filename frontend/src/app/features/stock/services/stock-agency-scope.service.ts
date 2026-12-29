@@ -24,6 +24,10 @@ export class StockAgencyScopeService {
   private readonly tokens = inject(TokenStorageService);
   private fallback$?: Observable<number | null>;
 
+  clearCache(): void {
+    this.fallback$ = undefined;
+  }
+
   currentAgencyId(): Observable<number | null> {
     const stored = this.tokens.getAgencyId();
     if (stored) {

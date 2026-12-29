@@ -9,6 +9,11 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
+## Docs & Infra — 2026-12-29
+
+### Modifié
+- **Website —** le site vitrine lit le nom, le slogan, le logo et les couleurs de la charte entreprise. Si la lecture échoue, l’erreur est visible dans la console et le nom déjà présent sur la page reste affiché.
+
 ## Docs & Infra — 2026-12-28
 
 ### Ajouté
@@ -61,6 +66,17 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ### Modifié
 - **Sécurité OAuth2 par défaut** : `deploy/docker-compose.{prod,test}.yml`, `.env.contabo.{prod,test}.example`, `.github/workflows/e2e.yml` et `qa-full-system.yml` activent par défaut `SECURITY_AUTH_MODE=HYBRID` + `SECURITY_OAUTH2_PROVIDER=EMBEDDED`.
+
+## Backend — [2.57.12] — 2026-12-29
+
+### Added
+
+- La fiche utilisateur expose si le compte est lié à une identité SSO, sans publier l’émetteur ni le sujet.
+
+### Changed
+
+- Le retrait du lien OAuth2 refuse un compte sans identifiant de connexion. Un compte déjà délié reste inchangé. `ROLE_ADMIN` peut retirer le lien, comme `ROLE_EDIT_USER`.
+- Les profils administrateur reçoivent `ROLE_EDIT_USER` à l’amorçage, pour que la fiche puisse proposer le retrait.
 
 ## Backend — [2.57.11] — 2026-12-29
 
@@ -358,6 +374,13 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Changed
 
 - **Lot 1 — Session tontine annuelle dès janvier** : `TontineService.ensureAnnualSession` ouvre désormais les nouvelles sessions annuelles du 1er janvier au 30 novembre (sans migrer les sessions existantes) ; `TontineProjectedBalanceCalculator.MAX_MONTHS` passé à 11 ; mois de repli du contrôle carnet et du plan terrain élargis à janvier–novembre (`1..11`).
+
+## Frontend — [3.37.12] — 2026-12-29
+
+### Changed
+
+- Le sélecteur **Agence de travail** recharge la vue : les listes stock et tontine suivent l’agence choisie. Un chargement d’agences en échec s’affiche, il n’est plus ignoré.
+- La fiche utilisateur indique si la connexion SSO est liée et propose **Retirer le lien OAuth2**.
 
 ## Frontend — [3.37.11] — 2026-12-29
 

@@ -139,7 +139,7 @@ public class UserController {
     }
 
     @DeleteMapping("/{id}/oauth2-link")
-    @PreAuthorize("hasAuthority('ROLE_EDIT_USER')")
+    @PreAuthorize("hasAnyAuthority('ROLE_EDIT_USER', 'ROLE_ADMIN')")
     public ResponseEntity<?> unlinkOAuth2Identity(@PathVariable Long id) {
         userService.unlinkOAuth2Identity(id);
         return ResponseEntity.ok(new MessageResponse("Liaison OAuth2 supprimée avec succès.", true));

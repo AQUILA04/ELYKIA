@@ -1,5 +1,6 @@
 package com.optimize.common.securities.models;
 
+import java.time.Instant;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -108,6 +109,22 @@ public class User extends BaseEntity<String> {
       return Boolean.TRUE.equals(userAccount.getMustChangePassword());
     }
     return false;
+  }
+
+  /** Présence d'une liaison OAuth2, sans exposer l'émetteur ni le sujet. */
+  @JsonProperty("oauth2Linked")
+  public boolean isOauth2Linked() {
+    return Objects.nonNull(userAccount)
+        && userAccount.getOauth2Subject() != null
+        && !userAccount.getOauth2Subject().isBlank();
+  }
+
+  @JsonProperty("oauth2LinkedAt")
+  public Instant getOauth2LinkedAt() {
+    if (Objects.nonNull(userAccount)) {
+      return userAccount.getOauth2LinkedAt();
+    }
+    return null;
   }
 
   public String getPassword() {

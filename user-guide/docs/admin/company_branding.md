@@ -11,7 +11,7 @@ L'écran **Entreprise & Charte graphique** permet à un administrateur (`ROLE_AD
 
 Dans la carte **Informations de l'entreprise**, renseignez ou modifiez :
 
-- **Nom officiel de l'entreprise** (obligatoire) : affiché sur l'écran de connexion, dans les en-têtes/pieds de page PDF et dans l'Espace Client.
+- **Nom officiel de l'entreprise** (obligatoire) : affiché sur l'écran de connexion, dans les en-têtes/pieds de page PDF, dans l'Espace Client et sur le site vitrine.
 - **Nom court / Onglet navigateur** : utilisé comme titre de l'onglet du navigateur, sur le splash screen et les mentions courtes.
 - **Slogan / Sous-titre** : affiché sous le nom de l'entreprise sur l'écran de connexion.
 - **Coordonnées** : adresse du siège, téléphone, e-mail, site web et identifiant fiscal (NIF / RCCM), repris automatiquement dans les en-têtes de documents PDF.

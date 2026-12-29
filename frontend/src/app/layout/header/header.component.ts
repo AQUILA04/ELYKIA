@@ -13,6 +13,7 @@ import { FeatureFlagService, FeatureFlags } from '@shared/service/feature-flag.s
 import { AiPermissions } from '@shared/constants/ai-permission.constant';
 import { NgxPermissionsService } from 'ngx-permissions';
 import { UserService } from '@features/user/service/user.service';
+import { StockAgencyScopeService } from '@features/stock/services/stock-agency-scope.service';
 import { UserProfile } from '@shared/models/user-profile.enum';
 import {
   AppNotificationGroup,
@@ -54,7 +55,8 @@ export class HeaderComponent implements OnInit, OnDestroy {
     private appNotificationService: AppNotificationService,
     private pendingOpsToastService: PendingOpsToastService,
     public readonly nav: NavigationService,
-    private http: HttpClient
+    private http: HttpClient,
+    private stockAgencyScope: StockAgencyScopeService
   ) {
   }
 
@@ -206,11 +208,18 @@ export class HeaderComponent implements OnInit, OnDestroy {
 
   onAgencyChange(event: Event): void {
     const value = (event.target as HTMLSelectElement).value;
-    if (!value) {
+    if (!value || value === this.selectedAgencyId) {
       return;
     }
     this.selectedAgencyId = value;
     this.tokenStorage.saveAgencyId(value);
+    this.stockAgencyScope.clearCache();
+    this.reloadCurrentView();
+  }
+
+  /** Recharge la vue pour que les listes stock et tontine relisent l'agence choisie. */
+  reloadCurrentView(): void {
+    window.location.reload();
   }
 
   private loadAgencySelector(): void {
@@ -228,6 +237,13 @@ export class HeaderComponent implements OnInit, OnDestroy {
     ).subscribe({
       next: (response) => {
         this.agencies = response?.data ?? [];
+        const selectedStillListed = this.agencies.some(
+          (agency) => String(agency.id) === this.selectedAgencyId
+        );
+        if (this.selectedAgencyId && !selectedStillListed) {
+          this.selectedAgencyId = '';
+          this.tokenStorage.saveAgencyId('');
+        }
         if (!this.selectedAgencyId && this.agencies.length === 1) {
           this.selectedAgencyId = String(this.agencies[0].id);
           this.tokenStorage.saveAgencyId(this.selectedAgencyId);
@@ -235,6 +251,7 @@ export class HeaderComponent implements OnInit, OnDestroy {
       },
       error: () => {
         this.agencies = [];
+        this.alertService.toastError('Impossible de charger les agences de travail.');
       }
     });
   }
