@@ -29,6 +29,8 @@ import com.optimize.elykia.tontine.domain.TontineCollection;
 import com.optimize.elykia.tontine.domain.TontineDelivery;
 import com.optimize.elykia.tontine.domain.TontineMember;
 import com.optimize.elykia.tontine.domain.TontineStakeRules;
+import com.optimize.elykia.tontine.domain.TontineAcknowledgementStatus;
+import com.optimize.elykia.tontine.domain.TontineEnrolmentOrigin;
 import com.optimize.elykia.tontine.domain.TontineMemberPack;
 import com.optimize.elykia.tontine.domain.TontineMemberPackHistory;
 import com.optimize.elykia.tontine.domain.TontineCollectionPackAllocation;
@@ -466,11 +468,16 @@ public class TontineService extends GenericService<TontineMember, Long> {
                 portfolioAccessPort);
         String reportCommercial = resolveEnrollmentCommercialUsername(client);
         TontineSession activeSession = resolveEnrollmentSession(dto.getSessionId());
-        if (activeSession.getStatus() != TontineSessionStatus.ACTIVE) {
+        // RG-33 et RG-43 : après la clôture, seuls le chef de recouvrement et le gestionnaire inscrivent,
+        // avec un contrôle de carnet, jusqu'à l'édition soldée.
+        boolean late = activeSession.getStatus() == TontineSessionStatus.CLOSED
+                && dto.isLateEnrolmentControlled()
+                && TontineEnrolmentActors.mayEnrolAfterClose(userService.getCurrentUser());
+        if (!late && activeSession.getStatus() != TontineSessionStatus.ACTIVE) {
             throw new CustomValidationException(
                     "La session « " + activeSession.getName() + " » n'accepte plus d'inscription.");
         }
-        if (activeSession.getEndDate() != null && LocalDate.now(clock).isAfter(activeSession.getEndDate())) {
+        if (!late && activeSession.getEndDate() != null && LocalDate.now(clock).isAfter(activeSession.getEndDate())) {
             throw new CustomValidationException(
                     "La session « " + activeSession.getName() + " » est terminée.");
         }
@@ -510,6 +517,8 @@ public class TontineService extends GenericService<TontineMember, Long> {
         String notes = normalizeNotes(dto.getNotes());
         newMember.setNotes(notes);
 
+        applyEnrolmentOrigin(newMember, late);
+
         // Initialize history with the first amount
         TontineMemberAmountHistory history = new TontineMemberAmountHistory();
         history.setTontineMember(newMember);
@@ -540,7 +549,7 @@ public class TontineService extends GenericService<TontineMember, Long> {
             savedMember.setMembershipFeeSource(source);
         }
         if (!packIds.isEmpty() && packEnrollmentService != null) {
-            packEnrollmentService.attachPacksOnEnrollment(savedMember, packIds);
+            packEnrollmentService.attachPacksOnEnrollment(savedMember, packIds, late);
         }
 
         if (eventPublisher != null) {
@@ -556,6 +565,27 @@ public class TontineService extends GenericService<TontineMember, Long> {
         }
 
         return TontineMemberRespDto.fromTontineMember(savedMember);
+    }
+
+    /** CH-23 : l'inscription du chef attend le commercial, sauf si l'acceptation directe est activée. */
+    private void applyEnrolmentOrigin(TontineMember member, boolean late) {
+        member.setLateEnrolment(late);
+        User current = userService.getCurrentUser();
+        if (current == null) {
+            return;
+        }
+        member.setEnrolledBy(current.getUsername());
+        if (!TontineEnrolmentActors.isRecoveryManagerOnly(current)) {
+            return;
+        }
+        member.setEnrolmentOrigin(late ? TontineEnrolmentOrigin.CONTROL : TontineEnrolmentOrigin.OTHER);
+        if (tontineSettings != null && tontineSettings.isRmEnrolmentDirectAcceptance()) {
+            member.setAcknowledgementStatus(TontineAcknowledgementStatus.ACKNOWLEDGED);
+            member.setAcknowledgedBy("ACCEPTATION_DIRECTE");
+            member.setAcknowledgedAt(LocalDateTime.now(clock));
+        } else {
+            member.setAcknowledgementStatus(TontineAcknowledgementStatus.PENDING);
+        }
     }
 
     private static List<Long> requestedPackIds(TontineMemberDto dto) {
@@ -582,6 +612,7 @@ public class TontineService extends GenericService<TontineMember, Long> {
     /** Pack pris en cours d'édition : la mise du membre augmente à partir du mois en cours. */
     public TontineMemberRespDto addMemberPack(Long memberId, Long packId) {
         assertTontineWritesAllowed();
+        assertMayChangePack();
         TontineMember member = getById(memberId);
         BigDecimal addedStake = packEnrollmentService.addPack(member, packId);
         BigDecimal newStake = TontineMoney.of(member.getAmount()).add(addedStake);
@@ -589,6 +620,14 @@ public class TontineService extends GenericService<TontineMember, Long> {
                 "Pack ajouté");
         member.setAmount(TontineMoney.of(getApplicableAmountForDate(member, LocalDate.now(clock), LocalDate.now(clock))));
         return TontineMemberRespDto.fromTontineMember(this.update(member));
+    }
+
+    /** RG-35 : le chef de recouvrement choisit le pack à l'inscription, pas ensuite. */
+    public void assertMayChangePack() {
+        if (TontineEnrolmentActors.isRecoveryManagerOnly(userService.getCurrentUser())) {
+            throw new CustomValidationException(
+                    "Le chef de recouvrement ne change plus le pack après l'inscription.");
+        }
     }
 
     /** Mise imposée par un changement de pack, à partir du mois en cours ; les collectes passées ne changent pas. */

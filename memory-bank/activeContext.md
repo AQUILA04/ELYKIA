@@ -8,6 +8,7 @@ Arrêt au **2026-12-29** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de
 
 ## Travail en cours
 
+- **V2-R1 (serveur et web, Backend `2.57.79`, Frontend `3.37.75`, Flyway `V171`, branche `migration/v2-r1-inscription-rm`)** : inscription du chef (`/api/v2/tontine/rm-enrolments`), prise en charge, Acceptation directe. Choix par défaut : le gestionnaire peut prendre en charge à tout moment ; relance `Q-14` et notifications renvoyées à V2-K7 ; « pack à choisir » = formule libre, le commercial ajoute le pack ensuite ; après clôture le serveur accepte une offre fermée mais l’écran web ne liste que les offres publiées. **Reste : écrans mobiles (inscription RM, prise en charge commercial).**
 - **À revoir (V2-K3, choix par défaut du 2026-12-30)** : montée de pack due = (nouvelle mise − ancienne) × jours calendaires écoulés ; annuler le versement ne ramène pas à l’ancien pack ; aucun écran avant G7.
 - **Recette G4 — paie mobile (2026-12-29, Backend `2.57.77`, Mobile `3.15.74`, SQLite v69, Flyway V170)** : branche `migration/g4-recette-paie-mobile`, partie de `migration/v2-p1-commissions`. PR #430 a été fusionnée dans la branche g13 après la fusion de #429 : ses commits n’étaient pas dans `migration-develop`.
 - **V2-K3 (Backend `2.57.76`, Flyway `V162`)** : montée de pack = statut `PENDING_REGULARIZATION` puis versement de (nouvelle mise − ancienne) × jours écoulés ; la mise du membre suit le pack. Écran de changement de pack prévu avec G7 E06.

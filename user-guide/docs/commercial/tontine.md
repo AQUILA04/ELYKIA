@@ -79,6 +79,17 @@ Pour les utilisateurs habilités à viser les carnets physiques :
 
 ---
 
+### Inscription par le chef de recouvrement et prise en charge
+
+Le chef de recouvrement et le gestionnaire peuvent inscrire un membre depuis **Tontines > Nouvelle adhésion**, pendant la collecte et après sa clôture, jusqu'à ce que l'édition soit soldée.
+
+* Après la clôture, le **contrôle de carnet** est obligatoire : ajoutez chaque mois lu sur le carnet, avec le commercial et le montant.
+* Une inscription faite par le chef de recouvrement attend la **prise en charge** du commercial du client. Pendant ce temps, les cotisations continuent, mais la commande, la remise et le solde sans livraison sont bloqués.
+* Dans **Tontines > Prises en charge**, le commercial touche **Prendre en charge**, ou saisit un motif puis **Refuser**.
+* Après un refus, le gestionnaire **réattribue** l'inscription à un autre commercial ou l'**annule** (seulement sans cotisation).
+* Le gestionnaire peut cocher **Acceptation directe** : les inscriptions du chef sont alors prises en charge sans attendre.
+* Le chef de recouvrement choisit le pack à l'inscription ; il ne le change plus ensuite.
+
 ## 3. Trouver rapidement un membre
 
 La barre de recherche et de filtres vous permet de cibler des dossiers précis. Vos filtres restent en place si vous quittez la page puis y revenez, jusqu'à ce que vous cliquiez sur **Effacer**.

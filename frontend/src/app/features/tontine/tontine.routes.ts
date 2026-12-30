@@ -19,7 +19,7 @@ const viewGuard = {
 
 const collectGuard = {
   permissions: {
-    only: ['ROLE_TONTINE_COLLECT', 'ROLE_EDIT_TONTINE', 'ROLE_TONTINE', 'ROLE_ADMIN'],
+    only: ['ROLE_TONTINE_COLLECT', 'ROLE_EDIT_TONTINE', 'ROLE_TONTINE', 'ROLE_TONTINE_RM_ENROL', 'ROLE_ADMIN'],
     redirectTo: '/tontine',
   },
 };
@@ -158,6 +158,13 @@ export const TONTINE_ROUTES: Routes = [
     data: viewGuard,
     loadComponent: () =>
       import('./pages/v2/tontine-handovers.component').then((m) => m.TontineHandoversComponent),
+  },
+  {
+    path: 'enrolments',
+    canActivate: [NgxPermissionsGuard],
+    data: collectGuard,
+    loadComponent: () =>
+      import('./pages/v2/tontine-enrolments.component').then((m) => m.TontineEnrolmentsComponent),
   },
   {
     path: 'inbox',

@@ -1,12 +1,15 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { Observable } from 'rxjs';
 import { ElyPageHeaderComponent } from '@shared/ui';
 import { AlertService } from '@shared/service/alert.service';
 import { Client, ClientService } from '@features/client/service/client.service';
 import { TONTINE_PAGE_STYLES } from '../../tontine-page.styles';
 import { TontineSessionRow, TontineV2Service, apiMessage } from '../../tontine-v2.service';
 import { TontinePackV2Service, TontinePackView } from '../../services/tontine-pack-v2.service';
+import { NotebookMonth, TontineRmEnrolmentService } from '../../services/tontine-rm-enrolment.service';
+import { NgxPermissionsService } from 'ngx-permissions';
 
 @Component({
   selector: 'app-tontine-enroll',
@@ -98,6 +101,20 @@ import { TontinePackV2Service, TontinePackView } from '../../services/tontine-pa
               }
             </fieldset>
           }
+          @if (isClosedSession()) {
+            <fieldset class="tontine-packs" data-testid="e2e-tontine-enroll-notebook">
+              <legend>Contrôle de carnet (obligatoire après la clôture)</legend>
+              @for (row of notebook; track $index) {
+                <div class="tontine-client-row">
+                  <input class="tontine-input" type="month" [(ngModel)]="row.period" aria-label="Mois" />
+                  <input class="tontine-input" [(ngModel)]="row.commercialUsername" placeholder="Commercial" />
+                  <input class="tontine-input tontine-mono" type="number" min="0" [(ngModel)]="row.notebookAmount"
+                    placeholder="Montant au carnet" />
+                </div>
+              }
+              <button type="button" class="tontine-btn" (click)="addNotebookRow()">Ajouter un mois</button>
+            </fieldset>
+          }
           <div class="tontine-note">
             <span>{{ staffFeeLabel() }}</span>
           </div>
@@ -156,11 +173,44 @@ export class TontineEnrollComponent implements OnInit {
   readonly packs = signal<TontinePackView[]>([]);
   readonly selectedPackIds = signal<number[]>([]);
 
+  private readonly rmApi = inject(TontineRmEnrolmentService);
+  private readonly permissions = inject(NgxPermissionsService);
+  notebook: Array<{ period: string; commercialUsername: string; notebookAmount: number | null }> = [];
+  private readonly notebookReference = `RM-WEB-${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
+
   sessionId: number | null = null;
   frequency = 'DAILY';
   amount = 1000;
   notes = '';
   feeConfirmed = false;
+
+  /** Chef de recouvrement et gestionnaire : route dédiée, sessions clôturées comprises (RG-33). */
+  usesRmRoute(): boolean {
+    const granted = this.permissions.getPermissions();
+    return !!(granted['ROLE_TONTINE_RM_ENROL'] || granted['ROLE_ADMIN']);
+  }
+
+  isClosedSession(): boolean {
+    return this.sessions().find((row) => row.id === this.sessionId)?.status === 'CLOSED';
+  }
+
+  addNotebookRow(): void {
+    this.notebook = [
+      ...this.notebook,
+      { period: '', commercialUsername: this.selectedClient()?.tontineCollector ?? '', notebookAmount: null },
+    ];
+  }
+
+  private notebookMonths(): NotebookMonth[] {
+    return this.notebook
+      .filter((row) => row.period && row.commercialUsername && row.notebookAmount !== null)
+      .map((row) => ({
+        year: Number(row.period.slice(0, 4)),
+        month: Number(row.period.slice(5, 7)),
+        commercialUsername: row.commercialUsername.trim(),
+        notebookAmount: Number(row.notebookAmount),
+      }));
+  }
 
   staffFee(): number {
     const session = this.sessions().find((row) => row.id === this.sessionId);
@@ -177,12 +227,22 @@ export class TontineEnrollComponent implements OnInit {
   ngOnInit(): void {
     this.api.sessions({ status: 'ACTIVE', page: 0, size: 50 }).subscribe({
       next: (page) => {
-        this.sessions.set(page.content);
+        this.sessions.update((closed) => [...page.content, ...closed]);
         if (page.content.length > 0) {
           this.onSessionChange(page.content[0].id);
         }
       },
     });
+    if (this.usesRmRoute()) {
+      this.api.sessions({ status: 'CLOSED', page: 0, size: 20 }).subscribe({
+        next: (page) => {
+          this.sessions.update((open) => [...open, ...page.content]);
+          if (this.sessionId === null && page.content.length > 0) {
+            this.onSessionChange(page.content[0].id);
+          }
+        },
+      });
+    }
   }
 
   onSessionChange(sessionId: number | null): void {
@@ -240,18 +300,29 @@ export class TontineEnrollComponent implements OnInit {
       this.alerts.showWarning("Confirmez l'encaissement du droit d'entrée.");
       return;
     }
+    const months = this.isClosedSession() ? this.notebookMonths() : [];
+    if (this.isClosedSession() && months.length === 0) {
+      this.alerts.showWarning('Après la clôture, saisissez au moins un mois du carnet.');
+      return;
+    }
+    const member = {
+      clientId,
+      sessionId: this.sessionId,
+      frequency: this.frequency,
+      amount: this.amount,
+      tontinePackIds: this.selectedPackIds().length > 0 ? this.selectedPackIds() : undefined,
+      notes: this.notes.trim() || undefined,
+      membershipFeeAmount: this.staffFee(),
+      membershipFeeConfirmed: this.staffFee() > 0 ? this.feeConfirmed : false,
+    };
+    const request: Observable<unknown> = this.usesRmRoute()
+      ? this.rmApi.enrol({
+          member,
+          fieldControl: months.length > 0 ? { reference: this.notebookReference, months } : undefined,
+        })
+      : this.api.enrollMember(member);
     this.saving.set(true);
-    this.api
-      .enrollMember({
-        clientId,
-        sessionId: this.sessionId,
-        frequency: this.frequency,
-        amount: this.amount,
-        tontinePackIds: this.selectedPackIds().length > 0 ? this.selectedPackIds() : undefined,
-        notes: this.notes.trim() || undefined,
-        membershipFeeAmount: this.staffFee(),
-        membershipFeeConfirmed: this.staffFee() > 0 ? this.feeConfirmed : false,
-      })
+    request
       .subscribe({
         next: () => {
           this.saving.set(false);
