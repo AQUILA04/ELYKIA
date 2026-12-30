@@ -1,10 +1,7 @@
 package com.optimize.elykia.carnet.application;
 
-import com.optimize.common.entities.exception.ResourceNotFoundException;
 import com.optimize.elykia.carnet.domain.RecoveryManagerOperation;
 import com.optimize.elykia.carnet.domain.RecoveryManagerRemittance;
-import com.optimize.elykia.carnet.infrastructure.persistence.RecoveryManagerOperationRepository;
-import com.optimize.elykia.carnet.infrastructure.persistence.RecoveryManagerRemittanceRepository;
 import com.optimize.elykia.shared.pdf.PdfHtmlRenderer;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -27,20 +24,17 @@ public class RecoveryOperationReceiptPdfService {
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final NumberFormat AMOUNT = NumberFormat.getIntegerInstance(Locale.FRANCE);
 
-    private final RecoveryManagerOperationRepository operationRepository;
-    private final RecoveryManagerRemittanceRepository remittanceRepository;
+    private final RecoveryManagerRemittanceService remittanceService;
     private final PdfHtmlRenderer pdf;
 
     public byte[] generateOperationReceiptPdf(Long operationId) {
-        RecoveryManagerOperation op = operationRepository.findById(operationId)
-                .orElseThrow(() -> new ResourceNotFoundException("Opération RM introuvable : " + operationId));
+        RecoveryManagerOperation op = remittanceService.requireVisibleOperation(operationId);
         String html = buildOperationReceiptHtml(op);
         return pdf.htmlToPdf(html, "Reçu d'encaissement recouvrement", PdfHtmlRenderer.FooterStyle.MODERN);
     }
 
     public byte[] generateRemittanceReceiptPdf(Long remittanceId) {
-        RecoveryManagerRemittance rem = remittanceRepository.findById(remittanceId)
-                .orElseThrow(() -> new ResourceNotFoundException("Bordereau de remise introuvable : " + remittanceId));
+        RecoveryManagerRemittance rem = remittanceService.requireVisibleRemittance(remittanceId);
         String html = buildRemittanceReceiptHtml(rem);
         return pdf.htmlToPdf(html, "Bordereau de remise Chef de recouvrement", PdfHtmlRenderer.FooterStyle.MODERN);
     }

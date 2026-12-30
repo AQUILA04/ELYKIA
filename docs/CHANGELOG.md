@@ -11,6 +11,18 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ## Backend
 
+### [2.58.3] - 2026-12-30
+
+#### Corrigé
+- La validation caisse d'un bordereau de remise du chef de recouvrement entre l'argent au guichet et solde le « à verser » de chaque commercial concerné.
+- Un montant déclaré ou reçu nul ou négatif est refusé. L'annulation d'un encaissement encore dans un bordereau soumis recalcule le montant attendu.
+- L'extourne du rapport journalier reprend la date de l'encaissement d'origine. Une opération sans écriture de crédit ne peut pas être annulée.
+- La vérification d'un reçu, le PDF et les lectures d'opération restent dans l'agence et le périmètre de l'utilisateur. Un code inconnu ou hors périmètre répond que la pièce ne provient pas d'Elykia.
+- Les retards, le pré-recouvrement, les visites et les dossiers sont filtrés par agence. La secrétaire peut lire et valider les remises.
+- La synchro mobile accepte le bordereau de remise et l'inscription tontine du chef, et conserve le code d'authenticité envoyé par le téléphone.
+- Un versement créé par la validation d'une remise RM ne s'annule plus depuis la caisse commerciale : l'argent est déjà entré au guichet avec le bordereau.
+- Les visites, promesses, dossiers et inscriptions tontine sans agence ne traversent plus le filtre d'agence.
+
 ### [2.58.2] - 2026-12-30
 
 #### Corrigé
@@ -144,6 +156,12 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ## Frontend
 
+### [3.38.2] - 2026-12-30
+
+#### Corrigé
+- La secrétaire et la caisse ouvrent **Caisse & Remises RM** depuis **Ventes & Recouvrement** ou **Finance & Caisse**. Un compte caisse qui arrive sur le hub recouvrement est renvoyé vers les remises.
+- Sur cet écran, seuls la caisse et le gestionnaire voient **Valider** / **Rejeter** ; seul le gestionnaire arbitre une demande d'annulation. Le mouvement de trésorerie de la remise s'affiche **Remise chef de recouvrement**.
+
 ### [3.38.1] - 2026-12-30
 
 #### Ajouté
@@ -208,6 +226,16 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 - **V2-C2 —** Tontine > Packs de l'édition : ajout depuis le catalogue, modification du brouillon, dates d'adhésion, filtre par édition et reprise d'édition. La saisie libre de composition et la duplication ne sont plus proposées.
 
 ## Mobile
+
+### [3.16.4] - 2026-12-30
+
+#### Ajouté
+- SQLite `v71` : tables locales des visites, promesses, bordereaux de remise et inscriptions tontine du chef, filtrées par l'utilisateur connecté.
+
+#### Corrigé
+- Le bordereau de remise et l'inscription tontine s'enregistrent hors ligne puis partent à la synchronisation.
+- Après un encaissement, le reçu PDF est enregistré sur le téléphone avec le code d'authenticité créé à la saisie. Ce code est conservé par le serveur s'il est encore libre.
+- L'identifiant local d'une visite ne repose plus sur l'horloge seule. La date de visite est le jour civil du téléphone.
 
 ### [3.16.3] - 2026-12-30
 

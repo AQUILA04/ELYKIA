@@ -3,6 +3,7 @@ import { ModalController, ToastController } from '@ionic/angular';
 import { RmCreditLate } from '../../../core/services/rm/rm.models';
 import { RmCloseWriteService } from '../../../core/services/rm/rm-close-write.service';
 import { OnlineWriteError } from '../../../core/services/online-first-write.types';
+import { ReceiptOutputService } from '../../../core/services/receipt-output.service';
 
 @Component({
   selector: 'app-rm-close-sheet',
@@ -21,7 +22,8 @@ export class RmCloseSheetComponent implements OnInit {
   constructor(
     private readonly modalCtrl: ModalController,
     private readonly closeWrite: RmCloseWriteService,
-    private readonly toastCtrl: ToastController
+    private readonly toastCtrl: ToastController,
+    private readonly receiptOutput: ReceiptOutputService
   ) {}
 
   ngOnInit(): void {
@@ -142,6 +144,7 @@ export class RmCloseSheetComponent implements OnInit {
           : 'Clôture enregistrée hors ligne — sync ultérieure',
         result.mode === 'online' ? 'success' : 'warning'
       );
+      await this.printCloseReceipt(result.op.authenticityCode, result.op.amount, result.op.clientName, result.op.creditReference);
       await this.modalCtrl.dismiss({ op: result.op, mode: result.mode }, 'confirm');
     } catch (error) {
       await this.toast(
@@ -157,6 +160,29 @@ export class RmCloseSheetComponent implements OnInit {
 
   formatAmount(value: number): string {
     return new Intl.NumberFormat('fr-FR').format(Math.round(value || 0));
+  }
+
+  private async printCloseReceipt(
+    authenticityCode: string | undefined,
+    amount: number,
+    clientName?: string,
+    creditReference?: string
+  ): Promise<void> {
+    const host = document.createElement('div');
+    host.innerHTML = `
+      <div style="font-family:'Plus Jakarta Sans',Roboto,sans-serif;padding:16px;color:#0d1b3e;background:#fff">
+        <div style="height:8px;background:#0a2472;margin:-16px -16px 16px"></div>
+        <h2 style="color:#0a2472;font-size:20px;margin:0 0 8px">Reçu d'encaissement recouvrement</h2>
+        <p>${clientName || ''} · ${creditReference || ''}</p>
+        <p style="background:#0a2472;color:#fff;padding:10px;font-size:16px">Montant encaissé : ${this.formatAmount(amount)} FCFA</p>
+        <p style="color:#94a3b8;font-size:10px;text-align:right">vérif. reçu Elykia ${authenticityCode || ''}</p>
+      </div>`;
+    document.body.appendChild(host);
+    try {
+      await this.receiptOutput.savePdf(host, 'rm-close', creditReference || 'rm-close');
+    } finally {
+      host.remove();
+    }
   }
 
   private async toast(message: string, color: 'success' | 'danger' | 'warning'): Promise<void> {

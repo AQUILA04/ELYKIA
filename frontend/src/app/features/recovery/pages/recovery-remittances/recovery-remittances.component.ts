@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Observable, forkJoin, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
+import { NgxPermissionsModule } from 'ngx-permissions';
 import { AlertService } from '@shared/service/alert.service';
 import { RecoveryHubApiService } from '../../services/recovery-hub-api.service';
 import { CancelRequestView, PendingBalanceView, RemittanceView } from '../../models/recovery.models';
@@ -11,7 +12,7 @@ import { CancelRequestView, PendingBalanceView, RemittanceView } from '../../mod
 @Component({
   selector: 'app-recovery-remittances',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, DecimalPipe, DatePipe],
+  imports: [CommonModule, FormsModule, RouterLink, DecimalPipe, DatePipe, NgxPermissionsModule],
   styleUrls: ['../../styles/_recovery-hub.scss'],
   template: `
     <div class="recovery-page">
@@ -62,7 +63,7 @@ import { CancelRequestView, PendingBalanceView, RemittanceView } from '../../mod
       </section>
 
       @if (pending()?.operationsCount) {
-        <section class="panel-card">
+        <section class="panel-card" *ngxPermissionsOnly="['ROLE_RECOVERY_MANAGER']">
           <h2>Soumettre un bordereau de remise à la caisse agence</h2>
           <div class="form-grid">
             <label>
@@ -159,10 +160,12 @@ import { CancelRequestView, PendingBalanceView, RemittanceView } from '../../mod
                   </td>
                   <td>
                     @if (rem.status === 'SUBMITTED') {
-                      <input type="number" [ngModel]="receivedFor(rem)" (ngModelChange)="receivedAmounts[rem.id] = $event" placeholder="Montant reçu" />
-                      <input type="text" [ngModel]="decisionNotes[rem.id] || ''" (ngModelChange)="decisionNotes[rem.id] = $event" placeholder="Note / motif" />
-                      <button type="button" class="btn-primary" (click)="validate(rem)" [disabled]="submitting()">Valider</button>
-                      <button type="button" class="btn-secondary" (click)="reject(rem)" [disabled]="submitting()">Rejeter</button>
+                      <div *ngxPermissionsOnly="['ROLE_GESTIONNAIRE', 'ROLE_ADMIN', 'ROLE_FINANCE_DEPOSIT_RECEIVE', 'ROLE_FINANCE_REMITTANCE_RECEIVE']">
+                        <input type="number" [ngModel]="receivedFor(rem)" (ngModelChange)="receivedAmounts[rem.id] = $event" placeholder="Montant reçu" />
+                        <input type="text" [ngModel]="decisionNotes[rem.id] || ''" (ngModelChange)="decisionNotes[rem.id] = $event" placeholder="Note / motif" />
+                        <button type="button" class="btn-primary" (click)="validate(rem)" [disabled]="submitting()">Valider</button>
+                        <button type="button" class="btn-secondary" (click)="reject(rem)" [disabled]="submitting()">Rejeter</button>
+                      </div>
                     } @else {
                       —
                     }
@@ -209,9 +212,11 @@ import { CancelRequestView, PendingBalanceView, RemittanceView } from '../../mod
                   </td>
                   <td>
                     @if (req.status === 'PENDING') {
-                      <input type="text" [ngModel]="decisionNotes['c' + req.id] || ''" (ngModelChange)="decisionNotes['c' + req.id] = $event" placeholder="Note de décision" />
-                      <button type="button" class="btn-primary" (click)="decideCancel(req, true)" [disabled]="submitting()">Approuver</button>
-                      <button type="button" class="btn-secondary" (click)="decideCancel(req, false)" [disabled]="submitting()">Rejeter</button>
+                      <div *ngxPermissionsOnly="['ROLE_GESTIONNAIRE', 'ROLE_ADMIN']">
+                        <input type="text" [ngModel]="decisionNotes['c' + req.id] || ''" (ngModelChange)="decisionNotes['c' + req.id] = $event" placeholder="Note de décision" />
+                        <button type="button" class="btn-primary" (click)="decideCancel(req, true)" [disabled]="submitting()">Approuver</button>
+                        <button type="button" class="btn-secondary" (click)="decideCancel(req, false)" [disabled]="submitting()">Rejeter</button>
+                      </div>
                     } @else {
                       {{ req.decidedBy }} — {{ req.decisionNote || '' }}
                     }

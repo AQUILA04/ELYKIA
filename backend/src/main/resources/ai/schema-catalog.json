@@ -8651,6 +8651,33 @@
       ]
     },
     {
+      "name": "recovery_manager_operation",
+      "description": "Encaissements terrain du Chef de recouvrement, avec reçu authentifié et rattachement éventuel à un bordereau de remise",
+      "synonyms": ["encaissement chef de recouvrement", "reçu RM", "opération recouvrement terrain"],
+      "columns": [
+        { "name": "id", "type": "bigint", "description": "Identifiant" },
+        { "name": "agency_id", "type": "bigint", "description": "Agence" },
+        { "name": "recovery_manager_username", "type": "varchar(255)", "description": "Chef de recouvrement" },
+        { "name": "commercial_username", "type": "varchar(255)", "description": "Commercial du crédit" },
+        { "name": "credit_id", "type": "bigint", "description": "Crédit encaissé" },
+        { "name": "credit_reference", "type": "varchar(255)", "description": "Référence du crédit" },
+        { "name": "client_name", "type": "varchar(255)", "description": "Nom du client" },
+        { "name": "amount_collected", "type": "double precision", "description": "Montant encaissé" },
+        { "name": "operation_date", "type": "date", "description": "Date d'encaissement" },
+        { "name": "is_partial", "type": "boolean", "description": "Encaissement partiel" },
+        { "name": "reference", "type": "varchar(255)", "description": "Référence de l'opération" },
+        { "name": "receipt_number", "type": "varchar(40)", "description": "Numéro de reçu" },
+        { "name": "authenticity_code", "type": "varchar(20)", "description": "Code d'authenticité du reçu" },
+        { "name": "status", "type": "varchar(20)", "description": "Statut (ACTIVE, CANCELLED)" },
+        { "name": "remittance_id", "type": "bigint", "description": "Bordereau de remise associé" },
+        { "name": "credit_timeline_id", "type": "bigint", "description": "Écriture de recouvrement du crédit" }
+      ],
+      "relations": [
+        { "column": "credit_id", "refTable": "credit", "refColumn": "id" },
+        { "column": "remittance_id", "refTable": "recovery_manager_remittance", "refColumn": "id" }
+      ]
+    },
+    {
       "name": "recovery_field_visit",
       "description": "Journal des visites et contacts terrain du Chef de recouvrement (V173)",
       "columns": [

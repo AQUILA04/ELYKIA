@@ -538,9 +538,12 @@ export class RmHubPage implements OnInit, OnDestroy {
   async saveVisit(): Promise<void> {
     if (!this.visitCreditId || this.savingVisit) return;
     this.savingVisit = true;
-    const localId = `visit_${this.visitCreditId}_${Date.now()}`;
+    const localId = `visit_${this.visitCreditId}_${crypto.randomUUID()}`;
+    const today = new Date();
+    const visitDate = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
     const payload = {
       creditId: this.visitCreditId,
+      visitDate,
       channel: this.visitChannel,
       outcome: this.visitOutcome,
       note: this.visitNote || undefined,
@@ -577,20 +580,23 @@ export class RmHubPage implements OnInit, OnDestroy {
   submitRemittance(): void {
     if (!this.pendingCash || this.submittingRemittance) return;
     this.submittingRemittance = true;
-    this.api.submitCashRemittance(this.pendingCash.totalCashInHand, 'Soumis depuis mobile RM').subscribe({
-      next: async () => {
-        this.submittingRemittance = false;
-        await this.showToast('Bordereau soumis à la caisse agence.');
-        void this.loadSegment();
-      },
-      error: async (err) => {
-        this.submittingRemittance = false;
-        await this.showToast(
-          this.isNetworkOfflineError(err)
-            ? 'Réseau requis pour soumettre le bordereau à la caisse.'
-            : (err?.error?.message || 'Impossible de soumettre le bordereau.')
-        );
-      },
+    const declaredAmount = this.pendingCash.totalCashInHand;
+    void this.api.submitCashRemittance(declaredAmount, 'Soumis depuis mobile RM').then(async (outcome) => {
+      this.submittingRemittance = false;
+      await this.cache.persistRemittance(
+        outcome.mutationId || `remit_${declaredAmount}`,
+        { declaredAmount, note: 'Soumis depuis mobile RM' },
+        outcome.status === 'online' ? 'online' : 'offline'
+      );
+      await this.showToast(
+        outcome.status === 'online'
+          ? 'Bordereau soumis à la caisse agence.'
+          : 'Bordereau enregistré hors ligne (file Sync v2).'
+      );
+      void this.loadSegment();
+    }).catch(async (err) => {
+      this.submittingRemittance = false;
+      await this.showToast(err?.message || 'Impossible de soumettre le bordereau.');
     });
   }
 
@@ -673,30 +679,38 @@ export class RmHubPage implements OnInit, OnDestroy {
       return;
     }
     this.submittingEnrolment = true;
-    this.api
+    void this.api
       .createTontineEnrolment({
         clientId: this.tontineClientId,
         commercialUsername: this.tontineCommercial.trim(),
         dailyStake: this.tontineDailyStake,
         note: this.tontineNote.trim() || undefined,
       })
-      .subscribe({
-        next: async () => {
-          this.submittingEnrolment = false;
-          this.tontineClientId = null;
-          this.tontineDailyStake = null;
-          this.tontineNote = '';
-          await this.showToast('Inscription tontine transmise au commercial.');
-          void this.loadSegment();
-        },
-        error: async (err) => {
-          this.submittingEnrolment = false;
-          await this.showToast(
-            this.isNetworkOfflineError(err)
-              ? "Réseau requis pour enregistrer l'inscription tontine."
-              : (err?.error?.message || "Impossible d'enregistrer l'inscription tontine.")
-          );
-        },
+      .then(async (outcome) => {
+        this.submittingEnrolment = false;
+        await this.cache.persistEnrolment(
+          outcome.mutationId || `enrol_${this.tontineClientId}`,
+          {
+            clientId: this.tontineClientId,
+            commercialUsername: this.tontineCommercial.trim(),
+            dailyStake: this.tontineDailyStake,
+            note: this.tontineNote.trim() || undefined,
+          },
+          outcome.status === 'online' ? 'online' : 'offline'
+        );
+        this.tontineClientId = null;
+        this.tontineDailyStake = null;
+        this.tontineNote = '';
+        await this.showToast(
+          outcome.status === 'online'
+            ? 'Inscription tontine transmise au commercial.'
+            : 'Inscription tontine enregistrée hors ligne (file Sync v2).'
+        );
+        void this.loadSegment();
+      })
+      .catch(async (err) => {
+        this.submittingEnrolment = false;
+        await this.showToast(err?.message || "Impossible d'enregistrer l'inscription tontine.");
       });
   }
 

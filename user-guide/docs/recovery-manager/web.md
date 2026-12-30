@@ -64,7 +64,7 @@ La vérification administrative du carnet est une action distincte du contrôle 
 
 ## Piloter le recouvrement terrain
 
-Ouvrez **Rapport Journalier** : un Chef de recouvrement arrive directement sur l’écran **Recouvrement terrain** (adresse `/report/daily/recovery`) ; un gestionnaire y accède par le bouton **Recouvrement terrain** du cockpit, sur la même période. L’écran est réservé au Chef de recouvrement et au gestionnaire.
+Ouvrez **Rapport Journalier** : un Chef de recouvrement arrive directement sur l’écran **Recouvrement terrain** ; un gestionnaire y accède par le bouton **Recouvrement terrain** du cockpit, sur la même période.
 
 * **Période** : **Aujourd’hui**, **Semaine**, **Mois**, ou **Dates** puis **Appliquer**. **Commercial** : vide pour toute l’équipe, ou un commercial. Les filtres restent dans l’adresse de la page.
 * Le Chef de recouvrement ne voit que ses propres chiffres. Le gestionnaire arrive sur **Tous les chefs** et peut choisir un **Chef de recouvrement** dans la liste (voir plus bas).
@@ -128,16 +128,23 @@ La ligne **Équipe** totalise les chefs ; sa couverture compte une seule fois un
 
 Utilisez l’export uniquement après contrôle de la période et des filtres. Un montant de recouvrement terrain fait désormais l'objet d'un **bordereau de remise RM** dédié vers la caisse agence.
 
-## Hub Recouvrement terrain (`/recovery`)
+## Recouvrement terrain
 
-Le Chef de recouvrement dispose d'une section dédiée **Recouvrement terrain** dans le module **Ventes & Recouvrement** :
+Dans le module **Ventes & Recouvrement**, ouvrez **Recouvrement terrain**. Les écrans suivants sont disponibles :
 
-| Écran | Adresse | Utilisation |
-|---|---|---|
-| **Cockpit Recouvrement** | `/recovery` | Balance âgée des retards (`1-7 j`, `8-30 j`, `31-60 j`, `61-90 j`, `>90 j`), dossiers en **pré-recouvrement** (actions préventives avant échéance, sans encaissement RM), et matrice de risque par commercial et par localité. |
-| **Tournées & Plans du jour** | `/recovery/tours` | Préparer ou clôturer la tournée du jour depuis le bureau (synchronisée avec l'application mobile) et consulter l'historique des tournées (visites, clôtures, encaissé). |
-| **Promesses & Relances** | `/recovery/promises` | Consigner une visite terrain, un appel ou un message WhatsApp/SMS, créer une promesse de paiement (PTP) et suivre les promesses en cours, tenues ou cassées (rapprochées automatiquement à l'encaissement). |
-| **Dossiers & Contentieux** | `/recovery/cases` | Classer les dossiers sensibles (`WATCHLIST`, `UNREACHABLE`, `DISPUTED`, `LITIGATION`, `WRITE_OFF_PROPOSED`), escalader au gestionnaire et lire les décisions rendues. |
-| **Caisse & Remises RM** | `/recovery/remittances` | Consulter le cash en main ventilé par commercial, soumettre un bordereau de remise à la caisse agence, télécharger les reçus clients et bordereaux PDF authentifiés (`ELY-XXXX-XXXX`), et suivre les demandes d'annulation encadrées. |
-| **Écarts de carnet** | `/carnet-ecarts` | Consulter en lecture les écarts issus de vos propres contrôles (en attente, acceptés, rejetés avec motif du commercial) et escalader un écart rejeté au gestionnaire. |
+| Écran | Utilisation |
+|---|---|
+| **Cockpit Recouvrement** | Balance âgée des retards (1 à 7 jours, 8 à 30, 31 à 60, 61 à 90, plus de 90), dossiers en **pré-recouvrement** (relance avant échéance, sans encaissement), et matrice de risque par commercial et par localité. |
+| **Tournées & Plans du jour** | Préparer ou clôturer la tournée du jour depuis le bureau, synchronisée avec l'application mobile, et consulter l'historique (visites, clôtures, encaissé). |
+| **Promesses & Relances** | Consigner une visite, un appel ou un message WhatsApp/SMS, créer une promesse de paiement et suivre les promesses en cours, tenues ou non tenues. |
+| **Dossiers & Contentieux** | Classer un dossier (à surveiller, injoignable, contesté, contentieux, proposition de passage en perte), l'escalader au gestionnaire et lire la décision. |
+| **Caisse & Remises RM** | Consulter le cash en main ventilé par commercial, soumettre un bordereau de remise à la caisse agence, télécharger les reçus clients et le bordereau PDF, et suivre les demandes d'annulation. En bas du reçu figure la mention **vérif. reçu Elykia**. |
+| **Écarts de carnet** | Consulter les écarts issus de vos propres contrôles (en attente, acceptés, rejetés avec le motif du commercial) et escalader un écart rejeté au gestionnaire. |
+
+Pour remettre les espèces :
+
+1. Ouvrez **Caisse & Remises RM**.
+2. Vérifiez le cash en main et la ventilation par commercial.
+3. Saisissez le montant déclaré, puis cliquez sur **Soumettre le bordereau**.
+4. La caisse agence valide ou rejette le bordereau. Après validation, le commercial voit la remise sur son compte.
 

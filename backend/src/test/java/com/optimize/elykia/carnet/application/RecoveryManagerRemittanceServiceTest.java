@@ -1,5 +1,6 @@
 package com.optimize.elykia.carnet.application;
 
+import com.optimize.common.entities.exception.CustomValidationException;
 import com.optimize.common.securities.models.User;
 import com.optimize.common.securities.security.services.UserService;
 import com.optimize.elykia.carnet.domain.*;
@@ -8,10 +9,13 @@ import com.optimize.elykia.carnet.infrastructure.persistence.RecoveryManagerOper
 import com.optimize.elykia.carnet.infrastructure.persistence.RecoveryManagerRemittanceRepository;
 import com.optimize.elykia.carnet.infrastructure.persistence.RecoveryOperationCancelRequestRepository;
 import com.optimize.elykia.carnet.web.dto.RecoveryRemittanceDtos.*;
+import com.optimize.elykia.finance.api.RmCashRemittanceCommand;
+import com.optimize.elykia.finance.api.RmCashRemittancePort;
 import com.optimize.elykia.notification.api.AppNotificationFacade;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
@@ -26,6 +30,7 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
@@ -39,6 +44,8 @@ class RecoveryManagerRemittanceServiceTest {
     @Mock private com.optimize.elykia.sale.api.CreditRecoveryUseCase creditRecoveryUseCase;
     @Mock private AppNotificationFacade notificationFacade;
     @Mock private ApplicationEventPublisher eventPublisher;
+    @Mock private RmCashRemittancePort rmCashRemittancePort;
+    @Mock private RecoveryReportAccess recoveryReportAccess;
 
     private RecoveryManagerRemittanceService service;
 
@@ -47,58 +54,62 @@ class RecoveryManagerRemittanceServiceTest {
         Clock clock = Clock.fixed(Instant.parse("2026-12-30T10:00:00Z"), ZoneOffset.UTC);
         service = new RecoveryManagerRemittanceService(
                 operationRepository, remittanceRepository, cancelRequestRepository,
-                userService, creditRecoveryUseCase, notificationFacade, eventPublisher, new ObjectMapper(), clock);
+                userService, creditRecoveryUseCase, notificationFacade, eventPublisher, new ObjectMapper(), clock,
+                rmCashRemittancePort, recoveryReportAccess);
     }
 
     @Test
-    void submitAndValidateRemittance_linksOperationsAndComputesGap() {
-        User rm = mock(User.class);
-        when(rm.getUsername()).thenReturn("recov001");
-        when(userService.getCurrentUser()).thenReturn(rm);
-
-        RecoveryManagerOperation op = new RecoveryManagerOperation();
-        op.setId(10L);
-        op.setAgencyId(1L);
-        op.setRecoveryManagerUsername("recov001");
-        op.setCommercialUsername("COM001");
-        op.setAmountCollected(25000.0);
-        op.setOperationDate(LocalDate.of(2026, 12, 30));
-        op.setStatus(RecoveryManagerOperationStatus.ACTIVE);
-
-        when(operationRepository.findPendingForRemittance(null, "recov001")).thenReturn(List.of(op));
-        when(remittanceRepository.count()).thenReturn(0L);
-        when(remittanceRepository.existsByAuthenticityCode(any())).thenReturn(false);
-        when(operationRepository.existsByAuthenticityCode(any())).thenReturn(false);
-        when(remittanceRepository.save(any())).thenAnswer(inv -> {
-            RecoveryManagerRemittance r = inv.getArgument(0);
-            if (r.getId() == null) r.setId(55L);
-            return r;
-        });
-
-        RemittanceView submitted = service.submitRemittance(new SubmitRemittanceRequest(
-                new BigDecimal("25000"), null, "Remise fin de journée"));
-
-        assertThat(submitted.id()).isEqualTo(55L);
-        assertThat(submitted.status()).isEqualTo(RmRemittanceStatus.SUBMITTED);
-        assertThat(submitted.authenticityCode()).startsWith("ELY-");
-        assertThat(op.getRemittanceId()).isEqualTo(55L);
+    void validatingRemittancePostsCashAndSettlesCommercialDue() {
+        User cashier = mock(User.class);
+        when(cashier.getUsername()).thenReturn("caisse01");
+        when(userService.getCurrentUser()).thenReturn(cashier);
 
         RecoveryManagerRemittance saved = new RecoveryManagerRemittance();
         saved.setId(55L);
-        saved.setReference(submitted.reference());
-        saved.setAuthenticityCode(submitted.authenticityCode());
+        saved.setAgencyId(1L);
+        saved.setReference("REM-RM-20261230-AA");
+        saved.setAuthenticityCode("ELY-AAAA-BBBB");
         saved.setRecoveryManagerUsername("recov001");
         saved.setBusinessDate(LocalDate.of(2026, 12, 30));
         saved.setOperationsCount(1);
         saved.setExpectedAmount(new BigDecimal("25000.00"));
         saved.setDeclaredAmount(new BigDecimal("25000.00"));
         saved.setStatus(RmRemittanceStatus.SUBMITTED);
-        when(remittanceRepository.findById(55L)).thenReturn(Optional.of(saved));
+        when(remittanceRepository.lockById(55L)).thenReturn(Optional.of(saved));
+        when(remittanceRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        RecoveryManagerOperation op = new RecoveryManagerOperation();
+        op.setId(10L);
+        op.setCommercialUsername("COM001");
+        op.setAmountCollected(25000.0);
+        op.setOperationDate(LocalDate.of(2026, 12, 30));
+        op.setStatus(RecoveryManagerOperationStatus.ACTIVE);
+        when(operationRepository.findByRemittanceId(55L)).thenReturn(List.of(op));
 
         RemittanceView validated = service.validateRemittance(55L, new ValidateRemittanceRequest(
                 new BigDecimal("25000"), "OK caisse"));
         assertThat(validated.status()).isEqualTo(RmRemittanceStatus.VALIDATED);
         assertThat(validated.gapAmount()).isEqualByComparingTo("0.00");
+
+        ArgumentCaptor<RmCashRemittanceCommand> captor = ArgumentCaptor.forClass(RmCashRemittanceCommand.class);
+        verify(rmCashRemittancePort).receive(captor.capture());
+        assertThat(captor.getValue().receivedAmount()).isEqualByComparingTo("25000.00");
+        assertThat(captor.getValue().commercialShares()).hasSize(1);
+        assertThat(captor.getValue().commercialShares().get(0).commercialUsername()).isEqualTo("COM001");
+    }
+
+    @Test
+    void zeroReceivedAmountIsRejected() {
+        RecoveryManagerRemittance saved = new RecoveryManagerRemittance();
+        saved.setId(55L);
+        saved.setStatus(RmRemittanceStatus.SUBMITTED);
+        saved.setExpectedAmount(new BigDecimal("25000.00"));
+        when(remittanceRepository.lockById(55L)).thenReturn(Optional.of(saved));
+
+        assertThatThrownBy(() -> service.validateRemittance(55L, new ValidateRemittanceRequest(
+                BigDecimal.ZERO, "vide")))
+                .isInstanceOf(CustomValidationException.class);
+        verify(rmCashRemittancePort, never()).receive(any());
     }
 
     @Test
@@ -118,10 +129,11 @@ class RecoveryManagerRemittanceServiceTest {
         op.setCommercialUsername("COM001");
         op.setAmountCollected(8000.0);
         op.setCreditTimelineId(77L);
+        op.setOperationDate(LocalDate.of(2026, 12, 28));
         op.setStatus(RecoveryManagerOperationStatus.ACTIVE);
 
-        when(cancelRequestRepository.findById(3L)).thenReturn(Optional.of(req));
-        when(operationRepository.findById(10L)).thenReturn(Optional.of(op));
+        when(cancelRequestRepository.lockById(3L)).thenReturn(Optional.of(req));
+        when(operationRepository.lockById(10L)).thenReturn(Optional.of(op));
         when(cancelRequestRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
         CancelRequestView result = service.approveCancellation(3L, new DecideCancelRequest("Approuvé"));
@@ -129,6 +141,91 @@ class RecoveryManagerRemittanceServiceTest {
         assertThat(result.status()).isEqualTo(RmCancelRequestStatus.APPROVED);
         assertThat(op.getStatus()).isEqualTo(RecoveryManagerOperationStatus.CANCELLED);
         verify(creditRecoveryUseCase).cancelRecovery(77L);
-        verify(eventPublisher).publishEvent(any(RecoveryManagerCollectionEvent.class));
+        ArgumentCaptor<RecoveryManagerCollectionEvent> eventCaptor = ArgumentCaptor.forClass(RecoveryManagerCollectionEvent.class);
+        verify(eventPublisher).publishEvent(eventCaptor.capture());
+        assertThat(eventCaptor.getValue().getOperationDate()).isEqualTo(LocalDate.of(2026, 12, 28));
+        assertThat(eventCaptor.getValue().getAmount()).isEqualTo(-8000.0);
+    }
+
+    @Test
+    void cancelWithoutTimelineIsRejected() {
+        RecoveryOperationCancelRequest req = new RecoveryOperationCancelRequest();
+        req.setId(3L);
+        req.setOperationId(10L);
+        req.setStatus(RmCancelRequestStatus.PENDING);
+        RecoveryManagerOperation op = new RecoveryManagerOperation();
+        op.setId(10L);
+        op.setStatus(RecoveryManagerOperationStatus.ACTIVE);
+        when(cancelRequestRepository.lockById(3L)).thenReturn(Optional.of(req));
+        when(operationRepository.lockById(10L)).thenReturn(Optional.of(op));
+
+        assertThatThrownBy(() -> service.approveCancellation(3L, new DecideCancelRequest("x")))
+                .isInstanceOf(CustomValidationException.class);
+        verify(creditRecoveryUseCase, never()).cancelRecovery(any());
+    }
+
+    @Test
+    void cancelDuringSubmittedBordereauRecalculatesExpectedAmount() {
+        User manager = mock(User.class);
+        when(manager.getUsername()).thenReturn("ges003");
+        when(userService.getCurrentUser()).thenReturn(manager);
+
+        RecoveryOperationCancelRequest req = new RecoveryOperationCancelRequest();
+        req.setId(3L);
+        req.setOperationId(10L);
+        req.setReason("Erreur");
+        req.setStatus(RmCancelRequestStatus.PENDING);
+
+        RecoveryManagerOperation cancelled = new RecoveryManagerOperation();
+        cancelled.setId(10L);
+        cancelled.setCommercialUsername("COM001");
+        cancelled.setAmountCollected(8000.0);
+        cancelled.setCreditTimelineId(77L);
+        cancelled.setOperationDate(LocalDate.of(2026, 12, 28));
+        cancelled.setRemittanceId(55L);
+        cancelled.setStatus(RecoveryManagerOperationStatus.ACTIVE);
+
+        RecoveryManagerRemittance remittance = new RecoveryManagerRemittance();
+        remittance.setId(55L);
+        remittance.setAgencyId(1L);
+        remittance.setRecoveryManagerUsername("recov001");
+        remittance.setStatus(RmRemittanceStatus.SUBMITTED);
+        remittance.setExpectedAmount(new BigDecimal("25000.00"));
+
+        RecoveryManagerOperation remaining = new RecoveryManagerOperation();
+        remaining.setId(11L);
+        remaining.setCommercialUsername("COM001");
+        remaining.setAmountCollected(17000.0);
+        remaining.setStatus(RecoveryManagerOperationStatus.ACTIVE);
+
+        when(cancelRequestRepository.lockById(3L)).thenReturn(Optional.of(req));
+        when(operationRepository.lockById(10L)).thenReturn(Optional.of(cancelled));
+        when(remittanceRepository.lockById(55L)).thenReturn(Optional.of(remittance));
+        when(operationRepository.findByRemittanceId(55L)).thenReturn(List.of(remaining));
+        when(cancelRequestRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(remittanceRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        service.approveCancellation(3L, new DecideCancelRequest("ok"));
+
+        assertThat(cancelled.getRemittanceId()).isNull();
+        assertThat(remittance.getExpectedAmount()).isEqualByComparingTo("17000.00");
+        assertThat(remittance.getOperationsCount()).isEqualTo(1);
+        assertThat(remittance.getStatus()).isEqualTo(RmRemittanceStatus.SUBMITTED);
+    }
+
+    @Test
+    void unknownReceiptOutsideScopeLooksMissing() {
+        when(recoveryReportAccess.canReadCash()).thenReturn(false);
+        when(recoveryReportAccess.canWork()).thenReturn(false);
+        RecoveryManagerOperation op = new RecoveryManagerOperation();
+        op.setAuthenticityCode("ELY-AAAA-BBBB");
+        op.setStatus(RecoveryManagerOperationStatus.ACTIVE);
+        op.setAmountCollected(1000.0);
+        when(operationRepository.findByAuthenticityCode("ELY-AAAA-BBBB")).thenReturn(Optional.of(op));
+
+        ReceiptVerificationView view = service.verifyAuthenticityCode("ELY-AAAA-BBBB");
+        assertThat(view.valid()).isFalse();
+        assertThat(view.status()).isEqualTo("NOT_FOUND");
+        assertThat(view.clientName()).isNull();
     }
 }

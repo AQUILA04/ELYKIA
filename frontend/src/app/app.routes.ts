@@ -159,7 +159,15 @@ export const APP_ROUTES: Routes = [
         canActivate: [NgxPermissionsGuard],
         data: {
           permissions: {
-            only: ['ROLE_RECOVERY_MANAGER', 'ROLE_GESTIONNAIRE', 'ROLE_ADMIN', 'ROLE_REPORT'],
+            only: [
+              'ROLE_RECOVERY_MANAGER',
+              'ROLE_GESTIONNAIRE',
+              'ROLE_ADMIN',
+              'ROLE_REPORT',
+              'ROLE_FINANCE_DEPOSIT_RECEIVE',
+              'ROLE_FINANCE_REMITTANCE_RECEIVE',
+              'ROLE_FINANCE_VIEW',
+            ],
             redirectTo: '/home',
           },
         },

@@ -10,6 +10,7 @@ export interface RmCloseOp {
   clientReliquatApplied?: number;
   originalRemaining?: number;
   createdAt: string;
+  authenticityCode?: string;
   isSync: boolean;
   lastError?: string | null;
   syncErrorId?: string | null;
@@ -37,6 +38,7 @@ export interface CloseCreditsApiItem {
   amount: number;
   isPartial: boolean;
   reference: string;
+  authenticityCode?: string;
 }
 
 export interface CloseCreditsApiResponse {

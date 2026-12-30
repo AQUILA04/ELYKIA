@@ -150,7 +150,8 @@ public class RecoveryManagerService {
         operationRepository.save(operation);
 
         // Remise terrain = cash réellement encaissé (hors reliquat déjà chez l'entreprise)
-        eventPublisher.publishEvent(new RecoveryManagerCollectionEvent(this, credit.getCollector(), amounts.cash()));
+        eventPublisher.publishEvent(new RecoveryManagerCollectionEvent(
+                this, credit.getCollector(), amounts.cash(), operation.getOperationDate()));
         eventPublisher.publishEvent(new com.optimize.elykia.carnet.event.RecoveryManagerCreditCollectedEvent(credit.getId(), amounts.cash()));
 
         return operation;
@@ -225,11 +226,21 @@ public class RecoveryManagerService {
         String reference = resolveOperationReference(item);
         operation.setReference(reference);
         operation.setReceiptNumber(reference);
-        operation.setAuthenticityCode(generateUniqueAuthenticityCode());
+        operation.setAuthenticityCode(resolveAuthenticityCode(item));
         operation.setStatus(com.optimize.elykia.carnet.domain.RecoveryManagerOperationStatus.ACTIVE);
         operation.setClientName(getClientFullName(credit));
         operation.setCreditReference(credit.getReference());
         return operation;
+    }
+
+    private String resolveAuthenticityCode(CreditCloseItemDto item) {
+        if (item != null && com.optimize.elykia.finance.domain.FinanceAuthenticityCodes.matches(item.getAuthenticityCode())) {
+            String received = com.optimize.elykia.finance.domain.FinanceAuthenticityCodes.normalize(item.getAuthenticityCode());
+            if (!operationRepository.existsByAuthenticityCode(received)) {
+                return received;
+            }
+        }
+        return generateUniqueAuthenticityCode();
     }
 
     private String generateUniqueAuthenticityCode() {

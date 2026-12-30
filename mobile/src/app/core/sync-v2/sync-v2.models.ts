@@ -25,7 +25,9 @@ export type SyncEntityType =
   | 'RM_SOCIETY_SHARE'
   | 'RM_CLOSE_CREDIT'
   | 'RM_FIELD_VISIT'
-  | 'RM_PAYMENT_PROMISE';
+  | 'RM_PAYMENT_PROMISE'
+  | 'RM_CASH_REMITTANCE'
+  | 'RM_TONTINE_ENROL';
 
 export type LocalSyncState = 'SYNCED' | 'DIRTY_CREATE' | 'DIRTY_UPDATE' | 'CONFLICT' | 'REFUSED';
 
@@ -236,7 +238,9 @@ export const MUTATION_PRIORITIES: Record<string, number> = {
   'RM_SOCIETY_SHARE:ADJUST': 50,
   'RM_CLOSE_CREDIT:CLOSE': 60,
   'RM_FIELD_VISIT:CREATE': 55,
-  'RM_PAYMENT_PROMISE:CREATE': 56
+  'RM_PAYMENT_PROMISE:CREATE': 56,
+  'RM_CASH_REMITTANCE:SUBMIT': 57,
+  'RM_TONTINE_ENROL:CREATE': 58
 };
 
 export function resolveMutationPriority(aggregateType: SyncEntityType, operation: string): number {

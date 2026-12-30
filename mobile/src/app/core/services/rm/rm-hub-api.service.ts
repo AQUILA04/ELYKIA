@@ -100,10 +100,14 @@ export class RmHubApiService {
       .pipe(map((r) => r.data));
   }
 
-  submitCashRemittance(declaredAmount: number, note?: string): Observable<unknown> {
-    return this.http
-      .post<{ data: unknown }>(`${this.apiBase}/v2/recovery/remittances`, { declaredAmount, note })
-      .pipe(map((r) => r.data));
+  submitCashRemittance(declaredAmount: number, note?: string): Promise<RmV2WriteOutcome> {
+    const localId = `remit_${crypto.randomUUID()}`;
+    return this.v2Bridge.enqueueAndTryPush({
+      aggregateType: 'RM_CASH_REMITTANCE',
+      operation: 'SUBMIT',
+      localId,
+      payload: { declaredAmount, note },
+    });
   }
 
   requestOperationCancel(operationId: number, reason: string): Observable<unknown> {
@@ -137,9 +141,13 @@ export class RmHubApiService {
     dailyStake: number;
     packOfferId?: number | null;
     note?: string;
-  }): Observable<unknown> {
-    return this.http
-      .post<{ data: unknown }>(`${this.apiBase}/v2/tontine/rm-enrolments`, payload)
-      .pipe(map((r) => r.data));
+  }): Promise<RmV2WriteOutcome> {
+    const localId = `enrol_${crypto.randomUUID()}`;
+    return this.v2Bridge.enqueueAndTryPush({
+      aggregateType: 'RM_TONTINE_ENROL',
+      operation: 'CREATE',
+      localId,
+      payload,
+    });
   }
 }

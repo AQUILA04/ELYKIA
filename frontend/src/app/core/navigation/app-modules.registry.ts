@@ -233,7 +233,7 @@ export const APP_MODULES: readonly AppModule[] = [
             label: 'Caisse & Remises RM',
             icon: 'point_of_sale',
             route: '/recovery/remittances',
-            permissions: ['ROLE_RECOVERY_MANAGER', 'ROLE_FINANCE_REMITTANCE_RECEIVE', 'ROLE_GESTIONNAIRE', 'ROLE_ADMIN'],
+            permissions: ['ROLE_RECOVERY_MANAGER', 'ROLE_FINANCE_REMITTANCE_RECEIVE', 'ROLE_FINANCE_DEPOSIT_RECEIVE', 'ROLE_FINANCE_VIEW', 'ROLE_GESTIONNAIRE', 'ROLE_ADMIN'],
           },
         ],
       },

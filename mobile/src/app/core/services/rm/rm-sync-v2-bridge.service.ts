@@ -32,7 +32,9 @@ export type RmV2AggregateType =
   | 'RM_SOCIETY_SHARE'
   | 'RM_CLOSE_CREDIT'
   | 'RM_FIELD_VISIT'
-  | 'RM_PAYMENT_PROMISE';
+  | 'RM_PAYMENT_PROMISE'
+  | 'RM_CASH_REMITTANCE'
+  | 'RM_TONTINE_ENROL';
 
 export interface RmV2WriteOutcome<T = Record<string, any>> {
   status: 'online' | 'offline' | 'v2_unavailable';

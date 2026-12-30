@@ -45,6 +45,25 @@ describe('RmHubApiService', () => {
     );
   });
 
+  it('enqueues cash remittance through Sync v2 so an offline bordereau stays on the phone', async () => {
+    const res = await service.submitCashRemittance(15000, 'fin de tournée');
+    expect(res.status).toBe('offline');
+    expect(bridgeMock.enqueueAndTryPush).toHaveBeenCalledWith(
+      expect.objectContaining({ aggregateType: 'RM_CASH_REMITTANCE', operation: 'SUBMIT' })
+    );
+  });
+
+  it('enqueues tontine enrolment through Sync v2', async () => {
+    await service.createTontineEnrolment({
+      clientId: 9,
+      commercialUsername: 'COM001',
+      dailyStake: 200,
+    });
+    expect(bridgeMock.enqueueAndTryPush).toHaveBeenCalledWith(
+      expect.objectContaining({ aggregateType: 'RM_TONTINE_ENROL', operation: 'CREATE' })
+    );
+  });
+
   it('loads pending cash balance from /v2/recovery/remittances/pending-balance', () => {
     let cash: unknown;
     service.getPendingCash().subscribe((c) => (cash = c));

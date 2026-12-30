@@ -1,6 +1,7 @@
 package com.optimize.elykia.carnet.application;
 
 import com.optimize.common.securities.models.User;
+import com.optimize.common.securities.security.agency.AgencyContext;
 import com.optimize.common.securities.security.services.UserService;
 import com.optimize.elykia.carnet.domain.*;
 import com.optimize.elykia.carnet.infrastructure.persistence.RecoveryCaseStatusRepository;
@@ -10,6 +11,7 @@ import com.optimize.elykia.carnet.web.dto.RecoveryCrmDtos.*;
 import com.optimize.elykia.notification.api.AppNotificationFacade;
 import com.optimize.elykia.sale.domain.Credit;
 import com.optimize.elykia.sale.infrastructure.persistence.CreditRepository;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -49,6 +51,11 @@ class RecoveryVisitAndPromiseServiceTest {
         service = new RecoveryVisitAndPromiseService(
                 visitRepository, promiseRepository, caseStatusRepository,
                 creditRepository, userService, notificationFacade, clock);
+    }
+
+    @AfterEach
+    void clearAgency() {
+        AgencyContext.clear();
     }
 
     @Test
@@ -127,5 +134,31 @@ class RecoveryVisitAndPromiseServiceTest {
         assertThat(count).isEqualTo(1);
         assertThat(overdue.getStatus()).isEqualTo(RecoveryPromiseStatus.BROKEN);
         verify(notificationFacade).notifyStaffAlert(eq(7L), anyString(), anyString(), eq("/recovery/promises"));
+    }
+
+    @Test
+    void listVisitsForCreditHidesAnotherAgencyAndAVisitWithoutAgency() {
+        AgencyContext.setCurrentAgencyId(1L);
+        RecoveryFieldVisit own = new RecoveryFieldVisit();
+        own.setId(1L);
+        own.setCreditId(42L);
+        own.setAgencyId(1L);
+        own.setRecoveryManagerUsername("recov001");
+        RecoveryFieldVisit foreign = new RecoveryFieldVisit();
+        foreign.setId(2L);
+        foreign.setCreditId(42L);
+        foreign.setAgencyId(2L);
+        foreign.setRecoveryManagerUsername("recov002");
+        RecoveryFieldVisit unscoped = new RecoveryFieldVisit();
+        unscoped.setId(3L);
+        unscoped.setCreditId(42L);
+        unscoped.setRecoveryManagerUsername("recov001");
+        when(visitRepository.findByCreditIdOrderByVisitDateDescIdDesc(42L))
+                .thenReturn(List.of(own, foreign, unscoped));
+        when(userService.getCurrentUser()).thenReturn(null);
+
+        var visits = service.listVisitsForCredit(42L);
+
+        assertThat(visits).extracting(VisitView::id).containsExactly(1L);
     }
 }

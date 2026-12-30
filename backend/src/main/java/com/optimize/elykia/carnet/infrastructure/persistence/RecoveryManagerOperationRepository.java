@@ -2,8 +2,10 @@ package com.optimize.elykia.carnet.infrastructure.persistence;
 
 import com.optimize.common.entities.repository.GenericRepository;
 import com.optimize.elykia.carnet.domain.RecoveryManagerOperation;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -31,6 +33,10 @@ public interface RecoveryManagerOperationRepository extends GenericRepository<Re
 
     List<RecoveryManagerOperation> findByRemittanceId(Long remittanceId);
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT r FROM RecoveryManagerOperation r WHERE r.id = :id")
+    Optional<RecoveryManagerOperation> lockById(@Param("id") Long id);
+
     @Query("SELECT r FROM RecoveryManagerOperation r " +
             "WHERE r.recoveryManagerUsername = :recoveryManagerUsername " +
             "AND r.status = com.optimize.elykia.carnet.domain.RecoveryManagerOperationStatus.ACTIVE " +
@@ -38,6 +44,17 @@ public interface RecoveryManagerOperationRepository extends GenericRepository<Re
             "AND (:agencyId IS NULL OR r.agencyId = :agencyId) " +
             "ORDER BY r.operationDate ASC, r.id ASC")
     List<RecoveryManagerOperation> findPendingForRemittance(
+            @Param("agencyId") Long agencyId,
+            @Param("recoveryManagerUsername") String recoveryManagerUsername);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT r FROM RecoveryManagerOperation r " +
+            "WHERE r.recoveryManagerUsername = :recoveryManagerUsername " +
+            "AND r.status = com.optimize.elykia.carnet.domain.RecoveryManagerOperationStatus.ACTIVE " +
+            "AND r.remittanceId IS NULL " +
+            "AND r.agencyId = :agencyId " +
+            "ORDER BY r.operationDate ASC, r.id ASC")
+    List<RecoveryManagerOperation> lockPendingForRemittance(
             @Param("agencyId") Long agencyId,
             @Param("recoveryManagerUsername") String recoveryManagerUsername);
 

@@ -61,6 +61,7 @@ public class RecoveryVisitAndPromiseService {
 
         Credit credit = creditRepository.findById(request.creditId())
                 .orElseThrow(() -> new ResourceNotFoundException("Crédit introuvable : " + request.creditId()));
+        assertCreditInAgency(credit);
 
         String rmUsername = StringUtils.hasText(actorUsername) ? actorUsername : currentUsername();
         Long agencyId = credit.getAgencyId() != null ? credit.getAgencyId() : AgencyContext.getCurrentAgencyId();
@@ -119,6 +120,7 @@ public class RecoveryVisitAndPromiseService {
         }
         Credit credit = creditRepository.findById(request.creditId())
                 .orElseThrow(() -> new ResourceNotFoundException("Crédit introuvable : " + request.creditId()));
+        assertCreditInAgency(credit);
         String rmUsername = StringUtils.hasText(actorUsername) ? actorUsername : currentUsername();
         return createPromiseInternal(
                 credit, syncUid, request.visitId(), rmUsername,
@@ -158,6 +160,10 @@ public class RecoveryVisitAndPromiseService {
     public PromiseView cancelPromise(Long promiseId, String note) {
         RecoveryPaymentPromise promise = promiseRepository.findById(promiseId)
                 .orElseThrow(() -> new ResourceNotFoundException("Promesse introuvable : " + promiseId));
+        assertAgency(promise.getAgencyId());
+        if (isRecoveryManagerOnly() && !currentUsername().equalsIgnoreCase(promise.getRecoveryManagerUsername())) {
+            throw new ResourceNotFoundException("Promesse introuvable : " + promiseId);
+        }
         if (promise.getStatus() != RecoveryPromiseStatus.PENDING) {
             throw new CustomValidationException("Seule une promesse en attente peut être annulée.");
         }
@@ -249,6 +255,7 @@ public class RecoveryVisitAndPromiseService {
         }
         Credit credit = creditRepository.findById(creditId)
                 .orElseThrow(() -> new ResourceNotFoundException("Crédit introuvable : " + creditId));
+        assertCreditInAgency(credit);
         String actor = currentUsername();
         boolean isEscalation = request.stage() == RecoveryCaseStage.LITIGATION
                 || request.stage() == RecoveryCaseStage.WRITE_OFF_PROPOSED
@@ -282,6 +289,7 @@ public class RecoveryVisitAndPromiseService {
         }
         RecoveryCaseStatus entity = caseStatusRepository.findById(creditId)
                 .orElseThrow(() -> new ResourceNotFoundException("Dossier de recouvrement introuvable : " + creditId));
+        assertAgency(entity.getAgencyId());
         entity.setStage(request.stage());
         entity.setManagerDecision(trimToNull(request.decisionNote()));
         entity.setManagerDecidedBy(currentUsername());
@@ -299,7 +307,10 @@ public class RecoveryVisitAndPromiseService {
 
     @Transactional(readOnly = true)
     public List<VisitView> listVisitsForCredit(Long creditId) {
+        Long agencyId = AgencyContext.getCurrentAgencyId();
         return visitRepository.findByCreditIdOrderByVisitDateDescIdDesc(creditId).stream()
+                .filter(v -> agencyId == null || agencyId.equals(v.getAgencyId()))
+                .filter(v -> !isRecoveryManagerOnly() || currentUsername().equalsIgnoreCase(v.getRecoveryManagerUsername()))
                 .map(v -> toVisitView(v, null))
                 .toList();
     }
@@ -317,7 +328,10 @@ public class RecoveryVisitAndPromiseService {
 
     @Transactional(readOnly = true)
     public List<PromiseView> listPromisesForCredit(Long creditId) {
+        Long agencyId = AgencyContext.getCurrentAgencyId();
         return promiseRepository.findByCreditIdOrderByDueDateDescIdDesc(creditId).stream()
+                .filter(p -> agencyId == null || agencyId.equals(p.getAgencyId()))
+                .filter(p -> !isRecoveryManagerOnly() || currentUsername().equalsIgnoreCase(p.getRecoveryManagerUsername()))
                 .map(this::toPromiseView)
                 .toList();
     }
@@ -333,7 +347,15 @@ public class RecoveryVisitAndPromiseService {
 
     @Transactional(readOnly = true)
     public Optional<CaseStatusView> getCaseForCredit(Long creditId) {
-        return caseStatusRepository.findById(creditId).map(this::toCaseStatusView);
+        return caseStatusRepository.findById(creditId)
+                .filter(c -> {
+                    Long agencyId = AgencyContext.getCurrentAgencyId();
+                    return agencyId == null || agencyId.equals(c.getAgencyId());
+                })
+                .filter(c -> !isRecoveryManagerOnly()
+                        || !StringUtils.hasText(c.getAssignedRmUsername())
+                        || currentUsername().equalsIgnoreCase(c.getAssignedRmUsername()))
+                .map(this::toCaseStatusView);
     }
 
     private void syncCaseStageFromOutcome(Credit credit, RecoveryVisitOutcome outcome, String rmUsername) {
@@ -375,6 +397,26 @@ public class RecoveryVisitAndPromiseService {
             entity.setEscalationReason(trimToNull(reason));
         }
         return caseStatusRepository.save(entity);
+    }
+
+    private void assertCreditInAgency(Credit credit) {
+        assertAgency(credit.getAgencyId());
+    }
+
+    private void assertAgency(Long entityAgencyId) {
+        Long current = AgencyContext.getCurrentAgencyId();
+        if (current != null && entityAgencyId != null && !current.equals(entityAgencyId)) {
+            throw new ResourceNotFoundException("Dossier introuvable dans cette agence.");
+        }
+    }
+
+    private boolean isRecoveryManagerOnly() {
+        User user = userService.getCurrentUser();
+        return user != null
+                && user.is(UserProfilConstant.RECOVERY_MANAGER)
+                && !user.is(UserProfilConstant.ADMIN)
+                && !user.is(UserProfilConstant.GESTIONNAIRE)
+                && !user.is(UserProfilConstant.SU);
     }
 
     private String resolveRmScope(String requestedRm) {

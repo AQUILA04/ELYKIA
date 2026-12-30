@@ -21,4 +21,8 @@ public class CreditCloseItemDto {
     /** Idempotency key (mobile offline sync). Optional for web. */
     @Size(max = 64)
     private String reference;
+
+    /** Code ELY-XXXX-XXXX créé sur le téléphone. Conservé s'il est libre. */
+    @Size(max = 20)
+    private String authenticityCode;
 }

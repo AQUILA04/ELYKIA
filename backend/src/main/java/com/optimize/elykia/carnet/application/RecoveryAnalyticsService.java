@@ -107,9 +107,11 @@ public class RecoveryAnalyticsService {
         int pageNumber = 0;
         Page<Credit> page;
         do {
-            page = creditRepository.findByStatus(CreditStatus.INPROGRESS, PageRequest.of(pageNumber, 500));
+            page = agencyId != null
+                    ? creditRepository.findByStatusAndAgencyId(CreditStatus.INPROGRESS, agencyId, PageRequest.of(pageNumber, 500))
+                    : creditRepository.findByStatus(CreditStatus.INPROGRESS, PageRequest.of(pageNumber, 500));
             for (Credit c : page.getContent()) {
-                if (agencyId != null && c.getAgencyId() != null && !agencyId.equals(c.getAgencyId())) {
+                if (agencyId != null && (c.getAgencyId() == null || !agencyId.equals(c.getAgencyId()))) {
                     continue;
                 }
             if (commercialFilter != null && !commercialFilter.equalsIgnoreCase(c.getCollector())) {
@@ -148,7 +150,7 @@ public class RecoveryAnalyticsService {
             ));
             }
             pageNumber++;
-        } while (page.hasNext() && pageNumber < 20);
+        } while (page.hasNext());
 
         result.sort(Comparator.comparingLong(PreDelinquencyItemView::daysToDue)
                 .thenComparing(PreDelinquencyItemView::remainingAmount, Comparator.reverseOrder()));

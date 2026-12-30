@@ -74,8 +74,7 @@ public class TontineRmEnrolmentService {
                 : List.of(TontineAcknowledgementStatus.PENDING, TontineAcknowledgementStatus.REJECTED);
         return memberRepository.findByAcknowledgementStatusInAndStateOrderByRegistrationDateAsc(statuses, State.ENABLED)
                 .stream()
-                .filter(m -> agencyId == null || m.getTontineSession().getAgencyId() == null
-                        || agencyId.equals(m.getTontineSession().getAgencyId()))
+                .filter(m -> agencyId == null || agencyId.equals(m.getTontineSession().getAgencyId()))
                 .filter(m -> !ownOnly || CollectorAudienceSecurity.matchesTontineCollector(user, collectorOf(m)))
                 .map(this::toView)
                 .toList();

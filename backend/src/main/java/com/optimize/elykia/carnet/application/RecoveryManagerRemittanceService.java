@@ -17,6 +17,8 @@ import com.optimize.elykia.carnet.infrastructure.persistence.RecoveryManagerOper
 import com.optimize.elykia.carnet.infrastructure.persistence.RecoveryManagerRemittanceRepository;
 import com.optimize.elykia.carnet.infrastructure.persistence.RecoveryOperationCancelRequestRepository;
 import com.optimize.elykia.carnet.web.dto.RecoveryRemittanceDtos.*;
+import com.optimize.elykia.finance.api.RmCashRemittanceCommand;
+import com.optimize.elykia.finance.api.RmCashRemittancePort;
 import com.optimize.elykia.finance.domain.FinanceAuthenticityCodes;
 import com.optimize.elykia.notification.api.AppNotificationFacade;
 import com.optimize.elykia.shared.security.UserProfilConstant;
@@ -60,63 +62,33 @@ public class RecoveryManagerRemittanceService {
     private final ApplicationEventPublisher eventPublisher;
     private final ObjectMapper objectMapper;
     private final Clock clock;
+    private final RmCashRemittancePort rmCashRemittancePort;
+    private final RecoveryReportAccess recoveryReportAccess;
 
     @Transactional(readOnly = true)
     public PendingBalanceView getPendingBalance(String requestedRmUsername) {
         String rmUsername = resolveTargetRm(requestedRmUsername);
         Long agencyId = AgencyContext.getCurrentAgencyId();
         List<RecoveryManagerOperation> pendingOps = operationRepository.findPendingForRemittance(agencyId, rmUsername);
-
-        BigDecimal total = BigDecimal.ZERO;
-        Map<String, List<RecoveryManagerOperation>> byCommercial = new LinkedHashMap<>();
-        List<PendingOperationItem> opItems = new ArrayList<>();
-
-        for (RecoveryManagerOperation op : pendingOps) {
-            BigDecimal amount = money(op.getAmountCollected());
-            total = total.add(amount);
-            String commercial = op.getCommercialUsername() != null ? op.getCommercialUsername() : "Inconnu";
-            byCommercial.computeIfAbsent(commercial, k -> new ArrayList<>()).add(op);
-            opItems.add(new PendingOperationItem(
-                    op.getId(),
-                    op.getReference(),
-                    op.getReceiptNumber(),
-                    op.getAuthenticityCode(),
-                    op.getOperationDate(),
-                    op.getCreditId(),
-                    op.getCreditReference(),
-                    op.getClientName(),
-                    op.getCommercialUsername(),
-                    amount,
-                    Boolean.TRUE.equals(op.getIsPartial())
-            ));
-        }
-
-        List<CommercialBreakdownItem> breakdown = byCommercial.entrySet().stream()
-                .map(entry -> new CommercialBreakdownItem(
-                        entry.getKey(),
-                        entry.getValue().size(),
-                        entry.getValue().stream()
-                                .map(o -> money(o.getAmountCollected()))
-                                .reduce(BigDecimal.ZERO, BigDecimal::add)
-                ))
-                .toList();
-
-        return new PendingBalanceView(rmUsername, agencyId, pendingOps.size(), total, breakdown, opItems);
+        return toPendingBalance(rmUsername, agencyId, pendingOps);
     }
 
     public RemittanceView submitRemittance(SubmitRemittanceRequest request) {
         String rmUsername = currentUsername();
-        Long agencyId = AgencyContext.getCurrentAgencyId();
-        List<RecoveryManagerOperation> pendingOps = operationRepository.findPendingForRemittance(agencyId, rmUsername);
+        Long agencyId = requireAgencyId();
+        if (request == null || request.declaredAmount() == null || request.declaredAmount().compareTo(BigDecimal.ZERO) <= 0) {
+            throw new CustomValidationException("Le montant déclaré doit être strictement positif.");
+        }
+        List<RecoveryManagerOperation> pendingOps = operationRepository.lockPendingForRemittance(agencyId, rmUsername);
         if (pendingOps.isEmpty()) {
             throw new CustomValidationException("Aucun encaissement terrain en attente de remise.");
         }
 
-        PendingBalanceView pending = getPendingBalance(rmUsername);
+        PendingBalanceView pending = toPendingBalance(rmUsername, agencyId, pendingOps);
         LocalDate today = LocalDate.now(clock);
 
         RecoveryManagerRemittance remittance = new RecoveryManagerRemittance();
-        remittance.setAgencyId(agencyId != null ? agencyId : pendingOps.get(0).getAgencyId());
+        remittance.setAgencyId(agencyId);
         remittance.setReference(generateRemittanceReference(today));
         remittance.setAuthenticityCode(generateUniqueCode());
         remittance.setRecoveryManagerUsername(rmUsername);
@@ -153,13 +125,37 @@ public class RecoveryManagerRemittanceService {
     }
 
     public RemittanceView validateRemittance(Long remittanceId, ValidateRemittanceRequest request) {
-        RecoveryManagerRemittance remittance = remittanceRepository.findById(remittanceId)
+        RecoveryManagerRemittance remittance = remittanceRepository.lockById(remittanceId)
                 .orElseThrow(() -> new ResourceNotFoundException("Bordereau de remise introuvable : " + remittanceId));
+        assertAgency(remittance.getAgencyId());
         if (remittance.getStatus() != RmRemittanceStatus.SUBMITTED) {
             throw new CustomValidationException("Seul un bordereau SUBMITTED peut être validé.");
         }
+        if (request == null || request.receivedAmount() == null || request.receivedAmount().compareTo(BigDecimal.ZERO) <= 0) {
+            throw new CustomValidationException("Le montant reçu doit être strictement positif.");
+        }
         BigDecimal received = request.receivedAmount().setScale(2, RoundingMode.HALF_UP);
         BigDecimal gap = received.subtract(remittance.getExpectedAmount()).setScale(2, RoundingMode.HALF_UP);
+
+        List<RecoveryManagerOperation> linkedOps = operationRepository.findByRemittanceId(remittanceId);
+        List<RmCashRemittanceCommand.CommercialShare> shares = new ArrayList<>();
+        for (RecoveryManagerOperation op : linkedOps) {
+            if (op.getStatus() != RecoveryManagerOperationStatus.ACTIVE) {
+                continue;
+            }
+            shares.add(new RmCashRemittanceCommand.CommercialShare(
+                    op.getCommercialUsername(),
+                    op.getOperationDate(),
+                    money(op.getAmountCollected())));
+        }
+        rmCashRemittancePort.receive(new RmCashRemittanceCommand(
+                remittance.getId(),
+                remittance.getAgencyId(),
+                remittance.getReference(),
+                remittance.getBusinessDate(),
+                received,
+                currentUsername(),
+                shares));
 
         remittance.setReceivedAmount(received);
         remittance.setGapAmount(gap);
@@ -174,8 +170,9 @@ public class RecoveryManagerRemittanceService {
     }
 
     public RemittanceView rejectRemittance(Long remittanceId, RejectRemittanceRequest request) {
-        RecoveryManagerRemittance remittance = remittanceRepository.findById(remittanceId)
+        RecoveryManagerRemittance remittance = remittanceRepository.lockById(remittanceId)
                 .orElseThrow(() -> new ResourceNotFoundException("Bordereau de remise introuvable : " + remittanceId));
+        assertAgency(remittance.getAgencyId());
         if (remittance.getStatus() != RmRemittanceStatus.SUBMITTED) {
             throw new CustomValidationException("Seul un bordereau SUBMITTED peut être rejeté.");
         }
@@ -185,7 +182,6 @@ public class RecoveryManagerRemittanceService {
         remittance.setReceivedAt(LocalDateTime.now(clock));
         remittance = remittanceRepository.save(remittance);
 
-        // Détacher les opérations pour permettre une nouvelle soumission corrigée
         List<RecoveryManagerOperation> linkedOps = operationRepository.findByRemittanceId(remittanceId);
         for (RecoveryManagerOperation op : linkedOps) {
             op.setRemittanceId(null);
@@ -204,8 +200,9 @@ public class RecoveryManagerRemittanceService {
     }
 
     public CancelRequestView requestCancellation(Long operationId, CreateCancelRequest request) {
-        RecoveryManagerOperation op = operationRepository.findById(operationId)
+        RecoveryManagerOperation op = operationRepository.lockById(operationId)
                 .orElseThrow(() -> new ResourceNotFoundException("Opération RM introuvable : " + operationId));
+        assertCanSeeOperation(op);
         if (op.getStatus() == RecoveryManagerOperationStatus.CANCELLED) {
             throw new CustomValidationException("Cette opération est déjà annulée.");
         }
@@ -253,28 +250,33 @@ public class RecoveryManagerRemittanceService {
     }
 
     public CancelRequestView approveCancellation(Long requestId, DecideCancelRequest decision) {
-        RecoveryOperationCancelRequest req = cancelRequestRepository.findById(requestId)
+        RecoveryOperationCancelRequest req = cancelRequestRepository.lockById(requestId)
                 .orElseThrow(() -> new ResourceNotFoundException("Demande d'annulation introuvable : " + requestId));
+        assertAgency(req.getAgencyId());
         if (req.getStatus() != RmCancelRequestStatus.PENDING) {
             throw new CustomValidationException("Cette demande d'annulation a déjà été traitée.");
         }
         Long targetOpId = req.getOperationId();
-        RecoveryManagerOperation op = operationRepository.findById(targetOpId)
+        RecoveryManagerOperation op = operationRepository.lockById(targetOpId)
                 .orElseThrow(() -> new ResourceNotFoundException("Opération RM introuvable : " + targetOpId));
+        if (op.getCreditTimelineId() == null) {
+            throw new CustomValidationException("Cette opération n'a pas d'écriture de crédit à extourner.");
+        }
         if (op.getRemittanceId() != null) {
-            RecoveryManagerRemittance rem = remittanceRepository.findById(op.getRemittanceId()).orElse(null);
+            RecoveryManagerRemittance rem = remittanceRepository.lockById(op.getRemittanceId()).orElse(null);
             if (rem != null && rem.getStatus() == RmRemittanceStatus.VALIDATED) {
                 throw new CustomValidationException("Opération liée à une remise déjà validée : annulation impossible.");
             }
             op.setRemittanceId(null);
+            operationRepository.save(op);
+            if (rem != null && rem.getStatus() == RmRemittanceStatus.SUBMITTED) {
+                recalculateSubmittedRemittance(rem);
+            }
         }
 
         LocalDateTime now = LocalDateTime.now(clock);
         String actor = currentUsername();
-        // Extourne comptable réelle : timeline soft-deleted, solde crédit rouvert, reliquats restitués.
-        if (op.getCreditTimelineId() != null) {
-            creditRecoveryUseCase.cancelRecovery(op.getCreditTimelineId());
-        }
+        creditRecoveryUseCase.cancelRecovery(op.getCreditTimelineId());
         op.setStatus(RecoveryManagerOperationStatus.CANCELLED);
         op.setCancelledAt(now);
         op.setCancelledBy(actor);
@@ -287,18 +289,18 @@ public class RecoveryManagerRemittanceService {
         req.setDecisionNote(decision != null ? trimToNull(decision.decisionNote()) : null);
         req = cancelRequestRepository.save(req);
 
-        // Extourne sur le rapport journalier du commercial
         if (op.getAmountCollected() != null && op.getAmountCollected() > 0) {
             eventPublisher.publishEvent(new RecoveryManagerCollectionEvent(
-                    this, op.getCommercialUsername(), -op.getAmountCollected()));
+                    this, op.getCommercialUsername(), -op.getAmountCollected(), op.getOperationDate()));
         }
 
         return toCancelRequestView(req);
     }
 
     public CancelRequestView rejectCancellation(Long requestId, DecideCancelRequest decision) {
-        RecoveryOperationCancelRequest req = cancelRequestRepository.findById(requestId)
+        RecoveryOperationCancelRequest req = cancelRequestRepository.lockById(requestId)
                 .orElseThrow(() -> new ResourceNotFoundException("Demande d'annulation introuvable : " + requestId));
+        assertAgency(req.getAgencyId());
         if (req.getStatus() != RmCancelRequestStatus.PENDING) {
             throw new CustomValidationException("Cette demande d'annulation a déjà été traitée.");
         }
@@ -319,6 +321,8 @@ public class RecoveryManagerRemittanceService {
 
     @Transactional(readOnly = true)
     public ReceiptVerificationView verifyAuthenticityCode(String rawCode) {
+        ReceiptVerificationView unknown = new ReceiptVerificationView(
+                false, null, null, rawCode, null, null, null, null, "NOT_FOUND");
         if (!FinanceAuthenticityCodes.matches(rawCode)) {
             return new ReceiptVerificationView(false, null, null, rawCode, null, null, null, null, "INVALID");
         }
@@ -326,6 +330,9 @@ public class RecoveryManagerRemittanceService {
         var opOpt = operationRepository.findByAuthenticityCode(normalized);
         if (opOpt.isPresent()) {
             RecoveryManagerOperation op = opOpt.get();
+            if (!canSeeOperation(op)) {
+                return unknown;
+            }
             return new ReceiptVerificationView(
                     op.getStatus() == RecoveryManagerOperationStatus.ACTIVE,
                     "RECOVERY_OPERATION_RECEIPT",
@@ -340,6 +347,9 @@ public class RecoveryManagerRemittanceService {
         var remOpt = remittanceRepository.findByAuthenticityCode(normalized);
         if (remOpt.isPresent()) {
             RecoveryManagerRemittance rem = remOpt.get();
+            if (!canSeeRemittance(rem)) {
+                return unknown;
+            }
             return new ReceiptVerificationView(
                     rem.getStatus() == RmRemittanceStatus.VALIDATED,
                     "RM_CASH_REMITTANCE",
@@ -351,7 +361,77 @@ public class RecoveryManagerRemittanceService {
                     rem.getReceivedAmount() != null ? rem.getReceivedAmount() : rem.getDeclaredAmount(),
                     rem.getStatus().name());
         }
-        return new ReceiptVerificationView(false, null, null, normalized, null, null, null, null, "NOT_FOUND");
+        return unknown;
+    }
+
+    public RecoveryManagerOperation requireVisibleOperation(Long operationId) {
+        RecoveryManagerOperation op = operationRepository.findById(operationId)
+                .orElseThrow(() -> new ResourceNotFoundException("Opération RM introuvable : " + operationId));
+        assertCanSeeOperation(op);
+        return op;
+    }
+
+    public RecoveryManagerRemittance requireVisibleRemittance(Long remittanceId) {
+        RecoveryManagerRemittance rem = remittanceRepository.findById(remittanceId)
+                .orElseThrow(() -> new ResourceNotFoundException("Bordereau de remise introuvable : " + remittanceId));
+        if (!canSeeRemittance(rem)) {
+            throw new ResourceNotFoundException("Bordereau de remise introuvable : " + remittanceId);
+        }
+        return rem;
+    }
+
+    private void recalculateSubmittedRemittance(RecoveryManagerRemittance remittance) {
+        List<RecoveryManagerOperation> remaining = operationRepository.findByRemittanceId(remittance.getId()).stream()
+                .filter(op -> op.getStatus() == RecoveryManagerOperationStatus.ACTIVE)
+                .toList();
+        PendingBalanceView pending = toPendingBalance(
+                remittance.getRecoveryManagerUsername(), remittance.getAgencyId(), remaining);
+        remittance.setOperationsCount(remaining.size());
+        remittance.setExpectedAmount(pending.totalCashInHand());
+        remittance.setCommercialBreakdownJson(serializeBreakdown(pending.byCommercial()));
+        if (remaining.isEmpty()) {
+            remittance.setStatus(RmRemittanceStatus.REJECTED);
+            remittance.setRejectionReason("Toutes les opérations du bordereau ont été annulées.");
+        }
+        remittanceRepository.save(remittance);
+    }
+
+    private PendingBalanceView toPendingBalance(String rmUsername, Long agencyId, List<RecoveryManagerOperation> pendingOps) {
+        BigDecimal total = BigDecimal.ZERO;
+        Map<String, List<RecoveryManagerOperation>> byCommercial = new LinkedHashMap<>();
+        List<PendingOperationItem> opItems = new ArrayList<>();
+
+        for (RecoveryManagerOperation op : pendingOps) {
+            BigDecimal amount = money(op.getAmountCollected());
+            total = total.add(amount);
+            String commercial = op.getCommercialUsername() != null ? op.getCommercialUsername() : "Inconnu";
+            byCommercial.computeIfAbsent(commercial, k -> new ArrayList<>()).add(op);
+            opItems.add(new PendingOperationItem(
+                    op.getId(),
+                    op.getReference(),
+                    op.getReceiptNumber(),
+                    op.getAuthenticityCode(),
+                    op.getOperationDate(),
+                    op.getCreditId(),
+                    op.getCreditReference(),
+                    op.getClientName(),
+                    op.getCommercialUsername(),
+                    amount,
+                    Boolean.TRUE.equals(op.getIsPartial())
+            ));
+        }
+
+        List<CommercialBreakdownItem> breakdown = byCommercial.entrySet().stream()
+                .map(entry -> new CommercialBreakdownItem(
+                        entry.getKey(),
+                        entry.getValue().size(),
+                        entry.getValue().stream()
+                                .map(o -> money(o.getAmountCollected()))
+                                .reduce(BigDecimal.ZERO, BigDecimal::add)
+                ))
+                .toList();
+
+        return new PendingBalanceView(rmUsername, agencyId, pendingOps.size(), total, breakdown, opItems);
     }
 
     private String resolveTargetRm(String requestedRm) {
@@ -375,9 +455,61 @@ public class RecoveryManagerRemittanceService {
         return user != null ? user.getUsername() : "system";
     }
 
+    private Long requireAgencyId() {
+        Long agencyId = AgencyContext.getCurrentAgencyId();
+        if (agencyId == null) {
+            throw new CustomValidationException("Choisissez l'agence avant de soumettre la remise.");
+        }
+        return agencyId;
+    }
+
+    private void assertAgency(Long entityAgencyId) {
+        Long current = AgencyContext.getCurrentAgencyId();
+        if (current != null && entityAgencyId != null && !current.equals(entityAgencyId)) {
+            throw new ResourceNotFoundException("Pièce introuvable dans cette agence.");
+        }
+    }
+
+    private void assertCanSeeOperation(RecoveryManagerOperation op) {
+        if (!canSeeOperation(op)) {
+            throw new ResourceNotFoundException("Opération RM introuvable : " + op.getId());
+        }
+    }
+
+    private boolean canSeeOperation(RecoveryManagerOperation op) {
+        Long current = AgencyContext.getCurrentAgencyId();
+        if (current != null && op.getAgencyId() != null && !current.equals(op.getAgencyId())) {
+            return false;
+        }
+        if (isRecoveryManagerOnly() && !currentUsername().equalsIgnoreCase(op.getRecoveryManagerUsername())) {
+            return false;
+        }
+        return recoveryReportAccess.canReadCash() || recoveryReportAccess.canWork();
+    }
+
+    private boolean canSeeRemittance(RecoveryManagerRemittance rem) {
+        Long current = AgencyContext.getCurrentAgencyId();
+        if (current != null && rem.getAgencyId() != null && !current.equals(rem.getAgencyId())) {
+            return false;
+        }
+        if (isRecoveryManagerOnly() && !currentUsername().equalsIgnoreCase(rem.getRecoveryManagerUsername())) {
+            return false;
+        }
+        return recoveryReportAccess.canReadCash() || recoveryReportAccess.canWork();
+    }
+
     private String generateRemittanceReference(LocalDate date) {
-        long count = remittanceRepository.count() + 1;
-        return String.format("REM-RM-%s-%04d", date.format(REF_DATE), count);
+        for (int attempt = 0; attempt < 8; attempt++) {
+            String candidate = String.format("REM-RM-%s-%s", date.format(REF_DATE),
+                    Long.toString(Math.abs(java.util.UUID.randomUUID().getMostSignificantBits()), 36).toUpperCase());
+            if (candidate.length() > 50) {
+                candidate = candidate.substring(0, 50);
+            }
+            if (!remittanceRepository.existsByReference(candidate)) {
+                return candidate;
+            }
+        }
+        return "REM-RM-" + date.format(REF_DATE) + "-" + System.nanoTime();
     }
 
     private String generateUniqueCode() {

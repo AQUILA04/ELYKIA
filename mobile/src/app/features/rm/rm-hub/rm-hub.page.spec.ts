@@ -27,6 +27,8 @@ describe('RmHubPage (production-ready edge cases)', () => {
     savePendingCash: ReturnType<typeof vi.fn>;
     loadTontineEnrolments: ReturnType<typeof vi.fn>;
     saveTontineEnrolments: ReturnType<typeof vi.fn>;
+    persistRemittance: ReturnType<typeof vi.fn>;
+    persistEnrolment: ReturnType<typeof vi.fn>;
   };
   let page: RmHubPage;
 
@@ -57,6 +59,8 @@ describe('RmHubPage (production-ready edge cases)', () => {
       savePendingCash: vi.fn(async (data) => ({ updatedAt: '2026-12-30T10:00:00Z', data })),
       loadTontineEnrolments: vi.fn().mockResolvedValue(null),
       saveTontineEnrolments: vi.fn(async (data) => ({ updatedAt: '2026-12-30T10:00:00Z', data })),
+      persistRemittance: vi.fn(async () => undefined),
+      persistEnrolment: vi.fn(async () => undefined),
     };
 
     const routeMock = { queryParamMap: queryParams$.asObservable() } as unknown as ActivatedRoute;

@@ -2,7 +2,14 @@ import { Injectable } from '@angular/core';
 import { Storage } from '@ionic/storage-angular';
 import { DatabaseService } from '../database.service';
 import { onRmDataRestored } from './rm-data-restored';
-import { RM_OFFLINE_OPS_TABLE, RM_SCOPE_TABLE } from './rm-sqlite.tables';
+import {
+  RM_CASH_REMITTANCE_TABLE,
+  RM_FIELD_VISIT_TABLE,
+  RM_OFFLINE_OPS_TABLE,
+  RM_PAYMENT_PROMISE_TABLE,
+  RM_SCOPE_TABLE,
+  RM_TONTINE_ENROLMENT_TABLE,
+} from './rm-sqlite.tables';
 
 export interface RmPersistedOp {
   localId: string;
@@ -97,6 +104,55 @@ export class RmLocalStore {
   async removeScope(key: string): Promise<void> {
     await this.database.initializeDatabaseOnce();
     await this.database.execute(`DELETE FROM ${RM_SCOPE_TABLE} WHERE key = ?`, [key]);
+  }
+
+  async upsertVisit(username: string, localId: string, creditId: number, payload: unknown, status: string, createdAt: string): Promise<void> {
+    await this.upsertCreditPiece(RM_FIELD_VISIT_TABLE, username, localId, creditId, payload, status, createdAt);
+  }
+
+  async upsertPromise(username: string, localId: string, creditId: number, payload: unknown, status: string, createdAt: string): Promise<void> {
+    await this.upsertCreditPiece(RM_PAYMENT_PROMISE_TABLE, username, localId, creditId, payload, status, createdAt);
+  }
+
+  async upsertRemittance(username: string, localId: string, payload: unknown, status: string, createdAt: string): Promise<void> {
+    await this.upsertUserPiece(RM_CASH_REMITTANCE_TABLE, username, localId, payload, status, createdAt);
+  }
+
+  async upsertEnrolment(username: string, localId: string, payload: unknown, status: string, createdAt: string): Promise<void> {
+    await this.upsertUserPiece(RM_TONTINE_ENROLMENT_TABLE, username, localId, payload, status, createdAt);
+  }
+
+  private async upsertCreditPiece(
+    table: string,
+    username: string,
+    localId: string,
+    creditId: number,
+    payload: unknown,
+    status: string,
+    createdAt: string
+  ): Promise<void> {
+    await this.database.initializeDatabaseOnce();
+    await this.database.execute(
+      `INSERT OR REPLACE INTO ${table} (local_id, username, credit_id, payload, status, created_at)
+       VALUES (?, ?, ?, ?, ?, ?)`,
+      [localId, username, creditId, JSON.stringify(payload), status, createdAt]
+    );
+  }
+
+  private async upsertUserPiece(
+    table: string,
+    username: string,
+    localId: string,
+    payload: unknown,
+    status: string,
+    createdAt: string
+  ): Promise<void> {
+    await this.database.initializeDatabaseOnce();
+    await this.database.execute(
+      `INSERT OR REPLACE INTO ${table} (local_id, username, payload, status, created_at)
+       VALUES (?, ?, ?, ?, ?)`,
+      [localId, username, JSON.stringify(payload), status, createdAt]
+    );
   }
 
   private async migrateQueue(queueKey: string): Promise<void> {

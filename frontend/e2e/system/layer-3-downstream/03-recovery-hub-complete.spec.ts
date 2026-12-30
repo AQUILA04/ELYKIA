@@ -1,46 +1,67 @@
-import { test, expect } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import { rawApi, signInAs, unwrapData } from '../helpers/api-helper';
+import { withProfilePage } from '../helpers/profile-page';
+import { BasePage } from '../pages/base.page';
 
 /**
- * Full-System Layer 3 — Gestion complète du Chef de recouvrement (Lots 0–6).
- * Vérifie l'accès sans 403 à /api/v1/carnet-ecarts pour le profil RECOVERY_MANAGER,
- * l'analytique (balance âgée, pré-recouvrement, matrice risque), les visites/promesses/escalades
- * et le circuit de bordereau de remise caisse RM + reçu authentifié ELY-XXXX-XXXX.
+ * Full-System Layer 3 — Gestion complète du Chef de recouvrement.
+ * Invariants : lectures RM sans 403, secrétaire lit les remises, le RM ne valide pas la caisse,
+ * un reçu hors périmètre ou inconnu ne révèle ni client ni montant.
  */
 test.describe('Layer 3 — Recovery Manager Complete Hub', () => {
-  const apiUrl = process.env['E2E_API_URL'] || 'http://localhost:8081/api';
+  test('RM accesses recovery hub routes and APIs without 403', async ({ browser }) => {
+    const rm = await signInAs('recoveryManager');
 
-  test('RM accesses /recovery hub routes and APIs without 403', async ({ page, request }) => {
-    const rmUser = process.env['E2E_RM_USERNAME'] || 'recov001';
-    const rmPass = process.env['E2E_RM_PASSWORD'] || process.env['LOCAL_SEED_PASSWORD'] || 'Abcd1234';
+    const ecartsRes = await rawApi('/api/v1/carnet-ecarts?queue=PENDING', { token: rm.token });
+    expect(ecartsRes.status).toBe(200);
 
-    const loginRes = await request.post(`${apiUrl}/v1/auth/login`, {
-      data: { username: rmUser, password: rmPass },
+    const agingRes = await rawApi('/api/v2/recovery/analytics/aging', { token: rm.token });
+    expect(agingRes.status).toBe(200);
+    const preRes = await rawApi('/api/v2/recovery/analytics/pre-delinquency', { token: rm.token });
+    expect(preRes.status).toBe(200);
+    const riskRes = await rawApi('/api/v2/recovery/analytics/risk-matrix', { token: rm.token });
+    expect(riskRes.status).toBe(200);
+
+    const cashRes = await rawApi('/api/v2/recovery/remittances/pending-balance', { token: rm.token });
+    expect(cashRes.status).toBe(200);
+
+    await withProfilePage(browser, 'recoveryManager', async (page) => {
+      const base = new BasePage(page);
+      await base.navigateTo('/recovery');
+      await expect(page).toHaveURL(/\/recovery/);
     });
-    test.skip(!loginRes.ok(), 'RM seed user not available in this environment');
-    const loginBody = await loginRes.json();
-    const token = loginBody?.data?.accessToken || loginBody?.accessToken;
-    expect(token).toBeTruthy();
+  });
 
-    const headers = { Authorization: `Bearer ${token}` };
+  test('secretary can list RM remittances and cannot be shown a foreign receipt', async () => {
+    const secretary = await signInAs('secretaire');
+    const list = await rawApi('/api/v2/recovery/remittances?size=10', { token: secretary.token });
+    expect(list.status, list.text).toBe(200);
 
-    // Lot 0: /api/v1/carnet-ecarts ne doit plus retourner 403 au RM
-    const ecartsRes = await request.get(`${apiUrl}/v1/carnet-ecarts?queue=PENDING`, { headers });
-    expect(ecartsRes.status()).toBe(200);
+    const unknown = await rawApi('/api/v2/recovery/receipts/verify/ELY-FFFF-FFFF', { token: secretary.token });
+    expect(unknown.status).toBe(200);
+    const body = unwrapData<{ valid?: boolean; clientName?: string | null; status?: string }>(unknown.data);
+    expect(body?.valid).toBe(false);
+    expect(body?.clientName ?? null).toBeNull();
+  });
 
-    // Lot 3: Balance âgée, pré-recouvrement et matrice de risque
-    const agingRes = await request.get(`${apiUrl}/v2/recovery/analytics/aging`, { headers });
-    expect(agingRes.status()).toBe(200);
-    const preRes = await request.get(`${apiUrl}/v2/recovery/analytics/pre-delinquency`, { headers });
-    expect(preRes.status()).toBe(200);
-    const riskRes = await request.get(`${apiUrl}/v2/recovery/analytics/risk-matrix`, { headers });
-    expect(riskRes.status()).toBe(200);
+  test('recovery manager cannot validate a cash remittance', async () => {
+    const rm = await signInAs('recoveryManager');
+    const refused = await rawApi('/api/v2/recovery/remittances/1/validate', {
+      method: 'POST',
+      token: rm.token,
+      body: { receivedAmount: 1000, note: 'interdit' },
+    });
+    expect([403, 404]).toContain(refused.status);
+  });
 
-    // Lot 2: Solde en main RM
-    const cashRes = await request.get(`${apiUrl}/v2/recovery/remittances/pending-balance`, { headers });
-    expect(cashRes.status()).toBe(200);
-
-    // Lot 4: Rendu des écrans /recovery
-    await page.goto('/recovery');
-    await expect(page).toHaveURL(/\/(recovery|login)/);
+  test('zero declared remittance is refused', async () => {
+    const rm = await signInAs('recoveryManager');
+    const refused = await rawApi('/api/v2/recovery/remittances', {
+      method: 'POST',
+      token: rm.token,
+      body: { declaredAmount: 0 },
+    });
+    expect(refused.status).toBeGreaterThanOrEqual(400);
+    expect(refused.status).toBeLessThan(500);
   });
 });

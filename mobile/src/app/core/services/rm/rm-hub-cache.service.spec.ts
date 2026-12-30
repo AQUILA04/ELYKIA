@@ -19,6 +19,10 @@ describe('RmHubCacheService', () => {
         memory.set(key, payload);
       }),
       watchRestore: vi.fn(),
+      upsertVisit: vi.fn(async () => undefined),
+      upsertPromise: vi.fn(async () => undefined),
+      upsertRemittance: vi.fn(async () => undefined),
+      upsertEnrolment: vi.fn(async () => undefined),
     } as unknown as RmLocalStore;
 
     const authMock = {

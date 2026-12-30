@@ -39,7 +39,7 @@ public class RecoveryRemittanceController {
     private final RecoveryOperationReceiptPdfService receiptPdfService;
 
     @GetMapping("/remittances/pending-balance")
-    @PreAuthorize(RM_OR_MANAGER)
+    @PreAuthorize("@recoveryReportAccess.canReadCash()")
     public ResponseEntity<Response> pendingBalance(@RequestParam(required = false) String recoveryManagerUsername) {
         return ResponseEntity.ok(ResponseUtil.successResponse(remittanceService.getPendingBalance(recoveryManagerUsername)));
     }
@@ -89,7 +89,7 @@ public class RecoveryRemittanceController {
     }
 
     @GetMapping("/operations/{id}/receipt/pdf")
-    @PreAuthorize(RM_OR_MANAGER)
+    @PreAuthorize("@recoveryReportAccess.canReadCash()")
     public ResponseEntity<byte[]> operationReceiptPdf(@PathVariable Long id) {
         byte[] bytes = receiptPdfService.generateOperationReceiptPdf(id);
         HttpHeaders headers = new HttpHeaders();
@@ -108,7 +108,7 @@ public class RecoveryRemittanceController {
     }
 
     @GetMapping("/cancel-requests")
-    @PreAuthorize(RM_OR_MANAGER)
+    @PreAuthorize("@recoveryReportAccess.canReadCash()")
     public ResponseEntity<Response> searchCancelRequests(
             @RequestParam(required = false) RmCancelRequestStatus status,
             @PageableDefault(size = 30) Pageable pageable) {
@@ -130,6 +130,7 @@ public class RecoveryRemittanceController {
     }
 
     @GetMapping("/receipts/verify/{code}")
+    @PreAuthorize("@recoveryReportAccess.canReadCash()")
     public ResponseEntity<Response> verifyReceipt(@PathVariable String code) {
         return ResponseEntity.ok(ResponseUtil.successResponse(remittanceService.verifyAuthenticityCode(code)));
     }

@@ -45,13 +45,13 @@ public final class RecoveryRemittanceDtos {
     ) {}
 
     public record SubmitRemittanceRequest(
-            @NotNull @DecimalMin("0") BigDecimal declaredAmount,
+            @NotNull @DecimalMin("0.01") BigDecimal declaredAmount,
             String ticketingJson,
             String note
     ) {}
 
     public record ValidateRemittanceRequest(
-            @NotNull @DecimalMin("0") BigDecimal receivedAmount,
+            @NotNull @DecimalMin("0.01") BigDecimal receivedAmount,
             String note
     ) {}
 

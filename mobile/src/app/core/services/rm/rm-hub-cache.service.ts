@@ -107,7 +107,59 @@ export class RmHubCacheService {
       MAX_LOCAL_VISITS
     );
     await this.writeSnapshot('local_visits', next);
+    await this.persistVisit(entry);
     return next;
+  }
+
+  async persistRemittance(localId: string, payload: unknown, status: string): Promise<void> {
+    const username = this.currentUsername();
+    if (!username) {
+      return;
+    }
+    try {
+      await this.store.upsertRemittance(username, localId, payload, status, new Date().toISOString());
+    } catch {
+      // La file Sync v2 reste la source d'envoi si la table locale est indisponible.
+    }
+  }
+
+  async persistEnrolment(localId: string, payload: unknown, status: string): Promise<void> {
+    const username = this.currentUsername();
+    if (!username) {
+      return;
+    }
+    try {
+      await this.store.upsertEnrolment(username, localId, payload, status, new Date().toISOString());
+    } catch {
+      // La file Sync v2 reste la source d'envoi si la table locale est indisponible.
+    }
+  }
+
+  private currentUsername(): string | null {
+    const username = this.auth.currentUser?.username?.trim().toLowerCase();
+    return username || null;
+  }
+
+  private async persistVisit(entry: RmLocalVisitEntry): Promise<void> {
+    const username = this.currentUsername();
+    if (!username) {
+      return;
+    }
+    try {
+      await this.store.upsertVisit(username, entry.localId, entry.creditId, entry, entry.status, entry.createdAt);
+      if (entry.outcome === 'PROMISE_TO_PAY' && entry.promisedAmount && entry.promiseDueDate) {
+        await this.store.upsertPromise(
+          username,
+          `promise_${entry.localId}`,
+          entry.creditId,
+          entry,
+          entry.status,
+          entry.createdAt
+        );
+      }
+    } catch {
+      // Le journal rm_scope reste lisible si la table dédiée n'est pas encore migrée.
+    }
   }
 
   async markLocalVisitsSynced(syncedLocalIds: Iterable<string>): Promise<RmLocalVisitEntry[]> {
