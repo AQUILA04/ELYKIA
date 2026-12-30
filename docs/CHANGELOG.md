@@ -133,6 +133,14 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Modifié
 - **Sécurité OAuth2 par défaut** : `deploy/docker-compose.{prod,test}.yml`, `.env.contabo.{prod,test}.example`, `.github/workflows/e2e.yml` et `qa-full-system.yml` activent par défaut `SECURITY_AUTH_MODE=HYBRID` + `SECURITY_OAUTH2_PROVIDER=EMBEDDED`.
 
+## Backend — [2.57.73] — 2026-12-29
+
+### Fixed
+
+- Le droit d’entrée d’une adhésion espace client est celui de la demande : un tarif de session modifié avant l’acceptation ne s’applique plus au membre.
+- Refuser (ou laisser expirer) une demande dont le droit d’entrée a été **déclaré** la place à régulariser (`REFUND_DUE`) au lieu de classer la déclaration en échec.
+- La session espace client renvoie le montant de la demande en attente.
+
 ## Backend — [2.57.70] — 2026-12-29
 
 ### Fixed
@@ -529,6 +537,12 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Changed
 
 - **Lot 1 — Session tontine annuelle dès janvier** : `TontineService.ensureAnnualSession` ouvre désormais les nouvelles sessions annuelles du 1er janvier au 30 novembre (sans migrer les sessions existantes) ; `TontineProjectedBalanceCalculator.MAX_MONTHS` passé à 11 ; mois de repli du contrôle carnet et du plan terrain élargis à janvier–novembre (`1..11`).
+
+## Frontend — [3.37.71] — 2026-12-29
+
+### Fixed
+
+- **Demandes d’adhésion** affiche le numéro et la référence du droit d’entrée déclaré. Guide utilisateur régénéré.
 
 ## Frontend — [3.37.70] — 2026-12-29
 
@@ -983,6 +997,13 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Corrigé
 - Le téléchargement des clients demande aussi les fiches inactives (`activeOnly=false`).
 - L'écran de synchronisation revérifie la caisse à l'entrée, et la réinitialisation de synchro conserve l'état de caisse.
+
+## Customer-space — [0.27.7] — 2026-12-29
+
+### Fixed
+
+- Sur ordinateur, la confirmation d’adhésion propose les champs **Numéro d’envoi** et **Référence** pour déclarer le droit d’entrée ; une déclaration vide est refusée avant l’envoi.
+- Le droit d’entrée affiché après l’envoi est celui de la demande.
 
 ## Customer-space — [0.27.5] — 2026-12-29
 

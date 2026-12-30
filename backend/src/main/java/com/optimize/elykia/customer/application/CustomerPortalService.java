@@ -359,8 +359,10 @@ public class CustomerPortalService {
                 .memberId(alreadyMember ? String.valueOf(memberOpt.get().getId()) : null)
                 .pendingMembershipRequest(pendingRequest)
                 .pendingRequestId(pending.map(r -> String.valueOf(r.getId())).orElse(null))
-                .membershipFeeAmount(session.getMembershipFeeCustomerSpace() != null
-                        ? session.getMembershipFeeCustomerSpace().doubleValue() : 0d)
+                .membershipFeeAmount(pending.map(r -> r.getMembershipFeeAmount())
+                        .or(() -> java.util.Optional.ofNullable(session.getMembershipFeeCustomerSpace()))
+                        .map(java.math.BigDecimal::doubleValue)
+                        .orElse(0d))
                 .membershipFeeStatus(pending.map(r -> r.getMembershipFeeStatus() != null
                         ? r.getMembershipFeeStatus().name() : null).orElse(null))
                 .minDailyStake(TONTINE_MIN_DAILY_STAKE)

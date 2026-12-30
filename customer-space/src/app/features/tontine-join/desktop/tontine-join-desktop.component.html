@@ -21,6 +21,22 @@
       (manualActive)="manualActive.emit($event)"
       (selectionChange)="selectionChange.emit($event)">
     </app-payment-collection>
+    <form
+      *ngIf="showManualPayment() && membershipFee() > 0 && feePaymentStatus() !== 'COLLECTED' && feePaymentStatus() !== 'DECLARED'"
+      [formGroup]="paymentForm()"
+      data-testid="e2e-tontine-join-fee-manual">
+      <app-mobile-money-recipients-card
+        [recipients]="recipients()"
+        [loading]="recipientsLoading()"
+        [error]="recipientsError()">
+      </app-mobile-money-recipients-card>
+      <app-elyk-outlined-field label="Numéro d'envoi" icon="call-outline">
+        <ion-input formControlName="mobileMoneyPhone" type="tel" data-testid="e2e-tontine-join-fee-phone"></ion-input>
+      </app-elyk-outlined-field>
+      <app-elyk-outlined-field label="Référence" icon="receipt-outline">
+        <ion-input formControlName="mobileMoneyReference" data-testid="e2e-tontine-join-fee-reference"></ion-input>
+      </app-elyk-outlined-field>
+    </form>
     <ion-button
       *ngIf="membershipFee() > 0 && feePaymentStatus() !== 'COLLECTED' && feePaymentStatus() !== 'DECLARED'"
       expand="block"

@@ -266,6 +266,8 @@ public class TontineMembershipRequestService {
                     .map(TontinePack::getName)
                     .orElse(null);
         }
+        TontineMembershipFeePayment feePayment =
+                membershipFeeService.findOpenPayment(request.getId()).orElse(null);
         return new MembershipRequestView(
                 request.getId(),
                 request.getAgencyId(),
@@ -287,7 +289,9 @@ public class TontineMembershipRequestService {
                 "CUSTOMER_SPACE",
                 TontineMoney.of(request.getMembershipFeeAmount()),
                 request.getMembershipFeeStatus() != null ? request.getMembershipFeeStatus().name() : null,
-                membershipFeeService.requireOpenPaymentId(request.getId()));
+                feePayment != null ? feePayment.getId() : null,
+                feePayment != null ? feePayment.getMobileMoneyPhone() : null,
+                feePayment != null ? feePayment.getMobileMoneyReference() : null);
     }
 
     private BigDecimal resolveRequestedStake(
@@ -346,7 +350,9 @@ public class TontineMembershipRequestService {
             String source,
             BigDecimal membershipFeeAmount,
             String membershipFeeStatus,
-            Long membershipFeePaymentId) {
+            Long membershipFeePaymentId,
+            String membershipFeePhone,
+            String membershipFeeReference) {
     }
 
     @Transactional(readOnly = true)

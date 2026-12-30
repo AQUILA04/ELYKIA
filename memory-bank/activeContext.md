@@ -8,6 +8,8 @@ Arrêt au **2026-12-29** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de
 
 ## Travail en cours
 
+- **À corriger (V2-K8, signalé le 2026-12-30 après fusion de #444)** : le client doit voir seulement le **solde net**, pas le total cotisé. #444 a fait l’inverse (reçus, API et écrans de l’espace client, jauge du pack). Non traité.
+- **Recette G16 — droit d’entrée (2026-12-29, Backend `2.57.73`, Frontend `3.37.71`, Espace client `0.27.7`)** : branche `migration/g16-recette-droit-entree`, empilée sur la branche G10. Montant figé à la demande, déclaration refusée ou expirée à régulariser, saisie manuelle présente sur l’espace client bureau. Point ouvert : un droit déclaré par Mobile Money est inscrit au registre « à verser » du commercial à l’acceptation.
 - **V2-K8 (Backend `2.57.72`, Mobile `3.15.71`)** : aucun document remis au client (reçu de collecte, relevé) ne montre la part société ni le **solde net** (total cotisé − net = part) ; ne réintroduire ni l’un ni l’autre côté client (test `TontineClientDocumentsHideSocietyShareTest`). Reste à payer et reliquat d’un reçu de commande les laissent encore déduire.
 
 - **Recette G10 — tontine mobile (2026-12-29, Backend `2.57.70`, Frontend `3.37.70`, Mobile `3.15.70`)** : branche `migration/g10-recette-tontine-mobile`. Identifiant serveur pour le solde sans livraison, dates de la collecte hors ligne conservées, packs tarifés par la grille tontine et conditionnement transmis par la synchro v2.
