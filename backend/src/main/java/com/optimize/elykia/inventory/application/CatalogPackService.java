@@ -310,8 +310,8 @@ public class CatalogPackService {
             pack = requirePack(pack.getId());
         } else if (pack.getStatus() == CatalogPackStatus.ACTIVE
                 && !sameComposition(requireCurrentVersion(pack), items)) {
-            update(pack.getId(), request);
-            pack = requirePack(pack.getId());
+            throw new CustomValidationException(
+                    "La composition vient du catalogue : modifiez le pack dans Stock > Packs, puis reprenez-le.");
         }
         if (activateIfPublished && pack.getStatus() == CatalogPackStatus.DRAFT) {
             activate(pack.getId());

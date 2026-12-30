@@ -147,7 +147,7 @@ export class StockOperationCreatePage implements OnInit {
 
     this.isSubmitting = true;
     const items = this.lineItems.map(line => ({
-      article: { id: parseInt(line.article.id, 10) },
+      article: { id: line.article.id as unknown as number },
       quantity: line.quantity
     }));
 

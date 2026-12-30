@@ -706,7 +706,7 @@ app:
         description: "Tontine. Active la clôture automatique des sessions à leur date de fin de collecte."
       init-data[37]:
         key: TONTINE_PACK_MIN_DAILY_STAKE
-        value: "200"
+        value: "100"
         description: "Tontine Packs. Mise journalière minimale (FCFA) pour adhérer à un pack prédéfini."
       init-data[38]:
         key: TONTINE_PACK_MIN_MARGIN_PERCENT

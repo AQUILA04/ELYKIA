@@ -67,7 +67,7 @@ public class DailyBusinessSnapshotService extends GenericService<DailyBusinessSn
         
         Map<String, Double> stockValues = articlesService.getDetailedStockValues();
         snapshot.setTotalStockValue(stockValues.getOrDefault("purchaseTotal", 0.0));
-        snapshot.setOutOfStockItemsCount((int) articlesService.getRepository().countByStockQuantityEquals(0));
+        snapshot.setOutOfStockItemsCount((int) articlesService.countOutOfStockItems());
         snapshot.setLowStockItemsCount((int) articlesService.countLowStockItems());
         
         PortfolioMetricsProjection portfolio = biCreditQueryRepository.getPortfolioMetricsAsOf(date);

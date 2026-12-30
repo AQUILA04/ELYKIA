@@ -7,6 +7,7 @@ import com.optimize.common.securities.security.agency.AgencyContext;
 import com.optimize.common.securities.security.services.UserService;
 import com.optimize.common.securities.service.ParameterService;
 import com.optimize.elykia.finance.domain.CommercialCashCategory;
+import com.optimize.elykia.finance.event.CashDepositChangedEvent;
 import com.optimize.elykia.finance.domain.CommercialCashDay;
 import com.optimize.elykia.finance.domain.CommercialCashDayState;
 import com.optimize.elykia.finance.domain.DenominationKind;
@@ -85,6 +86,7 @@ public class FinanceDepositService {
     private final DepositRemittanceGuard remittances;
     private final CreditBalanceService credits;
     private final FiscalDocumentNumbers documentNumbers;
+    private final org.springframework.context.ApplicationEventPublisher events;
 
     public FinanceDepositService(
             FinanceDepositRepository deposits,
@@ -100,7 +102,8 @@ public class FinanceDepositService {
             TreasuryPosting treasury,
             DepositRemittanceGuard remittances,
             CreditBalanceService credits,
-            FiscalDocumentNumbers documentNumbers) {
+            FiscalDocumentNumbers documentNumbers,
+            org.springframework.context.ApplicationEventPublisher events) {
         this.deposits = deposits;
         this.allocations = allocations;
         this.cancellations = cancellations;
@@ -115,6 +118,7 @@ public class FinanceDepositService {
         this.remittances = remittances;
         this.credits = credits;
         this.documentNumbers = documentNumbers;
+        this.events = events;
     }
 
     @Transactional(readOnly = true)
@@ -213,6 +217,8 @@ public class FinanceDepositService {
             credits.creditFromDeposit(agencyId, commercial, today, proposal.surplus(), deposit.getId());
         }
         proposal.lines().stream().map(DepositAllocator.Line::date).distinct().forEach(date -> refreshDay(commercial, date));
+        proposal.lines().stream().map(DepositAllocator.Line::date).min(LocalDate::compareTo)
+                .ifPresent(date -> events.publishEvent(new CashDepositChangedEvent(commercial, date)));
         return detailOf(deposit);
     }
 
@@ -286,6 +292,8 @@ public class FinanceDepositService {
                 .map(FinanceDepositAllocation::getBusinessDate)
                 .distinct()
                 .forEach(date -> refreshDay(deposit.getCommercialUsername(), date));
+        deposit.getAllocations().stream().map(FinanceDepositAllocation::getBusinessDate).min(LocalDate::compareTo)
+                .ifPresent(date -> events.publishEvent(new CashDepositChangedEvent(deposit.getCommercialUsername(), date)));
         return detailOf(deposit);
     }
 

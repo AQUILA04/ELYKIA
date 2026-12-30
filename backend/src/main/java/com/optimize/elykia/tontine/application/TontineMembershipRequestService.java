@@ -293,10 +293,9 @@ public class TontineMembershipRequestService {
     private BigDecimal resolveRequestedStake(
             TontineSession session, Client client, Long tontinePackId, BigDecimal proposedAmount) {
         if (tontinePackId == null) {
-            if (!TontineMoney.isPositive(proposedAmount)) {
-                throw new CustomValidationException("La mise proposée doit être strictement positive.");
-            }
-            return TontineMoney.of(proposedAmount);
+            BigDecimal stake = TontineMoney.of(proposedAmount);
+            TontineStakeRules.requireMinimumDailyStake(stake);
+            return stake;
         }
         return requirePackStake(session.getId(), client, tontinePackId, proposedAmount);
     }

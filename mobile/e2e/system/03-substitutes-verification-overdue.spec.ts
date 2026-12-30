@@ -38,6 +38,32 @@ test.describe('Mobile System — substitutes, secretary verification, overdue pr
     expect([401, 403]).toContain(unauthPreview.status);
   });
 
+  test('the article bootstrap carries the substitute list used offline', async () => {
+    const token = await signIn(process.env['E2E_COMMERCIAL_USERNAME'] ?? 'COM020');
+    const page = await fetch(
+      `${API_URL}/api/v2/mobile/sync/bootstrap?entityType=ARTICLE&afterId=0&limit=20&snapshotCursor=0`,
+      { headers: { Authorization: `Bearer ${token}` } },
+    );
+    expect(page.ok, `bootstrap ARTICLE failed: ${page.status}`).toBe(true);
+    const body = (await page.json()) as { data?: { items: Array<{ payload: { substitutes?: unknown } }> } };
+    const items = body.data?.items ?? [];
+    expect(items.length).toBeGreaterThan(0);
+    expect(items.every(item => Array.isArray(item.payload.substitutes))).toBe(true);
+  });
+
+  test('stock positions name articles by server id, the key used to deduct unsent sales', async () => {
+    const username = process.env['E2E_COMMERCIAL_USERNAME'] ?? 'COM020';
+    const token = await signIn(username);
+    const res = await fetch(
+      `${API_URL}/api/v2/commercial-stocks/positions?commercialUsername=${username}&activityType=CREDIT&onlyPositive=false`,
+      { headers: { Authorization: `Bearer ${token}` } },
+    );
+    expect(res.ok, `positions failed: ${res.status}`).toBe(true);
+    const body = (await res.json()) as unknown;
+    const positions = (Array.isArray(body) ? body : (body as { data: unknown[] }).data) as Array<{ articleId: unknown }>;
+    expect(positions.every(position => typeof position.articleId === 'number')).toBe(true);
+  });
+
   test('commercial cannot cancel a delivered tontine handover', async () => {
     const token = await signIn(process.env['E2E_COMMERCIAL_USERNAME'] ?? 'COM020');
     const cancel = await fetch(`${API_URL}/api/v1/tontines/deliveries/999999991/cancel-delivered`, {
