@@ -22,6 +22,8 @@ public class TontineSettings {
     public static final String PACK_MIN_MARGIN_PERCENT = "TONTINE_PACK_MIN_MARGIN_PERCENT";
     public static final String PACK_MARGIN_BLOCKING = "TONTINE_PACK_MARGIN_BLOCKING";
     public static final String PACK_SELECTION_DEADLINE_DAYS = "TONTINE_PACK_SELECTION_DEADLINE_DAYS";
+    /** @deprecated V2-K5 : le mode découle de la mise du pack ({@code TontinePackSurplusService}). */
+    @Deprecated(forRemoval = true)
     public static final String PACK_SURPLUS_MODE = "TONTINE_PACK_SURPLUS_MODE";
     public static final String PACK_INSUFFICIENT_MODE = "TONTINE_PACK_INSUFFICIENT_MODE";
 
@@ -89,6 +91,7 @@ public class TontineSettings {
         return readNonNegativeInt(PACK_SELECTION_DEADLINE_DAYS, DEFAULT_PACK_SELECTION_DEADLINE_DAYS);
     }
 
+    @Deprecated(forRemoval = true)
     public String packSurplusMode() {
         String raw = parameterService.getValue(PACK_SURPLUS_MODE);
         return raw != null && !raw.isBlank() ? raw.trim().toUpperCase() : "ACCOUNT";

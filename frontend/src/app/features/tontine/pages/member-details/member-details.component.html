@@ -740,6 +740,12 @@
               <span class="value">{{ formatCurrency(member.delivery?.refundableBalance ?? 0) }}</span>
             </div>
           }
+          @if ((member.delivery?.surplusCashAmount ?? 0) > 0) {
+            <div class="info-row">
+              <span class="label">Remis en espèces</span>
+              <span class="value">{{ formatCurrency(member.delivery?.surplusCashAmount ?? 0) }}</span>
+            </div>
+          }
         </div>
         <h4 class="table-section-title">Articles livrés</h4>
         <div class="table-card inner-table">

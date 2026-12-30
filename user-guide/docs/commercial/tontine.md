@@ -250,6 +250,17 @@ flowchart LR
    - Avant la remise : **Solde net cotisé** (cotisations moins la part société, compléments inclus), **Montant de la commande**, puis **Reste à payer** si la commande dépasse le solde, ou **Reliquat à restituer** si elle lui est inférieure.
    - Après la remise : **Solde net cotisé**, **Total utilisé** et **Total restant** (0 si tout le solde a servi).
 
+### Surplus d'un pack : espèces ou compte client
+
+À la remise d'un pack, quand le solde net dépasse le prix :
+
+- **Mise d'au moins 200 FCFA par jour** : le membre reçoit les articles et le surplus **en espèces**. La sortie du **coffre** de l'agence est enregistrée dans la même opération. Si le coffre ne la couvre pas, rien n'est remis : ni stock, ni vente, ni livraison.
+- **Mise sous 200** : pas d'espèces. Vous pouvez ajouter des articles pour absorber l'écart ; sinon la somme va sur le compte client.
+- **Plusieurs packs** : les mises des packs commencés le même jour s'additionnent ; sinon chaque pack est jugé sur sa propre mise.
+- **Formule libre** : le reliquat va sur le compte client.
+
+La liste des articles d'un membre en pack se limite à ceux du pack (ou à un substitut accepté), sauf pour absorber un écart sous 200. Une livraison avec espèces remises ne peut plus être annulée.
+
 ### Consulter l'ensemble des livraisons (Menu Tontines > Livraison)
 Dans le menu latéral gauche, cliquez sur **Tontines** puis sur **Livraison**. Cet espace centralise toutes les opérations de distribution de l'agence :
 - Indicateurs globaux : nombre de colis livrés, montant total distribué, livraisons restant à honorer, soldes non utilisés.
