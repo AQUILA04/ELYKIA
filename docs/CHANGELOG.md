@@ -22,6 +22,13 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 #### Modifié
 - Le chef de recouvrement ne peut plus valider une demande d’adhésion.
 
+### [2.58.5] - 2026-12-30
+
+#### Corrigé
+- Un écart entre le montant reçu et le montant attendu d'un bordereau de remise exige une note avant toute écriture de caisse.
+- Les totaux, le rapport PDF et le tableau de bord du recouvrement restent dans l'agence de travail. Une pièce sans agence n'est plus lisible dès qu'une agence est choisie.
+- La clôture d'un crédit d'une autre agence est refusée, sans encaissement.
+
 ### [2.58.4] - 2026-12-30
 
 #### Ajouté
@@ -179,6 +186,11 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 #### Ajouté
 - Écran **Tontine > Inscriptions au contrôle** : suivi des prises en charge, packs par membre, vie d’un pack, export Excel (CSV) et PDF (impression).
+
+### [3.38.3] - 2026-12-30
+
+#### Corrigé
+- Sur **Caisse & Remises RM**, **Valider** exige une note lorsque le montant reçu diffère du montant attendu.
 
 ### [3.38.2] - 2026-12-30
 

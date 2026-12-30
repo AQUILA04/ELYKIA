@@ -271,8 +271,14 @@ export class RecoveryRemittancesComponent implements OnInit {
   }
 
   validate(rem: RemittanceView): void {
+    const received = Number(this.receivedFor(rem));
+    const note = (this.decisionNotes[rem.id] || '').trim();
+    if (received !== Number(rem.expectedAmount) && !note) {
+      this.alert.showError('Indiquez une note lorsque le montant reçu diffère du montant attendu.');
+      return;
+    }
     this.runAction(
-      this.api.validateRemittance(rem.id, this.receivedFor(rem), this.decisionNotes[rem.id] || undefined),
+      this.api.validateRemittance(rem.id, received, note || undefined),
       'Remise validée par la caisse.',
     );
   }
