@@ -372,6 +372,7 @@
     </table>
 
     <p th:if="${doc.packLabel != null}" th:text="${doc.packLabel}">Pack</p>
+    <p th:if="${doc.cashReturned != null}" th:text="|Espèces rendues : ${doc.cashReturned}|">Espèces</p>
 
     <table class="data-table">
         <thead>

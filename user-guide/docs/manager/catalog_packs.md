@@ -56,3 +56,11 @@ Ouvrez la fiche du membre, onglet **Packs** : pack suivi, aperçu de la remise (
 Les demandes se décident dans **Tontine > Validations packs**.
 
 <!-- CAPTURE À INSÉRER : onglet Packs de la fiche membre -->
+
+## Inscription tardive et fiche pack
+
+À l'inscription d'un membre en pack, le **manque prévu** à la fin de la session s'affiche sous le pack choisi. L'inscription reste possible et la mise ne change pas : le membre complétera plus tard.
+
+Dans **Packs de l'édition**, le bouton **Fiche PDF** imprime la composition, le prix et l'économie d'un pack, à remettre au client.
+
+<!-- CAPTURE À INSÉRER : manque prévu à l'inscription -->

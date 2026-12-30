@@ -388,7 +388,8 @@ public class TontineV2MemberAndCollectionController {
                     Boolean.TRUE.equals(m.getCarnetVerified()),
                     isDormant,
                     lastDate,
-                    m.getRegistrationDate()));
+                    m.getRegistrationDate(),
+                    m.getPackNames()));
         }
         result.sort(Comparator.comparing(MemberRowView::id).reversed());
         return result;
@@ -486,7 +487,8 @@ public class TontineV2MemberAndCollectionController {
             boolean carnetVerified,
             boolean dormant,
             LocalDate lastCotisationDate,
-            LocalDateTime registrationDate) {}
+            LocalDateTime registrationDate,
+            String packName) {}
 
     public record MembersSummaryView(
             long totalMembers,

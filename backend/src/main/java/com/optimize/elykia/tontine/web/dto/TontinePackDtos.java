@@ -173,7 +173,10 @@ public final class TontinePackDtos {
             String approvedBy,
             LocalDateTime occurredAt
     ,
-            java.math.BigDecimal regularizationAmount) {
+            java.math.BigDecimal regularizationAmount,
+            String memberName,
+            String oldPackName,
+            String newPackName) {
     }
 
     public record MemberProgressRow(
@@ -251,7 +254,10 @@ public final class TontinePackDtos {
             String requestedBy,
             String decidedBy,
             LocalDateTime decidedAt,
-            LocalDateTime createdAt
+            LocalDateTime createdAt,
+            String memberName,
+            String originalArticleName,
+            String replacementArticleName
     ) {
     }
 

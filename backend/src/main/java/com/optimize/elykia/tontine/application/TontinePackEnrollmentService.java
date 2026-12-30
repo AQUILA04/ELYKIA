@@ -582,7 +582,16 @@ public class TontinePackEnrollmentService {
         return new TontinePackDtos.MemberPackChangeView(
                 h.getId(), h.getTontineMemberId(), h.getOldPackId(), h.getNewPackId(),
                 h.getReason(), h.getStatus(), h.getRequestedBy(), h.getApprovedBy(), h.getOccurredAt(),
-                h.getRegularizationAmount());
+                h.getRegularizationAmount(),
+                memberRepository.findById(h.getTontineMemberId())
+                        .map(member -> member.getClient() == null ? null : member.getClient().getFullName())
+                        .orElse(null),
+                packName(h.getOldPackId()),
+                packName(h.getNewPackId()));
+    }
+
+    private String packName(Long packId) {
+        return packId == null ? null : packRepository.findById(packId).map(TontinePack::getName).orElse(null);
     }
 
     private static String currentActor() {

@@ -587,7 +587,19 @@ public class TontinePackTrackingAndDeliveryService {
         return new TontinePackDtos.SubstitutionView(
                 s.getId(), s.getDeliveryId(), s.getOriginalArticleId(), s.getReplacementArticleId(),
                 s.getQuantity(), s.getReason(), s.getStatus(), s.getRequestedBy(),
-                s.getDecidedBy(), s.getDecidedAt(), s.getCreatedAt());
+                s.getDecidedBy(), s.getDecidedAt(), s.getCreatedAt(),
+                deliveryRepository.findById(s.getDeliveryId())
+                        .map(delivery -> delivery.getTontineMember() == null
+                                || delivery.getTontineMember().getClient() == null
+                                ? null : delivery.getTontineMember().getClient().getFullName())
+                        .orElse(null),
+                articleName(s.getOriginalArticleId()),
+                articleName(s.getReplacementArticleId()));
+    }
+
+    private String articleName(Long articleId) {
+        return articleId == null ? null
+                : articlesRepository.findById(articleId).map(Articles::getCommercialName).orElse(null);
     }
 
     private static String currentActor() {

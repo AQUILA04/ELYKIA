@@ -237,7 +237,8 @@ public interface TontineMemberRepository extends GenericRepository<TontineMember
             CAST(tm.societyShareOverride AS Double),
             tm.societyShareStatus,
             tm.societyShareLocked,
-            CAST(tm.societyShareComputed AS Double)
+            CAST(tm.societyShareComputed AS Double),
+            tm.packNames
         )
         FROM TontineMember tm
         LEFT JOIN tm.tontineSession s
@@ -303,7 +304,8 @@ public interface TontineMemberRepository extends GenericRepository<TontineMember
             CAST(tm.societyShareOverride AS Double),
             tm.societyShareStatus,
             tm.societyShareLocked,
-            CAST(tm.societyShareComputed AS Double)
+            CAST(tm.societyShareComputed AS Double),
+            tm.packNames
         )
         FROM TontineMember tm
         LEFT JOIN tm.tontineSession s

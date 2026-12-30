@@ -196,6 +196,9 @@ export interface TontineMemberPackView {
 }
 
 export interface TontinePackChange {
+  memberName?: string | null;
+  oldPackName?: string | null;
+  newPackName?: string | null;
   id: number;
   tontineMemberId: number;
   oldPackId: number | null;
@@ -208,6 +211,9 @@ export interface TontinePackChange {
 }
 
 export interface TontinePackSubstitution {
+  memberName?: string | null;
+  originalArticleName?: string | null;
+  replacementArticleName?: string | null;
   id: number;
   deliveryId: number;
   originalArticleId: number;

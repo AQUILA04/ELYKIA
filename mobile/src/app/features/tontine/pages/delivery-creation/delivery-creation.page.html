@@ -80,6 +80,13 @@
       </ion-button>
     </div>
 
+    <p class="society-share-note" *ngIf="packHandover as handover" data-testid="e2e-delivery-pack-handover">
+      <ng-container *ngIf="handover.cash > 0">Espèces à rendre : {{ handover.cash | number }} FCFA. </ng-container>
+      <ng-container *ngIf="handover.toAccount > 0">Porté au compte client : {{ handover.toAccount | number }} FCFA.
+        Vous pouvez aussi ajouter des articles. </ng-container>
+      <ng-container *ngIf="handover.cash === 0">Pas d'espèces pour ce pack.</ng-container>
+    </p>
+
     <div class="complete-balance-section" *ngIf="cashGap < 0">
       <ion-button fill="outline" expand="block" class="elyk-btn-outline" (click)="navigateToCollection()">
         <ion-icon slot="start" name="add-circle-outline"></ion-icon>

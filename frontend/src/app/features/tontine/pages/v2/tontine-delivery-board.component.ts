@@ -26,6 +26,7 @@ interface BoardMember {
   stage: string;
   amount: number;
   plannedDeliveryDate: string | null;
+  packName?: string | null;
 }
 
 @Component({
@@ -76,7 +77,7 @@ interface BoardMember {
             <tbody>
               @for (m of members(); track m.memberId) {
                 <tr>
-                  <td>{{ m.clientName }}</td>
+                  <td>{{ m.clientName }} @if (m.packName) { <div class="tontine-muted">Pack : {{ m.packName }}</div> }</td>
                   <td class="tontine-mono">{{ m.commercial || '—' }}</td>
                   <td><ely-pill>{{ m.stage }}</ely-pill></td>
                   <td class="tontine-num">{{ money(m.amount) }}</td>

@@ -407,7 +407,7 @@ public final class TontineDeliveryBoardCalculator {
                 r.deliveryReference(),
                 m.lead() == null ? null : m.lead().requestReference(),
                 m.lead() == null ? null : m.lead().requestStatus().name(),
-                daysWithCommercial(m, today));
+                daysWithCommercial(m, today), r.packName());
     }
 
     /** Jours depuis la sortie du magasin, pour une marchandise chez le commercial. */

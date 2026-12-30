@@ -8,6 +8,7 @@ Arrêt au **2026-12-29** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de
 
 ## Travail en cours
 
+- **V2-G7 compléments (2026-12-30, Backend `2.61.0`, Frontend `3.41.0`, Mobile `3.18.0`)** : `TontineMember.packNames` (@Formula), manque d'adhésion = règle serveur (30 mises nettes par mois), reçu d'adhésion mobile, aperçu de remise (`pack-handover.ts`), fiche pack web. Écrans web vérifiés sur pile locale `e2e-system` ; mobile non essayé sur appareil.
 - **V2-G7 (2026-12-30, Backend `2.60.0`, Frontend `3.40.0`, Mobile `3.17.0`)** : onglet Packs et validations web, « Mes packs » mobile (`my-packs.ts`, estimation locale sans part société), job de besoins, D3 (`revertRegularization`). Restent : remise pack préremplie sur mobile (la remise passe par le panier existant), fiche pack PDF.
 - **V2-K7 (2026-12-30, Backend `2.59.0`, Frontend `3.39.0`, Flyway `V175`)** : notifications `TONTINE_ENROLMENT`/`TONTINE_PACK` (`TontineNotifier`), rapports contrôle et vie du pack, rappel client in-app désactivé par défaut, droit `ROLE_TONTINE_MEMBERSHIP_VALIDATE` (Q-12 : attribué à personne). Restent : push FCM (aucune infrastructure), marge sous le seuil, article désactivé, pack prêt, besoin non couvert hors synthèse.
 - **Correctifs revue PR 458 — suivi (2026-12-30, Backend `2.58.5`, Frontend `3.38.3`, branche `fix/recovery-agency-cash-gap-followup`)** : écart de caisse sans note refusé ; totaux, PDF et board filtrés par agence ; clôture d'un crédit hors agence refusée ; pièce sans agence masquée dès qu'une agence est choisie.

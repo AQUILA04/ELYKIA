@@ -21,7 +21,8 @@ import { TontinePackChange, TontinePackSubstitution, TontinePackV2Service } from
         <h3>Changements de pack</h3>
         @for (c of changes(); track c.id) {
           <p>
-            <a [routerLink]="['/tontine/members', c.tontineMemberId]">Membre #{{ c.tontineMemberId }}</a>
+            <a [routerLink]="['/tontine/members', c.tontineMemberId]">{{ c.memberName || 'Membre #' + c.tontineMemberId }}</a>
+            · {{ c.oldPackName || 'Libre' }} → {{ c.newPackName || 'Libre' }}
             · demandé par {{ c.requestedBy }} · {{ c.reason }}
             <button type="button" class="tontine-btn tontine-btn--primary" (click)="decideChange(c.id, true)">Accepter</button>
             <button type="button" class="tontine-btn tontine-btn--danger" (click)="decideChange(c.id, false)">Refuser</button>
@@ -33,7 +34,7 @@ import { TontinePackChange, TontinePackSubstitution, TontinePackV2Service } from
         <h3>Substitutions</h3>
         @for (s of substitutions(); track s.id) {
           <p>
-            Livraison #{{ s.deliveryId }} · article #{{ s.originalArticleId }} → #{{ s.replacementArticleId }}
+            {{ s.memberName || 'Livraison #' + s.deliveryId }} · {{ s.originalArticleName || 'Article #' + s.originalArticleId }} → {{ s.replacementArticleName || 'Article #' + s.replacementArticleId }}
             × {{ s.quantity }} · {{ s.reason }} · {{ s.requestedBy }}
             <button type="button" class="tontine-btn tontine-btn--primary" (click)="decideSubstitution(s.id, true)">Accepter</button>
             <button type="button" class="tontine-btn tontine-btn--danger" (click)="decideSubstitution(s.id, false)">Refuser</button>

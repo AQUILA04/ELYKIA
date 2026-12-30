@@ -8,15 +8,16 @@ describe('buildMyPackRows', () => {
     const rows = buildMyPackRows(
       [
         { ...base, id: 'reached', availableContribution: 30000 },
-        { ...base, id: 'late', availableContribution: 1000 },
-        { ...base, id: 'onTrack', availableContribution: 25000 },
+        { ...base, id: 'late', availableContribution: 1000, registrationDate: '2026-09-01' },
+        { ...base, id: 'onTrack', availableContribution: 1000, registrationDate: '2026-01-05' },
         { id: 'free', availableContribution: 500 }
       ],
-      '2026-02-01',
-      new Date(2026, 0, 1)
+      '2026-01-01',
+      '2026-10-31'
     );
 
     expect(rows.map(r => r.memberId)).toEqual(['late', 'onTrack', 'reached']);
-    expect(rows[0].shortfall).toBe(30000 - (1000 + 200 * 31));
+    // Deux mois de 30 mises nettes, comme le serveur.
+    expect(rows[0].shortfall).toBe(30000 - 200 * 30 * 2);
   });
 });

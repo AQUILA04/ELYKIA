@@ -22,9 +22,11 @@ import { DailyConsentStateService } from 'src/app/core/daily-consent/daily-conse
 
 import { isOfferOpen, MemberPack, totalDailyStake } from '../../member-packs';
 import { LocalTontinePack, TontinePackRepository } from '../../../../core/repositories/tontine-pack.repository';
+import { PrintingService } from 'src/app/core/services/printing.service';
 
 const MIN_DAILY_STAKE = 100;
 
+import { packShortfall } from '../../my-packs';
 @Component({
     selector: 'app-member-registration',
     templateUrl: './member-registration.page.html',
@@ -58,6 +60,8 @@ export class MemberRegistrationPage implements OnInit, OnDestroy {
 
     offers: LocalTontinePack[] = [];
     selectedPacks: MemberPack[] = [];
+    private sessionEndDate: string | null = null;
+    private sessionYear?: string;
     private readonly packRepo = inject(TontinePackRepository);
 
     constructor(
@@ -73,7 +77,8 @@ export class MemberRegistrationPage implements OnInit, OnDestroy {
         private tontineWriteService: TontineWriteService,
         private hybridSyncUiService: HybridSyncUiService,
         private dailyConsentGuard: DailyConsentGuardService,
-        private dailyConsentState: DailyConsentStateService
+        private dailyConsentState: DailyConsentStateService,
+        private printingService: PrintingService
     ) {
         this.initializeForm();
     }
@@ -87,6 +92,8 @@ export class MemberRegistrationPage implements OnInit, OnDestroy {
                     this.sessionId = session.id;
                     void this.loadOffers(session.id);
                     this.staffFee = Number(session.membershipFeeStaff ?? 0);
+                    this.sessionEndDate = session.endDate ?? null;
+                    this.sessionYear = session.year ? String(session.year) : undefined;
                 }
             });
 
@@ -246,6 +253,27 @@ export class MemberRegistrationPage implements OnInit, OnDestroy {
     }
 
 
+    /** RG-28 : adhésion tardive, on affiche ce que les mises restantes ne couvriront pas. */
+    shortfall(offer: LocalTontinePack): number {
+        if (this.isEditMode) return 0;
+        return packShortfall(Number(offer.packPrice), Number(offer.associatedDailyStake), this.sessionEndDate, new Date());
+    }
+
+    private membershipReceipt() {
+        const chosen = this.selectedPacks.map(pack => this.offers.find(o => String(o.id) === pack.packUid));
+        return {
+            date: new Date().toLocaleDateString('fr-FR'),
+            session: this.sessionYear,
+            memberName: this.getClientDisplayName(),
+            memberPhone: this.selectedClient?.phone,
+            commercial: this.commercialUsername ?? '',
+            dailyStake: Number(this.registrationForm.value.amount),
+            packs: this.selectedPacks.map((pack, i) => ({ name: pack.name, price: chosen[i]?.packPrice })),
+            savings: chosen.reduce((total, offer) => total + Number(offer?.discountAmount ?? 0), 0),
+            membershipFee: this.staffFee
+        };
+    }
+
     private packFields(): Partial<TontineMember> {
         if (this.selectedPacks.length === 0) return {};
         return {
@@ -395,12 +423,21 @@ export class MemberRegistrationPage implements OnInit, OnDestroy {
                 message: this.isEditMode
                     ? 'Le membre a été modifié avec succès.'
                     : 'Le membre a été enregistré avec succès.',
-                buttons: [{
-                    text: 'OK',
-                    handler: () => {
-                        this.navCtrl.back();
+                buttons: [
+                    ...(this.isEditMode ? [] : [{
+                        text: 'Imprimer le reçu',
+                        handler: () => {
+                            void this.printingService.printTontineMembershipReceipt(this.membershipReceipt())
+                                .finally(() => this.navCtrl.back());
+                        }
+                    }]),
+                    {
+                        text: 'OK',
+                        handler: () => {
+                            this.navCtrl.back();
+                        }
                     }
-                }],
+                ],
                 cssClass: 'elyk-alert'
             });
             await alert.present();

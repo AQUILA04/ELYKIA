@@ -10,12 +10,14 @@ import { TontineSessionRow, TontineV2Service, apiMessage } from '../../tontine-v
 import { TontinePackV2Service, TontinePackView } from '../../services/tontine-pack-v2.service';
 import { NotebookMonth, TontineRmEnrolmentService } from '../../services/tontine-rm-enrolment.service';
 import { NgxPermissionsService } from 'ngx-permissions';
+import { DecimalPipe } from '@angular/common';
+import { packShortfall } from '../../services/tontine-pack-sheet';
 
 @Component({
   selector: 'app-tontine-enroll',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, RouterLink, ElyPageHeaderComponent],
+  imports: [DecimalPipe, FormsModule, RouterLink, ElyPageHeaderComponent],
   template: `
     <div class="tontine-page">
       <ely-page-header
@@ -94,6 +96,11 @@ import { NgxPermissionsService } from 'ngx-permissions';
                 <label>
                   <input type="checkbox" [checked]="selectedPackIds().includes(pack.id)" (change)="togglePack(pack.id)" />
                   {{ pack.name }} · {{ pack.associatedDailyStake }} F CFA par jour
+                  @if (selectedPackIds().includes(pack.id) && shortfall(pack) > 0) {
+                    <strong class="tontine-muted" data-testid="e2e-tontine-enroll-shortfall">
+                      · manque prévu à la fin de session : {{ shortfall(pack) | number:'1.0-0' }} F CFA, à compléter plus tard
+                    </strong>
+                  }
                 </label>
               }
               @if (selectedPackIds().length > 0) {
@@ -254,6 +261,11 @@ export class TontineEnrollComponent implements OnInit {
       next: (packs) => this.packs.set(packs),
       error: (err) => this.alerts.showError(apiMessage(err, 'Les packs de la session ne sont pas disponibles.')),
     });
+  }
+
+  shortfall(pack: { packPrice: number; associatedDailyStake: number }): number {
+    const session = this.sessions().find((row) => row.id === this.sessionId);
+    return packShortfall(Number(pack.packPrice), Number(pack.associatedDailyStake), session?.endDate, new Date());
   }
 
   togglePack(packId: number): void {

@@ -30,6 +30,8 @@ export interface TontineReceiptModel {
   session?: string;
   /** Pack suivi par le membre (E11). */
   packLabel?: string | null;
+  /** Économie et espèces à rendre du pack (V2-K5). */
+  packLines?: string[];
   memberName: string;
   memberPhone?: string;
   commercial: string;
@@ -181,6 +183,9 @@ export function buildTontineReceiptLines(model: TontineReceiptModel): ReceiptLin
   push(text(padRow('Total articles', String(totalQty))), text(double));
 
   push(...buildTontineOrderBalanceLines(model.netContribution, model.totalAmount, model.delivered));
+  for (const line of model.packLines ?? []) {
+    push(...wrapText(toAscii(line), COLS).map(text));
+  }
   push(text(double));
 
   push(text(center('Merci pour votre confiance', COLS)));
@@ -190,6 +195,43 @@ export function buildTontineReceiptLines(model: TontineReceiptModel): ReceiptLin
     push(text(padRow('', 'verif. recu Elykia')));
   }
   push(text(double));
+  return lines;
+}
+
+export interface TontineMembershipReceiptModel {
+  companyName: string;
+  date: string;
+  session?: string;
+  memberName: string;
+  memberPhone?: string;
+  commercial: string;
+  dailyStake: number;
+  packs: { name: string; price?: number | null }[];
+  savings?: number;
+  membershipFee?: number;
+}
+
+/** Reçu d'adhésion : pack, mise, économie et droit d'entrée. Ni solde ni part société. */
+export function buildTontineMembershipLines(model: TontineMembershipReceiptModel): ReceiptLine[] {
+  const double = '='.repeat(COLS);
+  const lines: ReceiptLine[] = [];
+  const push = (...values: string[]) => lines.push(...values.map(value => ({ text: value })));
+
+  push(double, center(toAscii(model.companyName) || 'ELYKIA', COLS), center("RECU D'ADHESION", COLS),
+    center('TONTINE', COLS), double);
+  push(`Date   : ${model.date}`);
+  if (model.session) push(`Session: ${toAscii(model.session)}`);
+  push('-'.repeat(COLS), 'MEMBRE', toAscii(model.memberName).toUpperCase() || 'CLIENT');
+  if (model.memberPhone) push(`Tel : ${toAscii(model.memberPhone)}`);
+  push(`Commercial : ${toAscii(model.commercial) || 'N/A'}`, '-'.repeat(COLS));
+  for (const pack of model.packs) {
+    push(...wrapText(`Pack : ${toAscii(pack.name)}`, COLS));
+    if (pack.price) push(padRow('  Prix', `${formatAmount(pack.price)} F`));
+  }
+  push(padRow('Mise par jour', `${formatAmount(model.dailyStake)} F`));
+  if (model.savings) push(padRow('Economie pack', `${formatAmount(model.savings)} F`));
+  if (model.membershipFee) push(padRow("Droit d'entree", `${formatAmount(model.membershipFee)} F`));
+  push(double, center('Merci pour votre confiance', COLS), double);
   return lines;
 }
 

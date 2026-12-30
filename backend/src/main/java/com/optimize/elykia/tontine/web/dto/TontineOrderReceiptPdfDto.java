@@ -34,6 +34,8 @@ public class TontineOrderReceiptPdfDto {
     private List<Line> lines;
     /** Pack suivi par le membre : nom, prix et économie. Vide en formule libre. */
     private String packLabel;
+    /** Espèces rendues à la remise ; absent quand le surplus va au compte client. */
+    private String cashReturned;
 
     @Data
     @Builder

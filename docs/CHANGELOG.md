@@ -11,6 +11,13 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ## Backend
 
+### [2.61.0] - 2026-12-30
+
+#### Ajouté
+- Le pack suivi figure dans les réponses membre, les listes, les commandes, les remises et le pilotage des livraisons.
+- Les demandes à valider portent le nom du membre, des packs et des articles.
+- Le reçu de commande indique les espèces rendues quand la règle V2-K5 les autorise.
+
 ### [2.60.0] - 2026-12-30
 
 #### Ajouté
@@ -191,6 +198,14 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ## Frontend
 
+### [3.41.0] - 2026-12-30
+
+#### Ajouté
+- Manque prévu à l'inscription en pack, fiche pack imprimable, pack dans les listes de la tontine.
+
+#### Corrigé
+- Les compteurs de l'écran **Commandes tontine** affichaient `undefined`.
+
 ### [3.40.0] - 2026-12-30
 
 #### Ajouté
@@ -278,6 +293,16 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 - **V2-C2 —** Tontine > Packs de l'édition : ajout depuis le catalogue, modification du brouillon, dates d'adhésion, filtre par édition et reprise d'édition. La saisie libre de composition et la duplication ne sont plus proposées.
 
 ## Mobile
+
+### [3.18.0] - 2026-12-30
+
+#### Ajouté
+- Reçu d'adhésion (pack, mise, économie, droit d'entrée) et manque prévu à l'inscription.
+- À la remise d'un pack : espèces à rendre ou montant porté au compte client.
+- Économie et espèces sur les reçus de commande et de remise.
+
+#### Corrigé
+- **Mes packs** calcule le solde prévisionnel comme le serveur (part société déduite).
 
 ### [3.17.0] - 2026-12-30
 
