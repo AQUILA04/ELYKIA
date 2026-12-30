@@ -146,5 +146,5 @@ Pour remettre les espèces :
 1. Ouvrez **Caisse & Remises RM**.
 2. Vérifiez le cash en main et la ventilation par commercial.
 3. Saisissez le montant déclaré, puis cliquez sur **Soumettre le bordereau**.
-4. La caisse agence valide ou rejette le bordereau. Après validation, le commercial voit la remise sur son compte.
+4. La caisse agence saisit le montant réellement reçu, puis valide ou rejette le bordereau. Si ce montant diffère du montant attendu, une note est obligatoire. Après validation, le commercial voit la remise sur son compte.
 

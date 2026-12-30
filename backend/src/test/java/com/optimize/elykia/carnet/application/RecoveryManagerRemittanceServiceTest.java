@@ -99,6 +99,41 @@ class RecoveryManagerRemittanceServiceTest {
     }
 
     @Test
+    void cashGapWithoutNoteIsRejectedBeforeTreasuryMoves() {
+        RecoveryManagerRemittance saved = new RecoveryManagerRemittance();
+        saved.setId(55L);
+        saved.setStatus(RmRemittanceStatus.SUBMITTED);
+        saved.setExpectedAmount(new BigDecimal("25000.00"));
+        when(remittanceRepository.lockById(55L)).thenReturn(Optional.of(saved));
+
+        assertThatThrownBy(() -> service.validateRemittance(55L, new ValidateRemittanceRequest(
+                new BigDecimal("24000"), "  ")))
+                .isInstanceOf(CustomValidationException.class)
+                .hasMessageContaining("note");
+        verify(rmCashRemittancePort, never()).receive(any());
+    }
+
+    @Test
+    void receiptWithoutAgencyIsHiddenWhenAnAgencyIsSelected() {
+        com.optimize.common.securities.security.agency.AgencyContext.setCurrentAgencyId(1L);
+        try {
+            RecoveryManagerOperation op = new RecoveryManagerOperation();
+            op.setAuthenticityCode("ELY-AAAA-BBBB");
+            op.setStatus(RecoveryManagerOperationStatus.ACTIVE);
+            op.setAmountCollected(1000.0);
+            op.setClientName("Client secret");
+            when(operationRepository.findByAuthenticityCode("ELY-AAAA-BBBB")).thenReturn(Optional.of(op));
+
+            ReceiptVerificationView view = service.verifyAuthenticityCode("ELY-AAAA-BBBB");
+            assertThat(view.valid()).isFalse();
+            assertThat(view.clientName()).isNull();
+            assertThat(view.amount()).isNull();
+        } finally {
+            com.optimize.common.securities.security.agency.AgencyContext.clear();
+        }
+    }
+
+    @Test
     void zeroReceivedAmountIsRejected() {
         RecoveryManagerRemittance saved = new RecoveryManagerRemittance();
         saved.setId(55L);

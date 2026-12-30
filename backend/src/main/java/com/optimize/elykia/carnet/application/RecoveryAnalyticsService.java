@@ -231,9 +231,9 @@ public class RecoveryAnalyticsService {
         long visits = visitRepository.countDistinctCreditsVisitedOnDate(
                 agencyId, plan.getRecoveryManagerUsername(), plan.getPlanDate());
         Integer ops = operationRepository.countOperations(
-                plan.getPlanDate(), plan.getPlanDate(), plan.getRecoveryManagerUsername(), null);
+                plan.getPlanDate(), plan.getPlanDate(), plan.getRecoveryManagerUsername(), null, agencyId);
         Double collected = operationRepository.sumAmountCollected(
-                plan.getPlanDate(), plan.getPlanDate(), plan.getRecoveryManagerUsername(), null);
+                plan.getPlanDate(), plan.getPlanDate(), plan.getRecoveryManagerUsername(), null, agencyId);
         return new TourHistoryItemView(
                 plan.getId(),
                 plan.getPlanDate(),
