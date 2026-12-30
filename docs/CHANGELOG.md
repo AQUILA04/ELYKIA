@@ -11,6 +11,11 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ## Backend
 
+### [2.57.83] - 2026-12-30
+
+#### Ajouté
+- **V2-R1 —** inscription par le chef de recouvrement, pendant la collecte et après sa clôture (contrôle de carnet obligatoire), prise en charge par le commercial, réattribution ou annulation par le gestionnaire, réglage « Acceptation directe » (Flyway `V171`). Commande, remise et solde sans livraison sont bloqués tant que l'inscription attend.
+
 ### [2.57.82] - 2026-12-30
 
 #### Corrigé
@@ -78,6 +83,11 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 - `createPack`, `updatePack` et `duplicatePack` (composition libre), à retirer après la mise en production.
 
 ## Frontend
+
+### [3.37.78] - 2026-12-30
+
+#### Ajouté
+- **V2-R1 —** écran **Tontines > Prises en charge** ; « Nouvelle adhésion » accepte une session clôturée avec le carnet, pour le chef de recouvrement et le gestionnaire.
 
 ### [3.37.75] - 2026-12-30
 

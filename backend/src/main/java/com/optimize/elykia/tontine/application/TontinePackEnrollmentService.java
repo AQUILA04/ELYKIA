@@ -51,6 +51,10 @@ public class TontinePackEnrollmentService {
      */
     @Transactional
     public void attachPackOnEnrollment(TontineMember member, Long packId) {
+        attachPackOnEnrollment(member, packId, false);
+    }
+
+    private void attachPackOnEnrollment(TontineMember member, Long packId, boolean lateEnrolment) {
         if (packId == null) {
             member.setFormulaType(TontineFormulaType.FREE);
             member.setTontinePackId(null);
@@ -62,7 +66,7 @@ public class TontinePackEnrollmentService {
 
         validatePackForMember(member, pack, member.getRegistrationDate() != null
                 ? member.getRegistrationDate().toLocalDate()
-                : LocalDate.now(clock));
+                : LocalDate.now(clock), lateEnrolment);
 
         LocalDateTime now = LocalDateTime.now(clock);
         pack.setEnrolledCount(pack.getEnrolledCount() + 1);
@@ -97,9 +101,14 @@ public class TontinePackEnrollmentService {
      */
     @Transactional
     public void attachPacksOnEnrollment(TontineMember member, List<Long> packIds) {
+        attachPacksOnEnrollment(member, packIds, false);
+    }
+
+    @Transactional
+    public void attachPacksOnEnrollment(TontineMember member, List<Long> packIds, boolean lateEnrolment) {
         // Verrous pris par identifiant croissant : deux adhésions aux mêmes packs ne s'interbloquent pas.
         for (Long packId : packIds.stream().sorted().toList()) {
-            attachPackOnEnrollment(member, packId);
+            attachPackOnEnrollment(member, packId, lateEnrolment);
         }
         member.setTontinePackId(packIds.getFirst());
     }
@@ -451,11 +460,18 @@ public class TontinePackEnrollmentService {
     }
 
     private void validatePackForMember(TontineMember member, TontinePack pack, LocalDate enrollmentDate) {
-        if (pack.getStatus() != TontinePackStatus.PUBLISHED) {
+        validatePackForMember(member, pack, enrollmentDate, false);
+    }
+
+    /** CH-24 : après la clôture, un pack de l'édition reste possible même offre fermée (hors brouillon). */
+    private void validatePackForMember(TontineMember member, TontinePack pack, LocalDate enrollmentDate,
+                                       boolean lateEnrolment) {
+        if (lateEnrolment ? pack.getStatus() == TontinePackStatus.DRAFT
+                : pack.getStatus() != TontinePackStatus.PUBLISHED) {
             throw new CustomValidationException(
                     "Le pack « " + pack.getName() + " » n'est pas ouvert aux adhésions.");
         }
-        if (!pack.isOpenOn(enrollmentDate)) {
+        if (!lateEnrolment && !pack.isOpenOn(enrollmentDate)) {
             throw new CustomValidationException(
                     "Le pack « " + pack.getName() + " » n'est pas ouvert aux adhésions à cette date.");
         }
@@ -467,7 +483,7 @@ public class TontinePackEnrollmentService {
         if (!pack.isAvailableForAgency(agencyId)) {
             throw new CustomValidationException("Ce pack n'est pas disponible dans l'agence du client (RG-11).");
         }
-        if (pack.isQuotaReached()) {
+        if (!lateEnrolment && pack.isQuotaReached()) {
             throw new CustomValidationException("Le quota d'inscriptions pour le pack « " + pack.getName() + " » est atteint (RG-05).");
         }
         BigDecimal minDaily = settings.packMinDailyStake();

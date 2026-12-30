@@ -71,6 +71,7 @@ public class TontineMemberSettlementService {
         TontineMember member = memberRepository.findByIdForUpdate(memberId)
                 .orElseThrow(() -> new ResourceNotFoundException("Membre de tontine introuvable."));
 
+        member.requireTakenCharge();
         TontineSession session = member.getTontineSession();
         if (session == null) {
             throw new CustomValidationException("Session associée au membre introuvable.");
