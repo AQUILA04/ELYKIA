@@ -4,6 +4,7 @@ import com.optimize.elykia.organization.domain.StaffPaymentMode;
 import com.optimize.elykia.payroll.application.CommissionScaleService;
 import com.optimize.elykia.payroll.application.DailyEarningsCalculator;
 import com.optimize.elykia.payroll.application.PayrollDeductionService;
+import com.optimize.elykia.payroll.application.PayrollRateOverrideService;
 import com.optimize.elykia.payroll.application.PayrollRunService;
 import com.optimize.elykia.payroll.application.DebtSalaryDeductionService;
 import com.optimize.elykia.payroll.application.PayrollPdfService;
@@ -66,6 +67,7 @@ public class PayrollV2Controller {
     private final StaffExitSettlementService exitSettlementService;
     private final PayrollPdfService payrollPdfService;
     private final DebtSalaryDeductionService debtSalaryDeductionService;
+    private final PayrollRateOverrideService rateOverrideService;
 
     // ─── Self-service (RG-28) ────────────────────────────────────────────────
     @GetMapping("/my-remuneration")
@@ -137,11 +139,23 @@ public class PayrollV2Controller {
         return ResponseEntity.ok(commissionScaleService.history(id));
     }
 
+    @GetMapping("/scales/overrides")
+    @PreAuthorize(AUDIT)
+    public ResponseEntity<List<PayrollContractRateOverride>> listOverrides(@RequestParam Long contractId) {
+        return ResponseEntity.ok(rateOverrideService.list(contractId));
+    }
+
+    @PostMapping("/scales/overrides/{id}/stop")
+    @PreAuthorize(SETTINGS)
+    public ResponseEntity<PayrollContractRateOverride> stopOverride(@PathVariable Long id) {
+        return ResponseEntity.ok(rateOverrideService.stop(id));
+    }
+
     @PostMapping("/scales/overrides")
     @PreAuthorize(SETTINGS)
     public ResponseEntity<PayrollContractRateOverride> saveOverride(
             @RequestBody CommissionScaleService.OverrideWriteCommand body) {
-        return ResponseEntity.ok(commissionScaleService.saveOverride(body));
+        return ResponseEntity.ok(rateOverrideService.create(body));
     }
 
     @PostMapping("/scales/simulate")

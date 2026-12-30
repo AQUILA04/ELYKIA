@@ -21,6 +21,17 @@ Le module **Organisation & Équipe** regroupe la gestion complète de l'annuaire
 - **Simulateur** : permet d'estimer la commission sans écriture en base à partir de volumes de vente à crédit, de recouvrement crédit et de collecte tontine.
 - **Gains quotidiens & contestations** : le gain du jour est calculé à partir des ventes validées et des mises enregistrées. Il n'y a plus de saisie manuelle des volumes. La clôture de la journée de caisse fige le gain du jour. La validation de campagne fige le mois, y compris un gain resté provisoire. Rouvrir la journée remet le gain en provisoire seulement s'il n'est pas déjà pris dans une campagne validée. Un collaborateur peut contester un gain depuis son espace personnel.
 
+### Dérogation de barème pour une personne
+
+1. Ouvrez **Organisation & Équipe > Barèmes de commissions**.
+2. Dans **Dérogations par personne**, choisissez le collaborateur.
+3. Choisissez l'activité, un taux ou un montant par opération, la date d'effet et le motif.
+4. Choisissez **Ajouter la dérogation**. **Arrêter** rend le barème du poste applicable à partir d'aujourd'hui.
+
+La dérogation suit le contrat : après un renouvellement, saisissez-la à nouveau.
+
+<!-- CAPTURE À INSÉRER : dérogations par personne -->
+
 ### Quand une commission est-elle acquise ?
 
 | Activité | Acquise |
