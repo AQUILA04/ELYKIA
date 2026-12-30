@@ -11,6 +11,12 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ## Backend
 
+### [2.61.1] - 2026-12-30
+
+#### Corrigé
+- Espace client : les articles de remplacement étaient en erreur dès qu'il existait plusieurs agences ; le stock lu est celui de l'agence du client.
+- Espace client : la réponse des articles de remplacement ne contient plus le prix d'achat.
+
 ### [2.61.0] - 2026-12-30
 
 #### Ajouté

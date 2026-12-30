@@ -671,11 +671,14 @@ public class CustomerPortalService {
 
     public java.util.List<com.optimize.elykia.inventory.web.dto.ArticleSubstituteDto> getAvailableSubstitutes(
             Long articleId, Integer quantity) {
-        requireConsultableClient();
+        Client client = requireConsultableClient();
         if (articleSubstituteService == null) {
             return java.util.List.of();
         }
-        return articleSubstituteService.findAvailableSubstitutes(articleId, "WAREHOUSE", null, quantity);
+        return articleSubstituteService.findAvailableSubstitutes(
+                articleId, "WAREHOUSE", null, quantity, client.getAgencyId()).stream()
+                .map(com.optimize.elykia.inventory.web.dto.ArticleSubstituteDto::withoutPurchasePrice)
+                .toList();
     }
 
     public List<CustomerArticleTypeDto> getTopArticleTypes(int limit) {

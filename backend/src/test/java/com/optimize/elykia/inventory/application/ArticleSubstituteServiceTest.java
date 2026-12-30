@@ -96,6 +96,22 @@ class ArticleSubstituteServiceTest {
     }
 
     @Test
+    void findAvailableSubstitutes_requestedAgencyWinsOverWorkingAgency() {
+        Articles riceA = article(1L, "RIZ", "Riz A", 15000.0, 17000.0);
+        Articles riceB = article(2L, "RIZ", "Riz B", 16000.0, 18500.0);
+        when(articlesRepository.findById(1L)).thenReturn(Optional.of(riceA));
+        when(substituteRepository.findByArticleIdOrdered(1L))
+                .thenReturn(List.of(new ArticleSubstitute(riceA, riceB, 0)));
+        when(warehouseStockPort.getAvailableQuantity(7L, 2L)).thenReturn(4);
+
+        List<ArticleSubstituteDto> result = service.findAvailableSubstitutes(1L, "WAREHOUSE", null, 1, 7L);
+
+        assertEquals(1, result.size());
+        assertEquals(4, result.get(0).availableQuantity());
+        assertNull(result.get(0).withoutPurchasePrice().purchasePrice());
+    }
+
+    @Test
     void findAvailableSubstitutes_commercialChannel_readsCommercialStockNotWarehouse() {
         Articles riceA = article(1L, "RIZ", "Riz A", 15000.0, 17000.0);
         Articles riceB = article(2L, "RIZ", "Riz B", 16000.0, 18500.0);
