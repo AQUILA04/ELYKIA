@@ -97,10 +97,15 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ## Mobile
 
-### [3.15.76] - 2026-12-30
+### [3.15.77] - 2026-12-30
 
 #### Ajouté
 - **Ma rémunération** : contester un gain, même hors ligne ; la demande part à la synchronisation (SQLite v70).
+
+### [3.15.76] - 2026-12-30
+
+#### Corrigé
+- **G14 —** une vente modifiée ou supprimée au moment où la synchronisation démarre ne part plus dans son ancienne version : la modification passe avant l'envoi, ou elle est refusée (« en cours d'envoi »).
 
 ### [3.15.75] - 2026-12-30
 
