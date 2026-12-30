@@ -197,6 +197,26 @@ export interface PayrollPayslip {
   paymentStatus: 'UNPAID' | 'PARTIAL' | 'PAID';
 }
 
+export type PayrollDisputeStatus = 'OPEN' | 'APPROVED' | 'REJECTED';
+
+export interface PayrollDispute {
+  id: number;
+  dailyEarningId: number;
+  staffMemberId: number;
+  matricule?: string | null;
+  staffFullName?: string | null;
+  businessDate?: string | null;
+  netVariable?: number | null;
+  reason: string;
+  expectedAmount?: number | null;
+  status: PayrollDisputeStatus;
+  resolutionNote?: string | null;
+  adjustmentAmount?: number | null;
+  resolvedBy?: string | null;
+  resolvedAt?: string | null;
+  createdAt: string;
+}
+
 export interface MyRemunerationView {
   staffMemberId: number;
   matricule: string;

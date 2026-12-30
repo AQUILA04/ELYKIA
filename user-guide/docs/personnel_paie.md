@@ -32,6 +32,26 @@ Un avenant s'approuve à partir de sa date d'effet ; le contrat change alors tou
 - **Simulateur** : permet d'estimer la commission sans écriture en base à partir de volumes de vente à crédit, de recouvrement crédit et de collecte tontine.
 - **Gains quotidiens & contestations** : le gain du jour est calculé à partir des ventes validées et des mises enregistrées. Il n'y a plus de saisie manuelle des volumes. La clôture de la journée de caisse fige le gain du jour. La validation de campagne fige le mois, y compris un gain resté provisoire. Rouvrir la journée remet le gain en provisoire seulement s'il n'est pas déjà pris dans une campagne validée. Un collaborateur peut contester un gain depuis son espace personnel.
 
+### Contester un gain
+
+1. Ouvrez **Ma rémunération** (web) ou **Plus > Ma rémunération** (mobile).
+2. Sur la journée concernée, choisissez **Contester**.
+3. Écrivez le motif et, si vous le connaissez, le montant attendu.
+4. Envoyez. La réponse s'affiche dans **Mes contestations**.
+
+Sans réseau, le téléphone garde la demande avec la mention **À envoyer** ; elle part à la synchronisation suivante. Une seule contestation peut être en attente par journée.
+
+### Traiter les contestations (gestionnaire)
+
+1. Ouvrez **Organisation & Équipe > Contestations de gains**.
+2. Choisissez **Traiter** sur la demande.
+3. Vérifiez l'ajustement proposé, écrivez la réponse au collaborateur.
+4. **Accepter** ajoute l'ajustement à la prochaine campagne de paie. **Rejeter** demande une réponse écrite.
+
+Vous ne pouvez pas décider votre propre contestation.
+
+<!-- CAPTURE À INSÉRER : file des contestations de gains -->
+
 ### Quand une commission est-elle acquise ?
 
 | Activité | Acquise |

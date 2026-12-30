@@ -1,6 +1,7 @@
 package com.optimize.elykia.mobilesync.application;
 
 import java.time.LocalDate;
+import com.optimize.common.entities.exception.CustomValidationException;
 import com.optimize.elykia.inventory.domain.SalePackMode;
 import com.optimize.elykia.tontine.web.dto.CreateDeliveryDto;
 import com.optimize.elykia.tontine.web.dto.TontineCollectionDto;
@@ -23,6 +24,7 @@ import com.optimize.elykia.organization.application.LocalityService;
 import com.optimize.elykia.organization.domain.Locality;
 import com.optimize.elykia.sale.api.CreditRecoveryUseCase;
 import com.optimize.elykia.sale.api.RecordRecoveryCommand;
+import com.optimize.elykia.sale.api.SaleSyncFailureRecorder;
 import com.optimize.elykia.sale.application.ClientReliquatService;
 import com.optimize.elykia.sale.application.CreditSaleService;
 import com.optimize.elykia.sale.application.OrderService;
@@ -90,6 +92,8 @@ class MobileSyncPushServiceTest {
     @Mock private TontineDeliveryService tontineDeliveryService;
     @Mock private TontineSocietyShareAdjustmentService societyShareAdjustmentService;
 
+    @Mock private SaleSyncFailureRecorder saleSyncFailures;
+
     private MobileSyncPushService pushService;
 
     @BeforeEach
@@ -119,7 +123,8 @@ class MobileSyncPushServiceTest {
                 tontineDeliveryService,
                 societyShareAdjustmentService,
                 null,
-                null
+                null,
+                saleSyncFailures
         );
     }
 
@@ -450,5 +455,36 @@ class MobileSyncPushServiceTest {
             assertThat(line.getPackCount()).isEqualTo(2);
             assertThat(line.getUnitsPerPack()).isEqualTo(18);
         });
+    }
+
+    @Test
+    void refusedSaleIsRecordedInTheSyncFailureHistory() {
+        UUID distUid = UUID.randomUUID();
+        UUID clientUid = UUID.randomUUID();
+        when(eventRepository.findReceipt(any())).thenReturn(Optional.empty());
+        when(uidResolver.resolveServerId(SyncEntityType.DISTRIBUTION, distUid)).thenReturn(Optional.empty());
+        when(uidResolver.resolveServerId(SyncEntityType.CLIENT, clientUid)).thenReturn(Optional.of(20L));
+        when(creditSaleService.distributeArticlesV2(any()))
+                .thenThrow(new CustomValidationException("Stock manquant"));
+
+        PushResponse response = pushService.push(new PushRequest(null, "dev-1", List.of(new MutationItem(
+                UUID.randomUUID(), "DISTRIBUTION", distUid, "CREATE",
+                Map.of("clientUid", clientUid.toString(), "reference", "DIST-9"),
+                List.of(), null, null))), "comm1", 1L);
+
+        assertThat(response.results().getFirst().status()).isEqualTo("REJECTED");
+        verify(saleSyncFailures).record(1L, "comm1", "DIST-9", "Stock manquant", "/api/v2/mobile/sync/push");
+    }
+
+    @Test
+    void refusedMutationOtherThanASaleIsNotRecorded() {
+        when(eventRepository.findReceipt(any())).thenReturn(Optional.empty());
+
+        PushResponse response = pushService.push(new PushRequest(null, "dev-1", List.of(new MutationItem(
+                UUID.randomUUID(), "DISTRIBUTION_INCONNUE", UUID.randomUUID(), "CREATE",
+                Map.of(), List.of(), null, null))), "comm1", 1L);
+
+        assertThat(response.results().getFirst().status()).isEqualTo("REJECTED");
+        verify(saleSyncFailures, never()).record(any(), any(), any(), any(), any());
     }
 }

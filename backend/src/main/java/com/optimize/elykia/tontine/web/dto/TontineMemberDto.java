@@ -30,4 +30,7 @@ public class TontineMemberDto {
     private Double membershipFeeAmount;
     /** Confirmation d'encaissement du droit d'entrée Staff lorsque le tarif est supérieur à 0. */
     private Boolean membershipFeeConfirmed;
+    /** Inscription après clôture accompagnée de son contrôle de carnet (V2-R1) : posé par le serveur seulement. */
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    private boolean lateEnrolmentControlled;
 }

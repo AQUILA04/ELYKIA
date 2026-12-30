@@ -56,3 +56,43 @@ describe('RemunerationMirrorService — clé sans randomUUID', () => {
     expect(http.post.mock.calls[0][1].clientRequestId).toMatch(/^adv-[0-9a-f]{32}$/);
   });
 });
+
+describe('RemunerationMirrorService — contestation d’un gain', () => {
+  const day = { id: 30, businessDate: '2026-12-02' } as any;
+  const rows = new Map<string, any>();
+  const mirror = {
+    listDisputes: vi.fn(async () => [...rows.values()]),
+    saveDispute: vi.fn(async (d: any) => { rows.set(d.localId, { ...d }); }),
+    deleteDispute: vi.fn(async (id: string) => { rows.delete(id); }),
+    replaceServerDisputes: vi.fn(),
+  };
+  const http = { post: vi.fn(), get: vi.fn() };
+  const service = () => new RemunerationMirrorService(
+    http as any, { currentUser: { username: 'COM1' } } as any, mirror as any);
+
+  beforeEach(() => {
+    rows.clear();
+    http.post.mockReset();
+    http.get.mockReset();
+  });
+
+  it('garde la contestation sur le téléphone quand le réseau manque', async () => {
+    http.post.mockReturnValue(throwError(() => ({ status: 0 })));
+
+    await expect(service().requestDispute(day, ' Collecte oubliée ', 6000)).resolves.toBe('QUEUED');
+
+    expect([...rows.values()].map(r => [r.syncStatus, r.reason])).toEqual([['PENDING', 'Collecte oubliée']]);
+    await expect(service().requestDispute(day, 'Encore', null)).rejects.toThrow('déjà en attente');
+  });
+
+  it('marque la demande refusée et laisse la ressaisir', async () => {
+    http.post.mockReturnValue(throwError(() => ({ status: 400 })));
+    await expect(service().requestDispute(day, 'Motif', null)).rejects.toThrow();
+    expect([...rows.values()].map(r => r.syncStatus)).toEqual(['ERROR']);
+
+    http.post.mockReturnValue(of({ id: 5 }));
+    http.get.mockReturnValue(of([]));
+    await expect(service().requestDispute(day, 'Motif corrigé', null)).resolves.toBe('SENT');
+    expect([...rows.values()].map(r => [r.syncStatus, r.serverId])).toEqual([['SYNCED', 5]]);
+  });
+});

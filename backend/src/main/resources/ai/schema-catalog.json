@@ -1207,7 +1207,7 @@
         "adhérent tontine",
         "membre tontine"
       ],
-      "columns": [
+      "columns": [{"name": "enrolled_by", "type": "varchar", "description": "Utilisateur qui a inscrit le membre"}, {"name": "enrolment_origin", "type": "varchar", "description": "Inscription du chef de recouvrement : CONTROL (contrôle de carnet) ou OTHER"}, {"name": "late_enrolment", "type": "boolean", "description": "Inscrit après la clôture de la collecte"}, {"name": "acknowledgement_status", "type": "varchar", "description": "Prise en charge : NOT_REQUIRED, PENDING, ACKNOWLEDGED, REJECTED", "synonyms": ["prise en charge"]}, {"name": "acknowledged_by", "type": "varchar"}, {"name": "acknowledged_at", "type": "timestamp"}, {"name": "rejected_reason", "type": "varchar"}, {"name": "reassigned_by", "type": "varchar"}, 
         {
           "name": "id",
           "type": "bigint"
