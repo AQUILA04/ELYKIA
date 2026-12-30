@@ -227,8 +227,15 @@ public class TontineDeliveryService {
         }
 
         List<TontineDeliveryItem> newItems = new ArrayList<>();
-        java.math.BigDecimal incomingTotal = buildItems(member, dto.getItems(), newItems);
-        java.math.BigDecimal combined = TontineMoney.add(current.getTotalAmount(), incomingTotal);
+        buildItems(member, dto.getItems(), newItems);
+        // Les lignes déjà au prix du pack consomment leur part ; la suite ne l'obtient pas une seconde fois.
+        java.math.BigDecimal linesBefore = sumOfLines(current.getItems());
+        List<TontineDeliveryItem> allItems = new ArrayList<>(current.getItems());
+        allItems.addAll(newItems);
+        applyPackPricing(member, allItems);
+        // On ajoute au total enregistré ce que la saisie apporte aux lignes.
+        java.math.BigDecimal combined = TontineMoney.add(current.getTotalAmount(),
+                TontineMoney.subtract(sumOfLines(allItems), linesBefore));
         java.math.BigDecimal projected = projectedBalanceCalculator.projectExact(member);
         if (TontineProjectedBalanceCalculator.exceeds(combined, projected)) {
             throw rejectSecondRecord(member, current, incoming, TontineDeliveryConflictReason.BALANCE_EXCEEDED);
@@ -391,14 +398,17 @@ public class TontineDeliveryService {
         }
         TontineDeliveryCommercial.require(member.getClient());
         List<TontineDeliveryItem> items = new ArrayList<>();
-        java.math.BigDecimal totalExact = buildItems(member, dto.getItems(), items);
+        buildItems(member, dto.getItems(), items);
+        TontineDelivery delivery = new TontineDelivery();
+        delivery.setTontineMember(member);
+        items.forEach(delivery::addItem);
+        attachPackMetadataIfApplicable(member, delivery);
+        java.math.BigDecimal totalExact = sumOfLines(delivery.getItems());
         java.math.BigDecimal projected = requireWithinProjectedBalance(member, totalExact);
         java.math.BigDecimal availableExact = TontineMoney.of(member.getAvailableContribution());
 
         LocalDateTime requestDate = dto.getRequestDate() != null ? dto.getRequestDate() : LocalDateTime.now(clock);
 
-        TontineDelivery delivery = new TontineDelivery();
-        delivery.setTontineMember(member);
         // Placeholder until effective delivery (column is NOT NULL); overwritten on deliver/distribute.
         delivery.setDeliveryDate(requestDate);
         delivery.setTotalAmount(totalExact);
@@ -414,8 +424,6 @@ public class TontineDeliveryService {
         delivery.setOperationConsentCode(dto.getOperationConsentCode());
         delivery.setSyncConsentCode(dto.getSyncConsentCode());
 
-        items.forEach(delivery::addItem);
-        attachPackMetadataIfApplicable(member, delivery);
 
         User currentUser = userService.getCurrentUser();
         if (validatesOnCreation(currentUser)) {
@@ -770,7 +778,9 @@ public class TontineDeliveryService {
         }
 
         List<TontineDeliveryItem> items = new ArrayList<>();
-        java.math.BigDecimal totalAmount = buildItems(member, itemDtos, items, delivery.getItems());
+        buildItems(member, itemDtos, items, delivery.getItems());
+        applyPackPricing(member, items);
+        java.math.BigDecimal totalAmount = sumOfLines(items);
         // Édition autorisée jusqu'au prévisionnel tant que non livré ; le solde réel est
         // vérifié uniquement à la remise (deliver / Compléter le solde).
         requireWithinProjectedBalance(member, totalAmount);
@@ -813,6 +823,8 @@ public class TontineDeliveryService {
                 item.setQuantity(recorded.getQuantity());
                 item.setUnitPrice(recorded.getUnitPrice());
                 item.setTotalPrice(recorded.getTotalPrice());
+                item.setTontinePackItemId(recorded.getTontinePackItemId());
+                item.setAllocatedLineAmount(recorded.getAllocatedLineAmount());
                 if (recorded.getSaleLine() != null) {
                     var pricing = new com.optimize.elykia.sale.domain.SaleLinePricing();
                     pricing.setSalePackMode(recorded.getSaleLine().getSalePackMode());
@@ -1064,6 +1076,14 @@ public class TontineDeliveryService {
         this.tontinePackRepository = tontinePackRepository;
     }
 
+    private com.optimize.elykia.tontine.infrastructure.persistence.TontineMemberPackRepository memberPackRepository;
+
+    @Autowired(required = false)
+    public void setMemberPackRepository(
+            com.optimize.elykia.tontine.infrastructure.persistence.TontineMemberPackRepository memberPackRepository) {
+        this.memberPackRepository = memberPackRepository;
+    }
+
     /**
      * Renseigne les métadonnées pack (tontinePackId, valeur détail, remise, tontinePackItemId, allocatedLineAmount)
      * sur la commande/livraison lorsqu'un membre est inscrit en formule Pack (RG-37, RG-42).
@@ -1076,26 +1096,30 @@ public class TontineDeliveryService {
             delivery.setTontinePackId(pack.getId());
             delivery.setPackRetailValue(pack.getRetailValue());
             delivery.setPackDiscountAmount(pack.getDiscountAmount());
-            java.util.Map<Long, com.optimize.elykia.tontine.domain.TontinePackItem> byArticle = new java.util.HashMap<>();
-            for (com.optimize.elykia.tontine.domain.TontinePackItem pi : pack.getItems()) {
-                byArticle.put(pi.getArticleId(), pi);
-            }
-            for (TontineDeliveryItem item : delivery.getItems()) {
-                Long artId = item.getArticles() != null ? item.getArticles().getId() : item.getArticleId();
-                com.optimize.elykia.tontine.domain.TontinePackItem pi = byArticle.get(artId);
-                if (pi != null) {
-                    item.setTontinePackItemId(pi.getId());
-                    item.setAllocatedLineAmount(pi.getAllocatedLineAmount());
-                    int qty = item.getQuantity() != null && item.getQuantity() > 0 ? item.getQuantity() : 1;
-                    java.math.BigDecimal alloc = pi.getAllocatedLineAmount();
-                    java.math.BigDecimal unit = alloc.divide(java.math.BigDecimal.valueOf(qty), 2, java.math.RoundingMode.HALF_UP);
-                    item.setTotalPrice(alloc);
-                    item.setUnitPrice(unit);
-                    if (item.getSaleLine() != null) {
-                        item.getSaleLine().setLineAmount(alloc.doubleValue());
-                    }
-                }
-            }
         });
+        applyPackPricing(member, delivery.getItems());
+    }
+
+    private static java.math.BigDecimal sumOfLines(java.util.Collection<TontineDeliveryItem> items) {
+        return items.stream().map(TontineDeliveryItem::getTotalPrice)
+                .reduce(TontineMoney.ZERO, TontineMoney::add);
+    }
+
+    /** Les articles des packs du membre sont facturés au prix du pack, comme à la clôture (V2-K4). */
+    private void applyPackPricing(TontineMember member, java.util.Collection<TontineDeliveryItem> items) {
+        if (tontinePackRepository == null) {
+            return;
+        }
+        List<Long> packIds = memberPackRepository == null ? List.of()
+                : memberPackRepository.findByTontineMemberIdAndEndedAtIsNullOrderById(member.getId()).stream()
+                        .map(com.optimize.elykia.tontine.domain.TontineMemberPack::getPackId)
+                        .toList();
+        if (packIds.isEmpty() && member.getTontinePackId() != null) {
+            packIds = List.of(member.getTontinePackId());
+        }
+        TontinePackLinePricing.apply(packIds.stream()
+                .map(tontinePackRepository::findById)
+                .flatMap(Optional::stream)
+                .toList(), items);
     }
 }
