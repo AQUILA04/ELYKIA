@@ -1,5 +1,6 @@
 import { randomInt } from 'node:crypto';
 import { expect } from '@playwright/test';
+import { workingAgencyHeader } from '../../../../frontend/e2e/fixtures/working-agency';
 
 export const API_URL = process.env['E2E_API_URL'] ?? 'http://localhost:8081';
 const GES_PASS = process.env['E2E_GES003_PASSWORD'] ?? 'elykia_e2e_seed';
@@ -30,7 +31,7 @@ export async function seedClientWithPhone(token: string, phonePrefix = '92'): Pr
   if (!quarter) {
     const cLoc = await fetch(`${API_URL}/api/v1/localities`, {
       method: 'POST',
-      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', ...(await workingAgencyHeader(API_URL, token)) },
       body: JSON.stringify({ name: `LOC_CUST_${Date.now().toString().slice(-4)}` }),
     });
     const cLocJson = (await cLoc.json()) as { data?: { name?: string }; name?: string };
@@ -48,7 +49,7 @@ export async function seedClientWithPhone(token: string, phonePrefix = '92'): Pr
 
   const res = await fetch(`${API_URL}/api/v1/clients`, {
     method: 'POST',
-    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', ...(await workingAgencyHeader(API_URL, token)) },
     body: JSON.stringify({
       firstname,
       lastname,
@@ -84,7 +85,7 @@ export async function seedClientWithPhone(token: string, phonePrefix = '92'): Pr
   if (activationStatus === 'DORMANT') {
     const renew = await fetch(`${API_URL}/api/v1/clients/${clientId}/renew`, {
       method: 'POST',
-      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', ...(await workingAgencyHeader(API_URL, token)) },
       body: JSON.stringify({
         firstname,
         lastname,

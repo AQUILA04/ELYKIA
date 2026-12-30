@@ -45,7 +45,8 @@ Mobile|Commercial|Rétablir le réseau et synchroniser|Commande envoyée, sans e
 Web|Gestionnaire|Ouvrir la liste des commandes|Commande du personnel visible, au bon commercial|Notification reçue|w:orders
 Web|Gestionnaire|Accepter la commande|Statut acceptée|Réservation magasin + ; disponible −|w:orders w:stock
 Mobile|Commercial|Synchroniser|Statut « acceptée » visible|Même montant des deux côtés|m:order-list
-Web|Gestionnaire|Vendre la commande (livraison)|Commande « vendue » et vente créée|Réservation relâchée ; stock sorti une seule fois (noter d'où) ; une seule vente|w:orders w:sale
+Mobile|Commercial|Sans réseau, toucher « Vendre » sur la commande acceptée, puis rétablir le réseau et synchroniser|Commande « vendue » et vente créée|Réservation relâchée ; stock du commercial débité une seule fois ; une seule vente, au même montant|m:order-detail m:sync-manual
+Web|Gestionnaire|Accepter une autre commande et la vendre depuis le web|Commande « vendue » et vente créée|Réservation relâchée ; stock sorti une seule fois ; une seule vente|w:orders w:sale
 Mobile|Commercial|Synchroniser puis encaisser la première mise|Vente visible et encaissement accepté|Reste = total − mise ; web à jour après synchro|m:recovery m:client-detail
 Web|Gestionnaire|Refuser une seconde commande saisie sur mobile|Statut refusée|Visible sur le mobile après synchro ; aucune réservation|w:orders
 """)
