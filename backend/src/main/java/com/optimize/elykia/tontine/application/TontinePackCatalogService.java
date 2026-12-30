@@ -5,6 +5,7 @@ import com.optimize.common.entities.exception.ResourceNotFoundException;
 import com.optimize.elykia.inventory.application.CatalogPackService;
 import com.optimize.elykia.inventory.domain.Articles;
 import com.optimize.elykia.inventory.domain.CatalogPack;
+import com.optimize.elykia.inventory.domain.CatalogPackStatus;
 import com.optimize.elykia.inventory.infrastructure.persistence.ArticlesRepository;
 import com.optimize.elykia.inventory.web.dto.CatalogPackDtos;
 import com.optimize.elykia.shared.web.PageResponse;
@@ -28,6 +29,7 @@ import org.springframework.util.StringUtils;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Clock;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.*;
 
@@ -82,6 +84,7 @@ public class TontinePackCatalogService {
                 .stream()
                 .filter(p -> p.isAvailableForAgency(agencyId))
                 .filter(p -> !p.isQuotaReached())
+                .filter(p -> p.isOpenOn(LocalDate.now(clock)))
                 .map(p -> toView(p, false))
                 .toList();
     }
@@ -100,6 +103,7 @@ public class TontinePackCatalogService {
         return packRepository.findByTontineSessionIdAndStatusOrderByPackPriceAsc(
                         sessionId, TontinePackStatus.PUBLISHED)
                 .stream()
+                .filter(p -> p.isOpenOn(LocalDate.now(clock)))
                 .map(p -> new TontinePackDtos.ShowcasePackView(
                         p.getId(),
                         p.getName(),
@@ -120,6 +124,8 @@ public class TontinePackCatalogService {
                 .toList();
     }
 
+    /** @deprecated composition libre ; utiliser {@link TontinePackOfferService#createOffer}. */
+    @Deprecated(forRemoval = true)
     @Transactional
     public TontinePackDtos.PackView createPack(TontinePackDtos.SavePackRequest request) {
         validateBasicRequest(request);
@@ -127,7 +133,7 @@ public class TontinePackCatalogService {
             throw new ResourceNotFoundException("Session tontine introuvable : " + request.tontineSessionId());
         }
         String code = request.code().trim().toUpperCase();
-        if (packRepository.existsByTontineSessionIdAndCodeIgnoreCase(request.tontineSessionId(), code)) {
+        if (packRepository.existsByTontineSessionIdAndCodeIgnoreCaseAndStatusNot(request.tontineSessionId(), code, TontinePackStatus.ARCHIVED)) {
             throw new CustomValidationException("Un pack avec le code « " + code + " » existe déjà pour cette édition.");
         }
         LocalDateTime now = LocalDateTime.now(clock);
@@ -149,6 +155,8 @@ public class TontinePackCatalogService {
         return toView(saved, true);
     }
 
+    /** @deprecated composition libre ; utiliser {@link TontinePackOfferService#updateOffer}. */
+    @Deprecated(forRemoval = true)
     @Transactional
     public TontinePackDtos.PackView updatePack(Long packId, TontinePackDtos.SavePackRequest request) {
         TontinePack pack = requirePack(packId);
@@ -159,7 +167,7 @@ public class TontinePackCatalogService {
         validateBasicRequest(request);
         String newCode = request.code().trim().toUpperCase();
         if (!newCode.equalsIgnoreCase(pack.getCode())
-                && packRepository.existsByTontineSessionIdAndCodeIgnoreCase(pack.getTontineSessionId(), newCode)) {
+                && packRepository.existsByTontineSessionIdAndCodeIgnoreCaseAndStatusNot(pack.getTontineSessionId(), newCode, TontinePackStatus.ARCHIVED)) {
             throw new CustomValidationException("Un pack avec le code « " + newCode + " » existe déjà pour cette édition.");
         }
         String oldSummary = summaryJson(pack);
@@ -191,6 +199,11 @@ public class TontinePackCatalogService {
             throw new CustomValidationException(
                     "Publication bloquée : un article de la version catalogue liée est désactivé.");
         }
+        assertStakeCoversPrice(pack);
+        if (pack.getEnrollmentEndDate() != null && pack.getEnrollmentEndDate().isBefore(LocalDate.now(clock))) {
+            throw new CustomValidationException("La date de fin d'adhésion de l'offre est déjà passée.");
+        }
+        activateLinkedCatalogPack(pack);
         // Recalcul des coûts et prix actuels avant publication afin de contrôler une marge à jour (CH-15).
         refreshCurrentCostsBeforePublish(pack);
         int minMarginPct = settings.packMinMarginPercent();
@@ -211,10 +224,41 @@ public class TontinePackCatalogService {
         pack.setPublishedBy(actor);
         pack.setUpdatedAt(now);
         pack.setUpdatedBy(actor);
-        linkCatalogOffer(pack, true);
         TontinePack saved = packRepository.save(pack);
         recordHistory(saved.getId(), "PUBLISHED", null, summaryJson(saved), actor, now, "Publication du pack");
         return toView(saved, true);
+    }
+
+    private void assertStakeCoversPrice(TontinePack pack) {
+        BigDecimal proposed = TontinePackAllocator.computeAssociatedDailyStake(
+                pack.getPackPrice(), settings.packMinDailyStake());
+        if (pack.getAssociatedDailyStake() == null || pack.getAssociatedDailyStake().compareTo(proposed) < 0
+                || !TontinePackAllocator.isStakeStep(pack.getAssociatedDailyStake())) {
+            throw new CustomValidationException(
+                    "La mise de l'offre doit être un multiple de 100 au moins égal à " + proposed.intValue()
+                            + " FCFA par jour. Modifiez le brouillon avant de le publier.");
+        }
+    }
+
+    /**
+     * La composition publiée reste celle de la version liée. Un pack de catalogue encore en brouillon
+     * (saisie antérieure au catalogue) est activé sans être réécrit.
+     */
+    private void activateLinkedCatalogPack(TontinePack pack) {
+        if (pack.getCatalogPackId() == null) {
+            return;
+        }
+        CatalogPack catalog = catalogPackService.requirePack(pack.getCatalogPackId());
+        if (catalog.getStatus() == CatalogPackStatus.ARCHIVED) {
+            throw new CustomValidationException("Publication bloquée : le pack du catalogue est archivé.");
+        }
+        if (catalog.getStatus() == CatalogPackStatus.DRAFT) {
+            if (!catalog.getCurrentVersionId().equals(pack.getCatalogPackVersionId())) {
+                throw new CustomValidationException(
+                        "Publication bloquée : activez d'abord le pack dans Stock > Packs.");
+            }
+            catalogPackService.activate(catalog.getId());
+        }
     }
 
     private void refreshCurrentCostsBeforePublish(TontinePack pack) {
@@ -276,6 +320,8 @@ public class TontinePackCatalogService {
         recordHistory(pack.getId(), "ARCHIVED", null, summaryJson(pack), actor, now, "Archivage pack sans inscrit");
     }
 
+    /** @deprecated recopie une composition ; utiliser {@link TontinePackOfferService#carryOver}. */
+    @Deprecated(forRemoval = true)
     @Transactional
     public TontinePackDtos.PackView duplicatePack(Long packId, TontinePackDtos.DuplicatePackRequest request) {
         TontinePack source = requirePack(packId);
@@ -288,15 +334,15 @@ public class TontinePackCatalogService {
         String newCode = request != null && StringUtils.hasText(request.newCode())
                 ? request.newCode().trim().toUpperCase()
                 : source.getCode() + "_COPY";
-        if (packRepository.existsByTontineSessionIdAndCodeIgnoreCase(targetSessionId, newCode)) {
+        if (packRepository.existsByTontineSessionIdAndCodeIgnoreCaseAndStatusNot(targetSessionId, newCode, TontinePackStatus.ARCHIVED)) {
             throw new CustomValidationException("Le code « " + newCode + " » existe déjà sur la session cible.");
         }
         if (source.getCatalogPackId() != null
-                && packRepository.existsByTontineSessionIdAndCatalogPackId(targetSessionId, source.getCatalogPackId())
+                && packRepository.existsByTontineSessionIdAndCatalogPackIdAndStatusNot(targetSessionId, source.getCatalogPackId(), TontinePackStatus.ARCHIVED)
                 && targetSessionId.equals(source.getTontineSessionId())) {
             // Même édition : la copie reçoit un nouveau code, donc un pack catalogue distinct.
         } else if (source.getCatalogPackId() != null
-                && packRepository.existsByTontineSessionIdAndCatalogPackId(targetSessionId, source.getCatalogPackId())) {
+                && packRepository.existsByTontineSessionIdAndCatalogPackIdAndStatusNot(targetSessionId, source.getCatalogPackId(), TontinePackStatus.ARCHIVED)) {
             throw new CustomValidationException(
                     "Cette édition propose déjà une offre liée à ce pack du catalogue.");
         }
@@ -346,7 +392,7 @@ public class TontinePackCatalogService {
 
         if (source.getCatalogPackId() != null
                 && !targetSessionId.equals(source.getTontineSessionId())
-                && !packRepository.existsByTontineSessionIdAndCatalogPackId(targetSessionId, source.getCatalogPackId())) {
+                && !packRepository.existsByTontineSessionIdAndCatalogPackIdAndStatusNot(targetSessionId, source.getCatalogPackId(), TontinePackStatus.ARCHIVED)) {
             copy.setCatalogPackId(source.getCatalogPackId());
             copy.setCatalogPackVersionId(source.getCatalogPackVersionId());
         } else {
@@ -359,7 +405,7 @@ public class TontinePackCatalogService {
         return toView(saved, true);
     }
 
-    private void applyCompositionAndPricing(TontinePack pack, TontinePackDtos.SavePackRequest request) {
+    void applyCompositionAndPricing(TontinePack pack, TontinePackDtos.SavePackRequest request) {
         pack.setName(request.name().trim());
         pack.setDescription(StringUtils.hasText(request.description()) ? request.description().trim() : null);
         pack.setImageObjectKey(StringUtils.hasText(request.imageObjectKey()) ? request.imageObjectKey().trim() : null);
@@ -448,7 +494,7 @@ public class TontinePackCatalogService {
                 TontinePackAllocator.computeAssociatedDailyStake(packPrice, settings.packMinDailyStake()));
     }
 
-    private BigDecimal resolveTontineUnitPrice(Articles article, Long agencyId) {
+    BigDecimal resolveTontineUnitPrice(Articles article, Long agencyId) {
         return priceGridService.findPrice(article.getId(), agencyId)
                 .map(TontineArticlePrice::getUnitPrice)
                 .filter(TontineMoney::isPositive)
@@ -510,7 +556,12 @@ public class TontinePackCatalogService {
                 p.getPublishedAt(),
                 p.getPublishedBy(),
                 p.getCloseReason(),
-                items);
+                items,
+                p.getCatalogPackId(),
+                p.getCatalogPackVersionId(),
+                p.getEnrollmentStartDate(),
+                p.getEnrollmentEndDate(),
+                TontinePackAllocator.computeAssociatedDailyStake(p.getPackPrice(), settings.packMinDailyStake()));
     }
 
     private void linkCatalogOffer(TontinePack pack, boolean activateIfPublished) {
@@ -529,7 +580,7 @@ public class TontinePackCatalogService {
                     items, activateIfPublished);
         }
         if (pack.getTontineSessionId() != null
-                && packRepository.existsByTontineSessionIdAndCatalogPackId(pack.getTontineSessionId(), catalog.getId())
+                && packRepository.existsByTontineSessionIdAndCatalogPackIdAndStatusNot(pack.getTontineSessionId(), catalog.getId(), TontinePackStatus.ARCHIVED)
                 && (pack.getId() == null || !catalog.getId().equals(pack.getCatalogPackId()))) {
             throw new CustomValidationException(
                     "Cette édition propose déjà une offre liée au pack catalogue « " + catalog.getCode() + " ».");
@@ -538,12 +589,12 @@ public class TontinePackCatalogService {
         pack.setCatalogPackVersionId(catalog.getCurrentVersionId());
     }
 
-    private TontinePack requirePack(Long packId) {
+    TontinePack requirePack(Long packId) {
         return packRepository.findById(packId)
                 .orElseThrow(() -> new ResourceNotFoundException("Pack tontine introuvable : " + packId));
     }
 
-    private void recordHistory(Long packId, String action, String oldJson, String newJson,
+    void recordHistory(Long packId, String action, String oldJson, String newJson,
                                String actor, LocalDateTime now, String reason) {
         TontinePackHistory h = new TontinePackHistory();
         h.setPackId(packId);
@@ -556,14 +607,14 @@ public class TontinePackCatalogService {
         historyRepository.save(h);
     }
 
-    private static String summaryJson(TontinePack p) {
+    static String summaryJson(TontinePack p) {
         String safeCode = p.getCode() == null ? "" : p.getCode().replace("\\", "\\\\").replace("\"", "\\\"");
         return "{\"code\":\"" + safeCode + "\",\"packPrice\":" + p.getPackPrice()
                 + ",\"retailValue\":" + p.getRetailValue() + ",\"status\":\"" + p.getStatus()
                 + "\",\"items\":" + p.getItems().size() + "}";
     }
 
-    private static String currentActor() {
+    static String currentActor() {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         return auth != null && StringUtils.hasText(auth.getName()) ? auth.getName() : "System";
     }

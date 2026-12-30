@@ -24,6 +24,7 @@ interface DraftLine {
  * (`elykia-alert-dialog-panel`), tokens `--ely-*` uniquement.
  * Résultat : le pack créé, ou `undefined` si l'utilisateur annule.
  */
+/** @deprecated composition libre, remplacée par {@link TontinePackOfferDialogComponent}. */
 @Component({
   selector: 'app-tontine-pack-create-dialog',
   standalone: true,

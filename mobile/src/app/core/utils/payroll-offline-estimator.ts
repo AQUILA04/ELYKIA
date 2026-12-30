@@ -14,7 +14,7 @@ export function halfUp2(value: number): number {
 }
 
 /**
- * Même formule que le serveur : seuil, pourcentage HALF_UP ou forfait × opérations,
+ * Même formule que le serveur : seuil, pourcentage arrondi au franc inférieur (RG-31) ou forfait × opérations,
  * plafond, override de contrat s'il est présent. TIERED suit le pourcentage, comme le serveur.
  */
 export function estimateCommissionLikeServer(
@@ -35,7 +35,8 @@ export function estimateCommissionLikeServer(
       earned = unit * count;
     } else {
       const rate = rule.overrideRate != null ? rule.overrideRate : rule.ratePercent;
-      earned = halfUp2((volume * rate) / 100);
+      // La marge évite qu'un 2 999,9999999 binaire soit ramené à 2 999.
+      earned = Math.floor((volume * rate) / 100 + 1e-6);
     }
     if (rule.maxCap != null && earned > rule.maxCap) {
       earned = rule.maxCap;

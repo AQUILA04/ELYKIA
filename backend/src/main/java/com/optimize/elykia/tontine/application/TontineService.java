@@ -28,6 +28,7 @@ import com.optimize.elykia.tontine.domain.TontineAllocationMigrationRun;
 import com.optimize.elykia.tontine.domain.TontineCollection;
 import com.optimize.elykia.tontine.domain.TontineDelivery;
 import com.optimize.elykia.tontine.domain.TontineMember;
+import com.optimize.elykia.tontine.domain.TontineStakeRules;
 import com.optimize.elykia.tontine.domain.TontineMemberAmountHistory;
 import com.optimize.elykia.tontine.domain.TontineMemberAmountHistoryArchive;
 import com.optimize.elykia.tontine.domain.TontineSession;
@@ -475,6 +476,8 @@ public class TontineService extends GenericService<TontineMember, Long> {
                 ? registrationSource
                 : TontineMemberRegistrationSource.STAFF;
 
+        TontineStakeRules.requireMinimumDailyStake(TontineMoney.of(dto.getAmount()));
+
         TontineMember newMember = new TontineMember();
         newMember.setClient(client);
         newMember.setTontineSession(activeSession);
@@ -552,6 +555,12 @@ public class TontineService extends GenericService<TontineMember, Long> {
             TontineMemberUpdateScope scope = dto.getUpdateScope() != null
                     ? dto.getUpdateScope()
                     : TontineMemberUpdateScope.CURRENT_AND_FUTURE;
+
+            // Une mise ancienne sous le minimum reste telle quelle tant qu'elle n'est pas modifiée.
+            BigDecimal requestedStake = TontineMoney.of(dto.getAmount());
+            if (member.getAmount() == null || requestedStake.compareTo(member.getAmount()) != 0) {
+                TontineStakeRules.requireMinimumDailyStake(requestedStake);
+            }
 
             // Amount has changed, handle history based on scope
             handleAmountChange(member, dto.getAmount(), scope, notes);

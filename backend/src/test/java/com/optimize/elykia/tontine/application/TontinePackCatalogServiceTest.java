@@ -55,8 +55,9 @@ class TontinePackCatalogServiceTest {
                 org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(),
                 org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.anyBoolean()))
                 .thenReturn(catalog);
-        org.mockito.Mockito.lenient().when(packRepository.existsByTontineSessionIdAndCatalogPackId(
-                org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any()))
+        org.mockito.Mockito.lenient().when(packRepository.existsByTontineSessionIdAndCatalogPackIdAndStatusNot(
+                org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(),
+                org.mockito.ArgumentMatchers.any()))
                 .thenReturn(false);
     }
 
@@ -82,7 +83,7 @@ class TontinePackCatalogServiceTest {
     @Test
     void createPack_computesProrataDiscountMarginAndMasksFinancialsWhenRequested() {
         when(sessionRepository.existsById(1L)).thenReturn(true);
-        when(packRepository.existsByTontineSessionIdAndCodeIgnoreCase(1L, "PACK-FAM")).thenReturn(false);
+        when(packRepository.existsByTontineSessionIdAndCodeIgnoreCaseAndStatusNot(1L, "PACK-FAM", TontinePackStatus.ARCHIVED)).thenReturn(false);
         when(articlesRepository.findById(10L)).thenReturn(Optional.of(article(10L, "Riz 25kg", 20000, 15000)));
         when(articlesRepository.findById(11L)).thenReturn(Optional.of(article(11L, "Huile 5L", 10000, 7000)));
         when(priceGridService.findPrice(any(), any())).thenReturn(Optional.empty());

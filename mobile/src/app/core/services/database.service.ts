@@ -747,6 +747,7 @@ export class DatabaseService {
             adjustmentsTotal REAL NOT NULL DEFAULT 0,
             netVariable REAL NOT NULL DEFAULT 0,
             status TEXT NOT NULL DEFAULT 'PROVISIONAL',
+            pendingAmount REAL NOT NULL DEFAULT 0,
             syncedAt TEXT
         );
 
