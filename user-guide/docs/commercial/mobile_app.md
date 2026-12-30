@@ -278,7 +278,7 @@ Dans la liste de tontine, touchez le nom d'une membre pour ouvrir son carnet :
    * Touchez le bouton **Confirmer la cotisation**.
    * Une boîte de confirmation vous rappelle le montant : touchez **Oui, encaisser**.
 5. **Imprimez le reçu de cotisation** :
-   * Le reçu officiel s'affiche avec le nom de la membre, la somme du jour et le **Total cotisé à ce jour**.
+   * Le reçu officiel s'affiche avec le nom de la membre, la somme du jour et le **Solde net** de la membre.
    * Touchez le bouton bleu **Imprimer** pour donner son ticket papier à la membre.
 
 > **Après la clôture** : la cotisation habituelle n'est plus proposée sur la fiche. Pour un montant manquant au moment de la remise, utilisez **Compléter le solde** depuis la commande ou la livraison. Quand la campagne est terminée pour tout le monde, plus aucun complément n'est possible.
@@ -318,7 +318,7 @@ Pendant la campagne, la membre peut déjà choisir ses articles. La remise en ma
 * Touchez **Valider**, puis **Commande**. La fenêtre de confirmation propose une **date de livraison prévue**, facultative : choisissez le jour convenu avec la membre, ou laissez le champ vide. Touchez **Confirmer** : le dossier passe au statut **Commande** et votre stock n'est pas encore touché.
 * La date prévue s'affiche sur le reçu de commande et sur la fiche de la membre (**Livraison prévue le**). Elle est transmise à l'agence à la synchronisation.
 * L'aperçu du reçu s'ouvre. Il reprend la référence, la date, la membre, les articles avec leur nom complet, les quantités et le montant de la commande. Un code discret en bas du reçu permet de le vérifier plus tard dans Elykia.
-* Sous le montant de la commande, le reçu indique ensuite, sans le solde cotisé :
+* Le reçu indique le **Solde net cotisé** de la membre, le montant de la commande, puis :
   * **Reste à payer** quand la commande dépasse ce solde : c'est le complément à encaisser avant la remise ;
   * **Reliquat à restituer** quand la commande est inférieure au solde : c'est ce qui reste à la membre après la remise.
 * La fiche de la membre affiche les mêmes montants sous le total de la commande. Pendant **Modifier la commande**, ils suivent le nouveau total.
@@ -332,7 +332,7 @@ Pendant la campagne, la membre peut déjà choisir ses articles. La remise en ma
 #### Remettre les articles (après la clôture de la session)
 
 * Le panier, en livraison directe comme pour une commande déjà posée, peut aller jusqu'au **solde prévisionnel** de l'année.
-* **Livraison directe** : si vous avez les articles dans votre stock tontine et que le solde disponible couvre le panier, validez en **Livraison directe**. Les articles sortent de votre stock, le dossier passe à **Livré** et vous imprimez le bon de remise. Le bon indique le **Total cotisé (net)**, le **Total utilisé** par la livraison et le **Total restant**.
+* **Livraison directe** : si vous avez les articles dans votre stock tontine et que le solde disponible couvre le panier, validez en **Livraison directe**. Les articles sortent de votre stock, le dossier passe à **Livré** et vous imprimez le bon de remise. Le bon indique le **Solde net cotisé**, le **Total utilisé** par la livraison et le **Total restant**.
 * **Plafond de la commande** : la carte **Livraison** de la fiche affiche le plafond tant que la commande n'est pas livrée. C'est le plus grand du **solde prévisionnel** et du **solde net cotisé**. **Livrée le** n'apparaît qu'une fois la commande remise.
 * **Changer la date prévue** : tant que la commande n'est pas livrée, **Changer la date prévue** enregistre seulement le jour convenu. Le consentement du jour est demandé avant l'enregistrement.
 * **Annuler la commande** : tant qu'elle n'est pas livrée, **Annuler la commande** retire la commande. Une nouvelle commande peut ensuite être saisie. Si l'agence a déjà annulé la commande, la fiche se réaligne dès que le serveur répond : la commande annulée n'occupe plus le dossier.
@@ -350,7 +350,7 @@ Pendant la campagne, la membre peut déjà choisir ses articles. La remise en ma
 * **Ajouter un article de mon stock** : à la livraison, seuls les articles de votre stock tontine peuvent être ajoutés. Le bouton **+** et l'ajout s'arrêtent quand votre stock ne couvre plus une unité de plus. Une commande modifiée dans le récapitulatif est enregistrée avant la remise, ou avant d'aller **Compléter le solde**.
 * **Article épuisé** : quand votre stock tontine ne couvre plus un article, ses substituts de la même catégorie sont proposés sous son nom, dans la fenêtre d'ajout et avec **Voir les substituts** dans le récapitulatif de livraison. Seuls les substituts présents dans votre stock tontine sont listés. Le substitut garde son propre prix et se compte à l'unité. La liste vient de la dernière synchronisation : elle reste disponible sans réseau.
 * **Confirmer la livraison** s'active quand le solde couvre la commande, que la commande reste sous le plafond et que votre stock tontine suffit pour chaque article. Si un article manque, réduisez-le ou faites d'abord une demande de stock tontine au magasin. Une commande réduite est enregistrée avec les nouvelles quantités au moment de la livraison.
-* Après la confirmation, le **bon de remise** s'affiche : **Total cotisé (net)**, **Total utilisé** et **Total restant**. Il est enregistré en PDF à l'ouverture. Touchez **Imprimer** pour sortir le ticket ; sans imprimante, le PDF reste sur la tablette et un message l'indique. Le stock tontine n'est décompté qu'à ce moment-là.
+* Après la confirmation, le **bon de remise** s'affiche : **Solde net cotisé**, **Total utilisé** et **Total restant**. Il est enregistré en PDF à l'ouverture. Touchez **Imprimer** pour sortir le ticket ; sans imprimante, le PDF reste sur la tablette et un message l'indique. Le stock tontine n'est décompté qu'à ce moment-là.
 * **Messages d'erreur** : une fenêtre **Opération impossible** (ou **Commande refusée**, **Livraison refusée**) donne la raison en clair, par exemple le plafond et le dépassement. Quand le serveur refuse une saisie, rien n'est enregistré, même hors ligne : corrigez puis recommencez.
 * Lorsque la campagne est terminée pour tout le monde, il n'y a plus de commande, plus de complément et plus de remise.
 
