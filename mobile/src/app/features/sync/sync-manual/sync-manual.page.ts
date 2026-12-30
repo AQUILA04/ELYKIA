@@ -440,7 +440,7 @@ export class SyncManualPage implements OnInit, OnDestroy {
         parentType = 'distribution';
         const recs = await this.recoveries$.pipe(take(1)).toPromise();
         const recovery = recs?.find(r => r.id === entityId);
-        entityName = recovery ? `Recouvrement ${recovery.id}` : '';
+        entityName = recovery ? `Recouvrement ${recovery.reference || recovery.id}` : '';
         currentParentId = recovery?.distributionId;
         break;
       case 'tontine-members':

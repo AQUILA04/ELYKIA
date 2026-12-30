@@ -123,7 +123,7 @@ export class DatabaseService {
     // 2. Migrations incrémentielles (natif uniquement).
     // Sur le web, createTables() porte le schéma complet ; on aligne user_version sans rejouer les ALTER.
     const currentVersion = await this.db.getVersion();
-    const targetVersion = 71; // v71 : tables locales visites, promesses, remises et inscriptions RM.
+    const targetVersion = 72; // v72 : identifiants UUID pour les saisies locales en attente d’envoi.
     const dbVersion = currentVersion.version ?? 2;
 
     console.log('=== DATABASE VERSION CHECK ===');
@@ -2440,6 +2440,11 @@ export class DatabaseService {
   private async ensureG8Columns(): Promise<void> {
     if (!this.db) {
       return;
+    }
+    const recoveries = await this.db.query('PRAGMA table_info(recoveries)');
+    const recoveryColumns = new Set((recoveries.values || []).map((row: any) => row.name));
+    if (recoveryColumns.size > 0 && !recoveryColumns.has('reference')) {
+      await this.db.execute('ALTER TABLE recoveries ADD COLUMN reference TEXT');
     }
     const info = await this.db.query('PRAGMA table_info(clients)');
     const names = new Set((info.values || []).map((row: any) => row.name));

@@ -33,6 +33,7 @@ interface CreateOrderData {
   client?: any;
   forceOffline?: boolean;
 }
+import { generateUuidV7 } from '../sync-v2/uid.util';
 
 @Injectable({
   providedIn: 'root'
@@ -185,7 +186,7 @@ export class OrderService {
       const unitPrice = articleDetails?.creditSalePrice || 0;
       return {
         id: `o-item-${Date.now()}-${item.articleId}`,
-        orderId: `local-order-${Date.now()}`,
+        orderId: '',
         articleId: item.articleId,
         quantity: item.quantity,
         unitPrice: unitPrice,
@@ -196,7 +197,8 @@ export class OrderService {
     });
 
     const order: Order = {
-      id: `local-order-${Date.now()}`,
+      // Le serveur n'accepte qu'un UUID comme identifiant d'agrégat.
+      id: generateUuidV7(),
       reference,
       totalAmount: orderData.totalAmount,
       advance: 0, // Les commandes n'ont pas d'avance

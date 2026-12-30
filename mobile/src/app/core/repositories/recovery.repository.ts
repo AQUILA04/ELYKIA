@@ -38,7 +38,7 @@ export class RecoveryRepository extends BaseRepository<Recovery, string> {
                     'id', 'amount', 'paymentDate', 'paymentMethod', 'notes', 'distributionId', 'clientId',
                     'commercialId', 'isLocal', 'isSync', 'syncDate', 'isDefaultStake', 'createdAt',
                     'reliquatGeneratedAmount', 'reliquatUsedAmount', 'operationConsentCode', 'confirmedAmount',
-                    'serverSeq', 'syncState'
+                    'serverSeq', 'syncState', 'reference'
                 ],
                 insertOnlyColumns: ['createdAt'],
                 values: [
@@ -60,7 +60,8 @@ export class RecoveryRepository extends BaseRepository<Recovery, string> {
                     recovery.operationConsentCode ?? null,
                     recovery.confirmedAmount ?? null,
                     serverSeq,
-                    syncState
+                    syncState,
+                    recovery.reference ?? null
                 ],
                 forceAcceptServerAck: !isSynced
             }));

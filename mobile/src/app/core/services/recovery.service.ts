@@ -31,6 +31,7 @@ export class RecoveryCreationInFlightError extends Error {
     this.name = 'RecoveryCreationInFlightError';
   }
 }
+import { generateUuidV7 } from '../sync-v2/uid.util';
 
 @Injectable({
   providedIn: 'root'
@@ -185,7 +186,9 @@ export class RecoveryService {
       const newId = `REC-${year}${usernameSuffix}-${uniqueSuffix}`;
 
       const newRecovery: Recovery = {
-        id: newId,
+        // Le serveur n'accepte qu'un UUID comme identifiant d'agrégat ; la référence reste lisible.
+        id: generateUuidV7(),
+        reference: newId,
         amount: recovery.amount || 0,
         paymentDate: recovery.paymentDate || new Date().toISOString(),
         paymentMethod: recovery.paymentMethod || 'CASH',

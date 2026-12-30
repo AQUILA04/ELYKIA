@@ -3,6 +3,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { AlertController, LoadingController, ModalController, ToastController } from '@ionic/angular';
 import { firstValueFrom, Subject } from 'rxjs';
 
+import { DistributionService } from '../../../../core/services/distribution.service';
 import { OrderService } from '../../../../core/services/order.service';
 import { ClientService } from '../../../../core/services/client.service';
 import { AuthService } from '../../../../core/services/auth.service';
@@ -43,8 +44,15 @@ export class OrderDetailPage implements OnInit, OnDestroy {
     private modalController: ModalController,
     private authService: AuthService,
     private store: Store,
-    private log: LoggerService
+    private log: LoggerService,
+    private distributionService: DistributionService
   ) {}
+
+  isSelling = false;
+
+  get canSell(): boolean {
+    return this.order?.status === 'ACCEPTED' || this.order?.status === 'READY';
+  }
 
   get canModify(): boolean {
     return this.order?.status === 'PENDING';
@@ -116,6 +124,7 @@ export class OrderDetailPage implements OnInit, OnDestroy {
       case 'ACCEPTED': return 'Acceptée';
       case 'DENIED': return 'Refusée';
       case 'CANCEL': return 'Annulée';
+      case 'READY': return 'Prête';
       case 'SOLD': return 'Vendue';
       default: return status || '—';
     }
@@ -152,6 +161,35 @@ export class OrderDetailPage implements OnInit, OnDestroy {
       }
     });
     await modal.present();
+  }
+
+  /** Livre la commande au client depuis le stock du commercial, avec ou sans réseau. */
+  async sellOrder() {
+    if (!this.canSell || !this.order || this.isSelling) {
+      return;
+    }
+    this.isSelling = true;
+    try {
+      const sale = await firstValueFrom(this.distributionService.createDistribution({
+        orderId: this.order.id,
+        clientId: this.order.clientId,
+        client: this.client ?? undefined,
+        articles: this.items.map(item => ({
+          articleId: item.articleId,
+          quantity: item.quantity,
+          substitutedFromArticleId: item.substitutedFromArticleId ?? null
+        })),
+        totalAmount: 0,
+        dailyPayment: 0
+      }));
+      await this.showToast(`Vente ${sale.reference} enregistrée`, 'success');
+      this.store.dispatch(OrderActions.loadFirstPageOrders({ filters: {} }));
+      await this.loadDetail();
+    } catch (error) {
+      await this.showToast(error instanceof Error ? error.message : 'Vente impossible', 'danger');
+    } finally {
+      this.isSelling = false;
+    }
   }
 
   editOrder() {
