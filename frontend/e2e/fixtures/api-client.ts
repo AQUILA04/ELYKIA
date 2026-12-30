@@ -1,3 +1,4 @@
+import { workingAgencyHeader } from './working-agency';
 import {
   API_URL,
   resolveCredentials,
@@ -271,7 +272,7 @@ export class ApiClient {
   async post<T>(path: string, body: unknown): Promise<T> {
     const response = await fetch(`${this.baseUrl}${path}`, {
       method: 'POST',
-      headers: this.authHeaders(),
+      headers: { ...this.authHeaders(), ...(await workingAgencyHeader(this.baseUrl, this.token!)) },
       body: JSON.stringify(body),
     });
     if (!response.ok) {
@@ -283,7 +284,7 @@ export class ApiClient {
   async patch<T>(path: string, body: unknown): Promise<T> {
     const response = await fetch(`${this.baseUrl}${path}`, {
       method: 'PATCH',
-      headers: this.authHeaders(),
+      headers: { ...this.authHeaders(), ...(await workingAgencyHeader(this.baseUrl, this.token!)) },
       body: JSON.stringify(body),
     });
     if (!response.ok) {

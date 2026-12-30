@@ -37,6 +37,20 @@ export async function loginAs(page: Page, userKey: E2eUserKey): Promise<void> {
   await expect(page).toHaveURL(/\/home/, { timeout: 30_000 });
   await page.getByTestId('e2e-app-shell').waitFor({ state: 'visible', timeout: 15_000 });
   await dismissAlertDialog(page);
+  await chooseWorkingAgency(page);
+}
+
+/** Un profil global choisit son agence de travail avant toute écriture (L4-02). */
+async function chooseWorkingAgency(page: Page): Promise<void> {
+  const selector = page.getByTestId('e2e-agency-selector');
+  if (!(await selector.isVisible())) {
+    return;
+  }
+  await expect(selector.locator('option')).not.toHaveCount(1);
+  if ((await selector.inputValue()) === '') {
+    await selector.selectOption({ index: 1 });
+    await page.getByTestId('e2e-app-shell').waitFor({ state: 'visible', timeout: 15_000 });
+  }
 }
 
 export async function loginAsGestionnaire(page: Page): Promise<void> {

@@ -21,7 +21,7 @@ import jakarta.servlet.http.HttpServletResponse;
 /**
  * Applique le cloisonnement multi-agences.
  * Profil_Terrain sans agencyId → HTTP 403.
- * Profil_Global → pas de restriction (filtre optionnel au niveau service).
+ * Profil_Global → lecture libre ; toute écriture exige l'en-tête {@code X-Agency-Id}.
  */
 @Component
 @Order(100)
@@ -69,6 +69,12 @@ public class AgencyScopeFilter extends OncePerRequestFilter {
                 response.sendError(HttpServletResponse.SC_BAD_REQUEST, "Agence de travail invalide.");
                 return;
             }
+            // Une écriture ne reprend jamais l'agence du compte : le profil global la choisit.
+            if (AgencyProfils.isGlobal(profil) && !hasAgencyHeader(request)
+                    && AgencyWriteRoutes.requiresChosenAgency(request.getMethod(), request.getRequestURI())) {
+                refuseWriteWithoutAgency(response);
+                return;
+            }
             if (selectedAgencyId != null) {
                 AgencyContext.setCurrentAgencyId(selectedAgencyId);
             }
@@ -95,6 +101,19 @@ public class AgencyScopeFilter extends OncePerRequestFilter {
         } finally {
             AgencyContext.clear();
         }
+    }
+
+    private static boolean hasAgencyHeader(HttpServletRequest request) {
+        String header = request.getHeader("X-Agency-Id");
+        return header != null && !header.isBlank();
+    }
+
+    private static void refuseWriteWithoutAgency(HttpServletResponse response) throws IOException {
+        response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+        response.setContentType("application/json");
+        response.setCharacterEncoding("UTF-8");
+        response.getWriter().write("{\"status\":\"BAD_REQUEST\",\"statusCode\":400,"
+                + "\"message\":\"Choisissez l'agence de travail avant d'enregistrer cette opération.\"}");
     }
 
     /**
