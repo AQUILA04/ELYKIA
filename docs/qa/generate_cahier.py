@@ -15,6 +15,9 @@ import openpyxl
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.worksheet.datavalidation import DataValidation
 
+sys.path.insert(0, str(Path(__file__).parent))
+from parcours import PARCOURS  # noqa: E402
+
 ROOT = Path(__file__).resolve().parents[2]
 OUT = Path(__file__).with_name("cahier-tests-systeme.xlsx")
 
@@ -368,7 +371,33 @@ def sheet(wb, title, head, widths, rows, status_col=None):
     return ws
 
 
+def app_screens():
+    """Écrans réellement présents dans les trois applications."""
+    web = {"w:" + p.name for p in (ROOT / "frontend/src/app/features").iterdir() if p.is_dir()}
+    mobile = {"m:" + p.name[:-len(".page.ts")] for p in (ROOT / "mobile/src/app").rglob("*.page.ts")}
+    routes = (ROOT / "customer-space/src/app/app.routes.ts").read_text(encoding="utf-8")
+    customer = {"c:" + r for r in re.findall(r"path: '([^']+)'", routes) if r != "**"}
+    return web | mobile | customer
+
+
+def parcours_rows():
+    screens, seen, rows = app_screens(), {}, []
+    for code, title, proof, steps in PARCOURS:
+        for number, (channel, role, action, expected, check, used) in enumerate(steps, 1):
+            step_id = f"{code}-{number:02d}"
+            for screen in used.split():
+                if screen not in screens:
+                    sys.exit(f"{step_id} : écran inconnu {screen}")
+                seen.setdefault(screen, []).append(step_id)
+            rows.append([step_id, f"{code} — {title}", channel, role, action, expected, check, "", "", "", ""])
+    missing = sorted(screens - set(seen))
+    if missing:
+        sys.exit("Écrans sans parcours : " + ", ".join(missing))
+    return rows, seen
+
+
 def main():
+    journey, seen = parcours_rows()
     tests = e2e_tests()
     rows, covered = [], {}
     for period, moment, module, prefix, cases in PHASES:
@@ -389,7 +418,10 @@ def main():
     wb.remove(wb.active)
 
     guide = [
-        ["Principe", "Dérouler la feuille Campagne de haut en bas : chaque bloc prépare les données du suivant."],
+        ["Principe", "1. Dérouler la feuille Parcours (flux complets entre web, mobile et espace client). "
+                     "2. Dérouler la feuille Campagne (cas unitaires, alternatifs, limites et droits)."],
+        ["Parcours", "Une étape n'est OK que si elle se voit aussi sur le canal suivant. Au premier KO, marquer Bloqué la suite du parcours."],
+        ["Matériel", "Un navigateur (web), un téléphone avec l'application et une imprimante, un second téléphone ou navigateur pour l'espace client."],
         ["Journée puis mois", "J0 mise en service, J1 journée type, semaines 1 à 4, fin de mois, clôture de campagne."],
         ["Règle de validation", "Un cas est OK seulement si le résultat attendu ET tous les effets en cascade sont vérifiés."],
         ["Relevé avant / après", "Avant chaque opération, noter stock, créance, caisse, compte client et tontine concernés ; comparer après."],
@@ -416,6 +448,32 @@ def main():
     ws.append(["Total"] + [f"=SUM({c}2:{c}{total - 1})" for c in "BCDEFG"])
     for cell in ws[total]:
         cell.font, cell.border = Font(bold=True), BORDER
+
+    sheet(wb, "Parcours",
+          ["Étape", "Parcours", "Canal", "Rôle", "Action", "Résultat attendu", "Contrôle après l'étape",
+           "Résultat", "Date", "Testeur", "Anomalie / commentaire"],
+          [9, 34, 13, 18, 52, 32, 55, 12, 11, 11, 30], journey, status_col="H")
+    wb.move_sheet("Parcours", offset=-(len(wb.sheetnames) - 2))
+    summary_ws = wb["Synthèse"]
+    summary_ws.append([])
+    summary_ws.append(["Parcours", "Étapes", "", "OK", "KO", "Bloqué", "Reste"])
+    for cell in summary_ws[summary_ws.max_row]:
+        cell.font = Font(bold=True)
+    end = len(journey) + 1
+    col = lambda c: f"Parcours!${c}$2:${c}${end}"
+    for code, title, _, parts in PARCOURS:
+        i = summary_ws.max_row + 1
+        label = f"{code} — {title}"
+        summary_ws.append([label, f"=COUNTIF({col('B')},A{i})", "",
+                           *[f'=COUNTIFS({col("B")},A{i},{col("H")},"{v}")' for v in ("OK", "KO", "Bloqué")],
+                           f'=B{i}-D{i}-E{i}-F{i}-COUNTIFS({col("B")},A{i},{col("H")},"Non applicable")'])
+        for cell in summary_ws[i]:
+            cell.alignment, cell.border = Alignment(wrap_text=True, vertical="top"), BORDER
+    summary_ws.column_dimensions["A"].width = 70
+
+    sheet(wb, "Couverture écrans", ["Application", "Écran", "Étapes des parcours"], [16, 32, 110],
+          [[{"w": "Web", "m": "Mobile", "c": "Espace client"}[k[0]], k[2:], ", ".join(v)]
+           for k, v in sorted(seen.items())])
 
     dataset = [
         ["Agences", "2 (une principale, une seconde pour les transferts et le cloisonnement)", ""],
@@ -455,6 +513,7 @@ def main():
     wb.save(OUT)
     kinds = Counter(r[4] for r in rows)
     new = sum(1 for r in rows if r[13] == "Nouveau")
+    print(f"{len(PARCOURS)} parcours, {len(journey)} étapes, {len(seen)} écrans couverts")
     print(f"{len(rows)} cas ({dict(kinds)}), {new} nouveaux, {len(tests)} scénarios e2e, annexe {annex}")
 
 
