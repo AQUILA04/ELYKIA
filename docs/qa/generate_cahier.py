@@ -17,6 +17,7 @@ from openpyxl.worksheet.datavalidation import DataValidation
 
 sys.path.insert(0, str(Path(__file__).parent))
 from parcours import PARCOURS  # noqa: E402
+from executions import EXECUTIONS  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = Path(__file__).with_name("cahier-tests-systeme.xlsx")
@@ -454,6 +455,8 @@ def main():
            "Résultat", "Date", "Testeur", "Anomalie / commentaire"],
           [9, 34, 13, 18, 52, 32, 55, 12, 11, 11, 30], journey, status_col="H")
     wb.move_sheet("Parcours", offset=-(len(wb.sheetnames) - 2))
+    sheet(wb, "Exécutions", ["Date", "Source", "Scénario", "Résultat", "Cause ou anomalie", "Suite"],
+          [12, 30, 70, 14, 60, 24], EXECUTIONS)
     summary_ws = wb["Synthèse"]
     summary_ws.append([])
     summary_ws.append(["Parcours", "Étapes", "", "OK", "KO", "Bloqué", "Reste"])
