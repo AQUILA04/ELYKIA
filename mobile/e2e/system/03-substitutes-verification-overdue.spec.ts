@@ -51,6 +51,19 @@ test.describe('Mobile System — substitutes, secretary verification, overdue pr
     expect(items.every(item => Array.isArray(item.payload.substitutes))).toBe(true);
   });
 
+  test('stock positions name articles by server id, the key used to deduct unsent sales', async () => {
+    const username = process.env['E2E_COMMERCIAL_USERNAME'] ?? 'COM020';
+    const token = await signIn(username);
+    const res = await fetch(
+      `${API_URL}/api/v2/commercial-stocks/positions?commercialUsername=${username}&activityType=CREDIT&onlyPositive=false`,
+      { headers: { Authorization: `Bearer ${token}` } },
+    );
+    expect(res.ok, `positions failed: ${res.status}`).toBe(true);
+    const body = (await res.json()) as unknown;
+    const positions = (Array.isArray(body) ? body : (body as { data: unknown[] }).data) as Array<{ articleId: unknown }>;
+    expect(positions.every(position => typeof position.articleId === 'number')).toBe(true);
+  });
+
   test('commercial cannot cancel a delivered tontine handover', async () => {
     const token = await signIn(process.env['E2E_COMMERCIAL_USERNAME'] ?? 'COM020');
     const cancel = await fetch(`${API_URL}/api/v1/tontines/deliveries/999999991/cancel-delivered`, {
