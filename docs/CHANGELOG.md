@@ -26,6 +26,14 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 #### Ajouté
 - **V2-K4 —** à la clôture de la collecte, une commande « en attente » est créée pour chaque membre en pack, avec les lignes de tous ses packs au prix du pack. Les inscriptions en attente de prise en charge sont exclues ; la commande suit à la prise en charge.
 
+### [2.57.86] - 2026-12-30
+
+#### Ajouté
+- Dérogations de barème : liste par contrat (`GET /api/v2/payroll/scales/overrides`) et arrêt (`POST …/{id}/stop`).
+
+#### Corrigé
+- Une dérogation exige un contrat accessible, un seul des deux montants dans ses bornes, des dates cohérentes et un motif.
+
 ### [2.57.85] - 2026-12-30
 
 #### Corrigé
@@ -108,6 +116,11 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 #### Modifié
 - **V2-K5 —** les écrans de remise disent quand le surplus sort en espèces ; la fiche membre affiche le montant remis.
+
+### [3.37.80] - 2026-12-30
+
+#### Ajouté
+- **Barèmes de commissions** : dérogations par personne.
 
 ### [3.37.79] - 2026-12-30
 

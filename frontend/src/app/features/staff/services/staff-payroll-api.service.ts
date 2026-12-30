@@ -12,6 +12,7 @@ import {
   PayrollDispute,
   PayrollDisputeStatus,
   PayrollPayslip,
+  PayrollRateOverride,
   PayrollRoleScale,
   PayrollRun,
   PayrollSalaryAdvance,
@@ -126,6 +127,19 @@ export class StaffPayrollApiService {
     volumes: Partial<Record<PayrollActivityType, number>>;
   }): Observable<SimulationResult> {
     return this.http.post<SimulationResult>(`${this.payrollBase}/scales/simulate`, payload);
+  }
+
+  listRateOverrides(contractId: number): Observable<PayrollRateOverride[]> {
+    const params = new HttpParams().set('contractId', contractId);
+    return this.http.get<PayrollRateOverride[]>(`${this.payrollBase}/scales/overrides`, { params });
+  }
+
+  createRateOverride(payload: Omit<PayrollRateOverride, 'id'>): Observable<PayrollRateOverride> {
+    return this.http.post<PayrollRateOverride>(`${this.payrollBase}/scales/overrides`, payload);
+  }
+
+  stopRateOverride(id: number): Observable<PayrollRateOverride> {
+    return this.http.post<PayrollRateOverride>(`${this.payrollBase}/scales/overrides/${id}/stop`, {});
   }
 
   // ─── Daily Earnings & Advances ─────────────────────────────────────────────
