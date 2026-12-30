@@ -11,6 +11,14 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ## Backend
 
+### [2.57.79] - 2026-12-30
+
+#### Ajouté
+- Contestations de gain : la file du gestionnaire et « Mes contestations » renvoient le collaborateur, la journée, le gain et l'ajustement accordé.
+
+#### Corrigé
+- La file des contestations est limitée à l'agence de travail ; personne ne décide sa propre contestation ; un rejet exige un motif ; un renvoi de la même demande rend la contestation déjà ouverte.
+
 ### [2.57.78] - 2026-12-30
 
 #### Corrigé
@@ -66,6 +74,12 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ## Frontend
 
+### [3.37.75] - 2026-12-30
+
+#### Ajouté
+- **Ma rémunération** : gains du mois, bouton **Contester** et suivi des contestations.
+- Écran **Organisation & Équipe > Contestations de gains** pour accepter ou rejeter.
+
 ### [3.37.74] - 2026-12-30
 
 #### Ajouté
@@ -82,6 +96,11 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 - **V2-C2 —** Tontine > Packs de l'édition : ajout depuis le catalogue, modification du brouillon, dates d'adhésion, filtre par édition et reprise d'édition. La saisie libre de composition et la duplication ne sont plus proposées.
 
 ## Mobile
+
+### [3.15.77] - 2026-12-30
+
+#### Ajouté
+- **Ma rémunération** : contester un gain, même hors ligne ; la demande part à la synchronisation (SQLite v70).
 
 ### [3.15.76] - 2026-12-30
 
