@@ -245,6 +245,10 @@ public class TontineDeliveredCancellationService {
     }
 
     private void assertRemainderStillOnAccount(TontineMember member, TontineDelivery delivery) {
+        if (delivery.getSurplusTreasuryMovementId() != null) {
+            throw new CustomValidationException(
+                    "Un surplus a été remis en espèces pour cette livraison : elle ne peut plus être annulée.");
+        }
         double remainder = amount(delivery.getRemainingBalance());
         if (remainder <= MONEY_EPSILON) {
             return;

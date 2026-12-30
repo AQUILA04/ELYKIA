@@ -129,6 +129,17 @@ export interface PayrollRoleScale {
   rules: PayrollScaleRule[];
 }
 
+export interface PayrollRateOverride {
+  id: number;
+  staffContractId: number;
+  activityType: PayrollActivityType;
+  overrideRate?: number | null;
+  overrideFlat?: number | null;
+  effectiveFrom: string;
+  effectiveTo?: string | null;
+  reason?: string | null;
+}
+
 export interface SimulationResult {
   scaleCode: string;
   scaleName: string;

@@ -33,6 +33,34 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 - **`/api/v1/carnet-ecarts` (correctif 403)** : le profil `RECOVERY_MANAGER` peut consulter en lecture ses propres constats d'écart (en attente, acceptés, rejetés avec motif) et escalader un écart rejeté au gestionnaire (`POST /api/v1/carnet-ecarts/{decisionId}/escalate`).
 - **Multi-agence (`V172`)** : ajout de `agency_id` sur `recovery_manager_operation` et `recovery_field_day_plan` ; exclusion des opérations annulées des agrégations.
 
+### [2.57.91] - 2026-12-30
+
+#### Corrigé
+- Commande de pack saisie à la main : le total, le reste à payer et le reliquat suivent le prix du pack porté par les lignes, et non la grille de prix (saisie, seconde commande fusionnée, modification). Les unités au-delà du pack restent au prix de la grille.
+
+### [2.57.90] - 2026-12-30
+
+#### Ajouté
+- **V2-K6 —** l'aperçu de remise (`/members/{id}/handover-preview`) porte sur tous les packs du membre et propose l'équilibrage pack par pack : solde propre, apport des autres packs, manque restant.
+
+### [2.57.89] - 2026-12-30
+
+#### Ajouté
+- **V2-K5 —** surplus d'un pack remis en **espèces** à partir d'une mise de 200 FCFA par jour, avec une sortie du coffre tracée et unique ; la remise est annulée si la sortie échoue. Sous 200 : compte client ou articles en plus dans la limite de l'écart. Les lignes d'un membre en pack se limitent aux articles du pack.
+
+### [2.57.88] - 2026-12-30
+
+#### Ajouté
+- **V2-K4 —** à la clôture de la collecte, une commande « en attente » est créée pour chaque membre en pack, avec les lignes de tous ses packs au prix du pack. Les inscriptions en attente de prise en charge sont exclues ; la commande suit à la prise en charge.
+
+### [2.57.86] - 2026-12-30
+
+#### Ajouté
+- Dérogations de barème : liste par contrat (`GET /api/v2/payroll/scales/overrides`) et arrêt (`POST …/{id}/stop`).
+
+#### Corrigé
+- Une dérogation exige un contrat accessible, un seul des deux montants dans ses bornes, des dates cohérentes et un motif.
+
 ### [2.57.85] - 2026-12-30
 
 #### Corrigé
@@ -132,6 +160,16 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
   - **Dossiers & Contentieux (`/recovery/cases`)** : classement et escalades contentieuses.
   - **Caisse & Remises RM (`/recovery/remittances`)** : solde encaissé en main, soumission de bordereau 1A, téléchargement des reçus clients et bordereaux PDF `ELY-XXXX-XXXX`.
   - Section **Recouvrement terrain** intégrée au module `sale` (`Ventes & Recouvrement`, décision 3A) + spec E2E Full-System `03-recovery-hub-complete.spec.ts`.
+
+### [3.37.81] - 2026-12-30
+
+#### Modifié
+- **V2-K5 —** les écrans de remise disent quand le surplus sort en espèces ; la fiche membre affiche le montant remis.
+
+### [3.37.80] - 2026-12-30
+
+#### Ajouté
+- **Barèmes de commissions** : dérogations par personne.
 
 ### [3.37.79] - 2026-12-30
 

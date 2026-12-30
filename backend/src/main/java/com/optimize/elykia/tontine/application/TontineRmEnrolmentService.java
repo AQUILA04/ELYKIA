@@ -40,6 +40,7 @@ public class TontineRmEnrolmentService {
     private final TontineSessionRepository sessionRepository;
     private final ClientCollectorAssignmentService collectorAssignmentService;
     private final UserService userService;
+    private final TontinePackOrderGenerationService orderGenerationService;
     private final Clock clock;
 
     public TontineMemberRespDto enrol(RmEnrolmentDtos.EnrolRequest request) {
@@ -55,6 +56,10 @@ public class TontineRmEnrolmentService {
         TontineMemberRespDto member = tontineService.registerMember(request.member());
         if (request.fieldControl() != null) {
             fieldControlService.create(member.id(), request.fieldControl());
+        }
+        if (closed) {
+            // Sans effet tant que l'inscription attend sa prise en charge.
+            orderGenerationService.generateForLateMember(member.id());
         }
         return member;
     }
@@ -88,7 +93,9 @@ public class TontineRmEnrolmentService {
         member.setAcknowledgedBy(user.getUsername());
         member.setAcknowledgedAt(LocalDateTime.now(clock));
         member.setRejectedReason(null);
-        return toView(memberRepository.save(member));
+        TontineMember saved = memberRepository.save(member);
+        orderGenerationService.generateForLateMember(memberId);
+        return toView(saved);
     }
 
     public RmEnrolmentDtos.EnrolmentView reject(Long memberId, String reason) {

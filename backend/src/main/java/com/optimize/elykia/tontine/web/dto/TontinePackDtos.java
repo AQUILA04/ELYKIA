@@ -263,8 +263,14 @@ public final class TontinePackDtos {
             BigDecimal availableContribution,
             BigDecimal surplusAmount,
             BigDecimal topupRequired,
-            String surplusPayoutMode
+            String surplusPayoutMode,
+            /** V2-K6 : équilibrage proposé, une ligne par pack suivi. */
+            java.util.List<PackBalanceLine> packs
     ) {
+    }
+
+    public record PackBalanceLine(Long packId, String packName, BigDecimal packPrice, BigDecimal ownBalance,
+                                  BigDecimal receivedFromOthers, BigDecimal missing) {
     }
 
     public record MemberPackView(Long packId, String packName, java.math.BigDecimal dailyStake,

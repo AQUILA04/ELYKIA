@@ -497,6 +497,34 @@ class TontineDeliveryServiceTest {
     }
 
     @Test
+    void createDelivery_totalOfAPackOrderIsThePackPrice() {
+        com.optimize.elykia.tontine.domain.TontinePackItem packItem =
+                new com.optimize.elykia.tontine.domain.TontinePackItem();
+        packItem.setId(10L);
+        packItem.setArticleId(1L);
+        packItem.setQuantity(2);
+        packItem.setAllocatedLineAmount(TontineMoney.of(40_000.0));
+        com.optimize.elykia.tontine.domain.TontinePack pack = new com.optimize.elykia.tontine.domain.TontinePack();
+        pack.setId(5L);
+        pack.getItems().add(packItem);
+        var packs = mock(com.optimize.elykia.tontine.infrastructure.persistence.TontinePackRepository.class);
+        when(packs.findById(5L)).thenReturn(Optional.of(pack));
+        tontineDeliveryService.setTontinePackRepository(packs);
+        mockMember.setTontinePackId(5L);
+        givenRegularUser();
+        when(memberRepository.findById(1L)).thenReturn(Optional.of(mockMember));
+        when(articlesRepository.findById(1L)).thenReturn(Optional.of(mockArticle));
+        when(deliveryReferenceService.resolveReference(any(), any())).thenReturn("TNT-003");
+        when(deliveryRepository.save(any(TontineDelivery.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        TontineDeliveryDto result = tontineDeliveryService.createDelivery(createDeliveryDto);
+
+        // Grille : 2 x 25 000 ; pack : 40 000.
+        assertEquals(40_000.0, TontineMoney.toDouble(result.getTotalAmount()));
+        assertEquals(60_000.0, TontineMoney.toDouble(result.getRemainingBalance()));
+    }
+
+    @Test
     void createDelivery_acceptsAmountAboveAvailableWithinProjectedBalance() {
         mockMember.setAvailableContribution(TontineMoney.of(20_000.0));
         lenient().when(projectedBalanceCalculator.project(any())).thenReturn(30_000d);
