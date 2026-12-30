@@ -300,13 +300,9 @@ public class TontinePackEnrollmentService {
             throw new CustomValidationException("Le quota d'inscriptions pour le pack « " + pack.getName() + " » est atteint (RG-05).");
         }
         BigDecimal minDaily = settings.packMinDailyStake();
+        // La mise du membre est déjà une mise par jour : le rythme de versement ne la divise pas.
         BigDecimal memberStake = member.getAmount() != null ? member.getAmount() : BigDecimal.ZERO;
-        BigDecimal dailyEquivalent = member.getFrequency() == TontineMemberFrequency.WEEKLY
-                ? memberStake.divide(BigDecimal.valueOf(7), 2, java.math.RoundingMode.HALF_UP)
-                : member.getFrequency() == TontineMemberFrequency.MONTHLY
-                ? memberStake.divide(BigDecimal.valueOf(30), 2, java.math.RoundingMode.HALF_UP)
-                : memberStake;
-        if (dailyEquivalent.compareTo(minDaily) < 0) {
+        if (memberStake.compareTo(minDaily) < 0) {
             throw new CustomValidationException(
                     "La mise journalière minimale pour adhérer à un pack est de " + minDaily.intValue() + " FCFA (RG-10).");
         }

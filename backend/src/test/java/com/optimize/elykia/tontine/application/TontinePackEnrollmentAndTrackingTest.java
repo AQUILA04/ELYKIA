@@ -284,4 +284,30 @@ class TontinePackEnrollmentAndTrackingTest {
         assertEquals(1, rows.get(0).toBuyQty());
         verify(needSnapshotRepository, never()).save(any());
     }
+
+    @Test
+    void attachPackOnEnrollment_readsWeeklyMemberStakeAsDaily() {
+        TontineSession session = new TontineSession();
+        session.setId(1L);
+        TontineMember member = new TontineMember();
+        member.setId(10L);
+        member.setTontineSession(session);
+        member.setFrequency(TontineMemberFrequency.WEEKLY);
+        member.setAmount(new BigDecimal("100"));
+
+        TontinePack pack = new TontinePack();
+        pack.setId(7L);
+        pack.setTontineSessionId(1L);
+        pack.setName("Pack 100");
+        pack.setStatus(TontinePackStatus.PUBLISHED);
+        pack.setScopeAllAgencies(true);
+        when(packRepository.findByIdForUpdate(7L)).thenReturn(Optional.of(pack));
+        when(settings.packMinDailyStake()).thenReturn(new BigDecimal("100"));
+
+        enrollmentService.attachPackOnEnrollment(member, 7L);
+
+        assertEquals(7L, member.getTontinePackId());
+        // Une adhésion tardive ne relève pas la mise choisie.
+        assertEquals(new BigDecimal("100"), member.getAmount());
+    }
 }

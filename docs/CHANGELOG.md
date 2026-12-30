@@ -11,6 +11,14 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ## Backend
 
+### [2.57.32] - 2026-12-29
+
+#### Modifié
+- **V2-K1 —** mise minimale de 100 FCFA par jour pour toute adhésion, libre ou pack, contrôlée à l'inscription, à la modification et à la demande client (Flyway `V152` : le minimum des packs passe de 200 à 100).
+
+#### Corrigé
+- Un membre à versement hebdomadaire ou mensuel n'est plus refusé d'un pack parce que sa mise par jour était divisée par 7 ou 30.
+
 ### [2.57.31] - 2026-12-29
 
 #### Ajouté
@@ -31,10 +39,22 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ## Frontend
 
+### [3.37.31] - 2026-12-29
+
+#### Modifié
+- Inscription et modification d'un membre tontine : la saisie est nommée « Mise par jour » et refuse moins de 100 FCFA.
+
 ### [3.37.30] - 2026-12-29
 
 #### Modifié
 - **V2-C2 —** Tontine > Packs de l'édition : ajout depuis le catalogue, modification du brouillon, dates d'adhésion, filtre par édition et reprise d'édition. La saisie libre de composition et la duplication ne sont plus proposées.
+
+## Mobile
+
+### [3.15.30] - 2026-12-29
+
+#### Modifié
+- Adhésion tontine : « Mise par jour », 100 FCFA au minimum ; une ancienne mise inchangée reste acceptée.
 
 ## Docs & Infra — 2026-12-29
 

@@ -78,7 +78,7 @@ import { TontineSessionRow, TontineV2Service, apiMessage } from '../../tontine-v
               </select>
             </label>
             <label class="tontine-field">
-              <span>Mise (F CFA)</span>
+              <span>Mise par jour (F CFA)</span>
               <input class="tontine-input tontine-mono" type="number" min="100" step="100" [(ngModel)]="amount" />
             </label>
           </div>
@@ -187,8 +187,8 @@ export class TontineEnrollComponent implements OnInit {
 
   submit(): void {
     const clientId = this.selectedClient()?.id;
-    if (!clientId || clientId <= 0 || !this.amount || this.amount <= 0) {
-      this.alerts.showWarning('Choisissez un client dans la recherche et indiquez une mise strictement positive.');
+    if (!clientId || clientId <= 0 || !this.amount || this.amount < 100) {
+      this.alerts.showWarning("Choisissez un client dans la recherche et indiquez une mise d'au moins 100 FCFA par jour.");
       return;
     }
     if (this.staffFee() > 0 && !this.feeConfirmed) {
