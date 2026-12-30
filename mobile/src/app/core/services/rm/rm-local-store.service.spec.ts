@@ -45,8 +45,10 @@ describe('RmLocalStore', () => {
     storageData.set('rm_close_ops', [{ localId: 'a', isSync: false, syncErrorId: 'err-1' }]);
     let saved: Array<{ localId: string }> = [];
     const execute = jasmine.createSpy('execute').and.resolveTo(undefined);
-    const executeSet = jasmine.createSpy('executeSet').and.callFake((statements: Array<{ values: unknown[] }>) => {
-      saved = statements.map(statement => JSON.parse(String(statement.values[2])));
+    const executeSet = jasmine.createSpy('executeSet').and.callFake((statements: Array<{ statement: string; values: unknown[] }>) => {
+      saved = statements
+        .filter(statement => statement.statement.includes('INSERT INTO rm_offline_ops'))
+        .map(statement => JSON.parse(String(statement.values[2])));
       return Promise.resolve();
     });
     const query = jasmine.createSpy('query').and.callFake((sql: string) => {
@@ -60,10 +62,13 @@ describe('RmLocalStore', () => {
     const ops = await store.loadOps<{ localId: string }>('rm_close_ops');
 
     expect(executeSet).toHaveBeenCalled();
-    const inserted = executeSet.calls.mostRecent().args[0][0];
-    expect(inserted.statement).toContain('INSERT INTO rm_offline_ops');
-    expect(inserted.values[1]).toBe('a');
-    expect(inserted.values[4]).toBe('err-1');
+    const statements = executeSet.calls.mostRecent().args[0] as Array<{ statement: string; values: unknown[] }>;
+    expect(statements[0].statement).toContain('DELETE FROM rm_offline_ops');
+    const inserted = statements.find(item => item.statement.includes('INSERT INTO rm_offline_ops'));
+    expect(inserted).toBeTruthy();
+    expect(inserted!.values[1]).toBe('a');
+    expect(inserted!.values[4]).toBe('err-1');
+    expect(execute).not.toHaveBeenCalled();
     expect(storageData.has('rm_close_ops')).toBeFalse();
     expect(ops[0].localId).toBe('a');
   });
@@ -83,5 +88,52 @@ describe('RmLocalStore', () => {
 
     expect(payload).toContain('"planId":4');
     expect(storageData.has('rm_offline_pack')).toBeTrue();
+  });
+
+  it('réécrit une file dans un seul executeSet, DELETE puis INSERT', async () => {
+    const execute = jasmine.createSpy('execute').and.resolveTo(undefined);
+    const executeSet = jasmine.createSpy('executeSet').and.resolveTo(undefined);
+    const store = create({
+      query: jasmine.createSpy('query').and.resolveTo({ values: [] }),
+      execute,
+      executeSet
+    });
+
+    await store.saveOps('rm_tontine_field_controls', [
+      { localId: 'tfc-1', isSync: false },
+      { localId: 'tfc-2', isSync: true, syncErrorId: null }
+    ]);
+
+    expect(execute).not.toHaveBeenCalled();
+    const statements = executeSet.calls.mostRecent().args[0] as Array<{ statement: string; values: unknown[] }>;
+    expect(statements.length).toBe(3);
+    expect(statements[0].statement).toContain('DELETE FROM rm_offline_ops');
+    expect(statements[0].values).toEqual(['rm_tontine_field_controls']);
+    expect(statements[1].values[1]).toBe('tfc-1');
+    expect(statements[2].values[1]).toBe('tfc-2');
+  });
+
+  it('sérialise deux réécritures concurrentes de la même file', async () => {
+    let inFlight = 0;
+    let maxInFlight = 0;
+    const executeSet = jasmine.createSpy('executeSet').and.callFake(async () => {
+      inFlight += 1;
+      maxInFlight = Math.max(maxInFlight, inFlight);
+      await new Promise(resolve => setTimeout(resolve, 20));
+      inFlight -= 1;
+    });
+    const store = create({
+      query: jasmine.createSpy('query').and.resolveTo({ values: [] }),
+      execute: jasmine.createSpy('execute').and.resolveTo(undefined),
+      executeSet
+    });
+
+    await Promise.all([
+      store.saveOps('rm_tontine_field_controls', [{ localId: 'a', isSync: false }]),
+      store.saveOps('rm_tontine_field_controls', [{ localId: 'b', isSync: false }])
+    ]);
+
+    expect(maxInFlight).toBe(1);
+    expect(executeSet).toHaveBeenCalledTimes(2);
   });
 });

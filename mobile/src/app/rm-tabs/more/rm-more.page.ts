@@ -9,19 +9,12 @@ import { runManualAppUpdate } from '../../core/services/app-update-flow';
 import { RmOfflinePackService } from '../../core/services/rm/rm-offline-pack.service';
 import { RmScopeService } from '../../core/services/rm/rm-scope.service';
 import { RmCloseQueueService } from '../../core/services/rm/rm-close-queue.service';
-import { RmCloseSyncService } from '../../core/services/rm/rm-close-sync.service';
 import { RmContactQueueService } from '../../core/services/rm/rm-contact-queue.service';
-import { RmContactSyncService } from '../../core/services/rm/rm-contact-sync.service';
 import { RmFieldControlQueueService } from '../../core/services/rm/rm-field-control-queue.service';
-import { RmFieldControlSyncService } from '../../core/services/rm/rm-field-control-sync.service';
 import { RmTontineFieldControlQueueService } from '../../core/services/rm/rm-tontine-field-control-queue.service';
-import { RmTontineFieldControlSyncService } from '../../core/services/rm/rm-tontine-field-control-sync.service';
 import { RmCarnetVerificationQueueService } from '../../core/services/rm/rm-carnet-verification-queue.service';
-import { RmCarnetVerificationSyncService } from '../../core/services/rm/rm-carnet-verification-sync.service';
 import { RmCreditCarnetVerificationQueueService } from '../../core/services/rm/rm-credit-carnet-verification-queue.service';
-import { RmCreditCarnetVerificationSyncService } from '../../core/services/rm/rm-credit-carnet-verification-sync.service';
 import { RmCollectorAssignQueueService } from '../../core/services/rm/rm-collector-assign-queue.service';
-import { RmCollectorAssignSyncService } from '../../core/services/rm/rm-collector-assign-sync.service';
 import { FieldDayPlan, RmOfflinePack } from '../../core/services/rm/rm.models';
 import { RmCloseOp } from '../../core/services/rm/rm-close.models';
 import { RmContactPatch } from '../../core/services/rm/rm-contact.models';
@@ -65,19 +58,12 @@ export class RmMorePage implements OnInit, OnDestroy {
     private readonly scope: RmScopeService,
     private readonly packService: RmOfflinePackService,
     private readonly closeQueue: RmCloseQueueService,
-    private readonly closeSync: RmCloseSyncService,
     private readonly contactQueue: RmContactQueueService,
-    private readonly contactSync: RmContactSyncService,
     private readonly fieldControlQueue: RmFieldControlQueueService,
-    private readonly fieldControlSync: RmFieldControlSyncService,
     private readonly tontineFieldControlQueue: RmTontineFieldControlQueueService,
-    private readonly tontineFieldControlSync: RmTontineFieldControlSyncService,
     private readonly carnetQueue: RmCarnetVerificationQueueService,
-    private readonly carnetSync: RmCarnetVerificationSyncService,
     private readonly creditCarnetQueue: RmCreditCarnetVerificationQueueService,
-    private readonly creditCarnetSync: RmCreditCarnetVerificationSyncService,
     private readonly assignQueue: RmCollectorAssignQueueService,
-    private readonly assignSync: RmCollectorAssignSyncService,
     private readonly dailyJournal: RmDailyJournalService,
     private readonly store: Store,
     private readonly router: Router,
@@ -157,31 +143,21 @@ export class RmMorePage implements OnInit, OnDestroy {
     await loading.present();
     let failed = 0;
     try {
-      const assigns = await this.assignSync.syncPending();
-      const contacts = await this.contactSync.syncPending();
-      const controls = await this.fieldControlSync.syncPending();
-      const tontineControls = await this.tontineFieldControlSync.syncPending();
-      const carnets = await this.carnetSync.syncPending();
-      const creditCarnets = await this.creditCarnetSync.syncPending();
-      const closes = await this.closeSync.syncPending();
-      const synced = assigns.synced + contacts.synced + controls.synced + tontineControls.synced
-        + carnets.synced + creditCarnets.synced + closes.synced;
-      failed = assigns.failed + contacts.failed + controls.failed + tontineControls.failed
-        + carnets.failed + creditCarnets.failed + closes.failed;
-      const firstError = assigns.errors[0]
-        || contacts.errors[0]
-        || controls.errors[0]
-        || tontineControls.errors[0]
-        || carnets.errors[0]
-        || creditCarnets.errors[0]
-        || closes.errors[0];
-      if (failed === 0) {
-        await this.toast(`${synced} opération(s) synchronisée(s)`, 'success');
-      } else {
+      const outcome = await this.rmPendingSync.syncNow('plus');
+      failed = outcome.failed;
+      if (outcome.status === 'offline') {
+        failed = Math.max(failed, 1);
+        await this.toast('Le serveur ne répond pas. Vérifiez la connexion internet puis réessayez.', 'warning');
+      } else if (outcome.status === 'nothing' || (outcome.status === 'done' && failed === 0)) {
+        await this.toast(`${outcome.synced} opération(s) synchronisée(s)`, 'success');
+      } else if (outcome.status === 'done') {
+        const firstError = outcome.errors[0];
         await this.toast(
-          `${synced} OK · ${failed} échec(s)${firstError ? ' — ' + firstError : ''}`,
+          `${outcome.synced} OK · ${failed} échec(s)${firstError ? ' — ' + firstError : ''}`,
           'warning'
         );
+      } else {
+        await this.toast('Synchronisation indisponible pour le moment.', 'warning');
       }
     } catch (e: any) {
       failed = Math.max(failed, 1);

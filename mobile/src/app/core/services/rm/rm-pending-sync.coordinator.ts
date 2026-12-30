@@ -27,13 +27,14 @@ export interface RmPendingSyncOutcome {
   failed: number;
   /** Opérations encore en attente après la vague. */
   remaining: number;
+  errors: string[];
 }
 
-const IGNORED: RmPendingSyncOutcome = { status: 'ignored', synced: 0, failed: 0, remaining: 0 };
+const IGNORED: RmPendingSyncOutcome = { status: 'ignored', synced: 0, failed: 0, remaining: 0, errors: [] };
 
 /**
  * Envoie automatiquement les saisies RM en attente : retour du réseau, reprise de l'application,
- * connexion, ou à la demande (avant déconnexion). Une seule vague à la fois ; en cas d'échec,
+ * connexion, ou à la demande (Plus, avant déconnexion). Une seule vague à la fois ; en cas d'échec,
  * nouvelles tentatives espacées (1 s, 5 s, 15 s, 1 min) puis arrêt jusqu'au prochain déclencheur.
  */
 @Injectable({ providedIn: 'root' })
@@ -111,10 +112,10 @@ export class RmPendingSyncCoordinator {
       return { ...IGNORED, remaining: await this.safeRemaining() };
     }
     if (!(await this.pending.hasPending())) {
-      return { status: 'nothing', synced: 0, failed: 0, remaining: 0 };
+      return { status: 'nothing', synced: 0, failed: 0, remaining: 0, errors: [] };
     }
     if (!(await this.connectivity.checkBackendReachable(true))) {
-      return { status: 'offline', synced: 0, failed: 0, remaining: await this.safeRemaining() };
+      return { status: 'offline', synced: 0, failed: 0, remaining: await this.safeRemaining(), errors: [] };
     }
 
     this.syncing$.next(true);
@@ -131,7 +132,7 @@ export class RmPendingSyncCoordinator {
     } else {
       this.attempt = 0;
     }
-    return { status: 'done', synced: wave.synced, failed: wave.failed, remaining };
+    return { status: 'done', synced: wave.synced, failed: wave.failed, remaining, errors: wave.errors };
   }
 
   /** Chaque file est isolée : l'échec de l'une n'empêche pas l'envoi des autres. */

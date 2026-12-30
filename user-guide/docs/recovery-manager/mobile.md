@@ -126,7 +126,7 @@ L’onglet **Plus** est le point de contrôle de la journée. Il présente le pl
 
 | Action | Quand l’utiliser |
 |---|---|
-| **Synchroniser** | Après une période hors ligne ou avant la fin de tournée, pour transmettre les opérations en attente. |
+| **Synchroniser** | Après une période hors ligne ou avant la fin de tournée, pour transmettre les opérations en attente. Si un envoi est déjà en cours, l’application attend la fin de cet envoi. |
 | **Erreurs de synchronisation** | Pour consulter les opérations qui n’ont pas pu être envoyées, puis ouvrir le détail d’une ligne. |
 | **Télécharger le rapport du jour** | Pour enregistrer à nouveau le PDF des opérations du jour, ou l’ouvrir lorsque vous en avez besoin. |
 | **Actualiser le pack** | Lorsque le périmètre ou les informations téléchargées doivent être renouvelés. |
@@ -139,6 +139,7 @@ Traitez les erreurs affichées avant de recommencer une opération. Une opérati
 1. Ouvrez l’onglet **Plus**.
 2. Touchez **Erreurs de synchronisation**. La liste ne reprend que les opérations de votre tournée.
 3. Touchez une ligne pour lire le message, la date et les informations de l’opération.
+4. Touchez **Relancer l’envoi** pour renvoyer cette opération. Si l’envoi aboutit, la ligne quitte la liste. Sinon, l’opération reste en attente.
 
 Sur **Retards**, **Terrain** et **Clients**, la même erreur est signalée par l’icône d’avertissement sur la ligne concernée. Touchez l’icône pour arriver directement sur ce détail.
 

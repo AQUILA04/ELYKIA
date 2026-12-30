@@ -41,7 +41,7 @@ describe('RmPendingSyncCoordinator', () => {
     flushMicrotasks();
 
     syncs.forEach(s => expect(s.syncPending).toHaveBeenCalledTimes(1));
-    expect(outcome).toEqual({ status: 'done', synced: 3, failed: 0, remaining: 0 });
+    expect(outcome).toEqual({ status: 'done', synced: 3, failed: 0, remaining: 0, errors: [] });
   }));
 
   it('does nothing offline and keeps the queue untouched', fakeAsync(() => {

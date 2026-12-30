@@ -14,6 +14,8 @@ export interface RmPersistedOp {
 export class RmLocalStore {
   private readonly migratedQueues = new Set<string>();
   private readonly migratedScope = new Set<string>();
+  /** Une réécriture à la fois par file : DELETE + INSERT ne doivent pas s'entrelacer. */
+  private readonly saveChains = new Map<string, Promise<void>>();
 
   constructor(
     private readonly database: DatabaseService,
@@ -48,28 +50,54 @@ export class RmLocalStore {
   }
 
   async saveOps<T extends RmPersistedOp>(queueKey: string, ops: T[]): Promise<void> {
+    const previous = this.saveChains.get(queueKey) ?? Promise.resolve();
+    let release!: () => void;
+    const current = new Promise<void>(resolve => {
+      release = resolve;
+    });
+    const queued = previous.then(() => current, () => current);
+    this.saveChains.set(queueKey, queued);
+    await previous.catch(() => undefined);
+    try {
+      await this.rewriteOps(queueKey, ops);
+    } finally {
+      release();
+      if (this.saveChains.get(queueKey) === queued) {
+        this.saveChains.delete(queueKey);
+      }
+    }
+  }
+
+  /**
+   * Remplace toute la file en une transaction : le DELETE et les INSERT
+   * partent dans le même executeSet, pour ne pas laisser la table à moitié écrite
+   * ni réinsérer une clé encore présente.
+   */
+  private async rewriteOps<T extends RmPersistedOp>(queueKey: string, ops: T[]): Promise<void> {
     await this.database.initializeDatabaseOnce();
     const unique = dedupeByLocalId(ops);
-    await this.database.execute(
-      `DELETE FROM ${RM_OFFLINE_OPS_TABLE} WHERE queue_key = ?`,
-      [queueKey]
-    );
-    if (!unique.length) {
-      return;
-    }
-    await this.database.executeSet(unique.map((op, position) => ({
-      statement: `INSERT INTO ${RM_OFFLINE_OPS_TABLE}
+    const statements: Array<{ statement: string; values: unknown[] }> = [
+      {
+        statement: `DELETE FROM ${RM_OFFLINE_OPS_TABLE} WHERE queue_key = ?`,
+        values: [queueKey]
+      }
+    ];
+    unique.forEach((op, position) => {
+      statements.push({
+        statement: `INSERT INTO ${RM_OFFLINE_OPS_TABLE}
         (queue_key, local_id, payload, is_sync, sync_error_id, position)
         VALUES (?, ?, ?, ?, ?, ?)`,
-      values: [
-        queueKey,
-        op.localId,
-        JSON.stringify(op),
-        op.isSync ? 1 : 0,
-        op.syncErrorId ?? null,
-        position
-      ]
-    })));
+        values: [
+          queueKey,
+          op.localId,
+          JSON.stringify(op),
+          op.isSync ? 1 : 0,
+          op.syncErrorId ?? null,
+          position
+        ]
+      });
+    });
+    await this.database.executeSet(statements);
   }
 
   async loadScope(key: string): Promise<string | null> {

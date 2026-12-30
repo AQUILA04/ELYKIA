@@ -1,10 +1,12 @@
 # Contexte actif
 
-Arrêt au **2026-12-26** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de chaque bloc) et `git log --oneline -20`.
+Arrêt au **2026-12-30** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de chaque bloc) et `git log --oneline -20`.
 
 ## Versions en tête
 
-- Frontend **2.76.1** — Backend **1.74.5** — Mobile **2.59.3** — Espace client **0.17.4** (dernier incrément espace client : 2026-11-20).
+- Frontend **2.76.1** — Backend **1.74.5** — Mobile **2.59.4** — Espace client **0.17.4** (dernier incrément espace client : 2026-11-20).
+
+- **Synchro RM : file locale UNIQUE** (2026-12-30, Mobile 2.59.4). `RmLocalStore.saveOps` réécrit `rm_offline_ops` dans un seul `executeSet` (DELETE puis INSERT). Les mutations de file sont sérialisées. **Plus → Synchroniser** passe par `RmPendingSyncCoordinator`. **Relancer l’envoi** traite les erreurs `rm-*`. Cause terrain : 253 contrôles tontine `ExecuteSet: UNIQUE constraint failed: rm_offline_ops.queue_key`.
 
 - **Crédits couverts par le reliquat** (2026-12-26, Backend 1.74.5). La liste des retards affichait 0 FCFA net sans solder le crédit. `CreditReliquatAutoSettlementService` impute le reliquat et passe le crédit en `SETTLED` dès que l’avoir couvre tout le reste. Reliquat partiel : le crédit reste en cours. Rattrapage idempotent au démarrage (`REL-AUTO-{creditId}`).
 
