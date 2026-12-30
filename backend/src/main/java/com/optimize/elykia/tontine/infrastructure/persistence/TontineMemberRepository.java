@@ -430,6 +430,8 @@ public interface TontineMemberRepository extends GenericRepository<TontineMember
                 com.optimize.common.entities.enums.State state);
 
     @org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"client", "tontineSession"})
+    java.util.List<TontineMember> findByTontineSession_IdAndState(Long sessionId, State state);
+
     java.util.List<TontineMember> findByAcknowledgementStatusInAndStateOrderByRegistrationDateAsc(
             java.util.Collection<com.optimize.elykia.tontine.domain.TontineAcknowledgementStatus> statuses,
             com.optimize.common.entities.enums.State state);

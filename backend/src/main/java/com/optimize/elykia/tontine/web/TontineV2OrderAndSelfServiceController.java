@@ -226,7 +226,7 @@ public class TontineV2OrderAndSelfServiceController {
     }
 
     @PostMapping("/membership-requests/{id}/decision")
-    @PreAuthorize("hasAnyAuthority('" + UserPermissionConstant.EDIT_TONTINE + "', '" + UserPermissionConstant.TONTINE_SESSION_MANAGE + "', '" + UserPermissionConstant.ADMIN + "')")
+    @PreAuthorize("hasAnyAuthority('ROLE_TONTINE_MEMBERSHIP_VALIDATE', '" + UserPermissionConstant.EDIT_TONTINE + "', '" + UserPermissionConstant.TONTINE_SESSION_MANAGE + "', '" + UserPermissionConstant.ADMIN + "')")
     @Operation(summary = "Valider (en attribuant le commercial initiateur) ou refuser une demande d'adhésion")
     public ResponseEntity<TontineMembershipRequest> decideMembershipRequest(
             @PathVariable Long id,

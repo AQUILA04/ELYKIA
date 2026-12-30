@@ -42,6 +42,13 @@ public class TontinePackEnrollmentService {
     private final TontineMemberPackRepository memberPackRepository;
     private final org.springframework.context.ApplicationEventPublisher eventPublisher;
 
+    private TontineNotifier notifier;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public void setNotifier(TontineNotifier notifier) {
+        this.notifier = notifier;
+    }
+
     private static final List<TontinePackChangeStatus> OPEN_CHANGES =
             List.of(TontinePackChangeStatus.PENDING_APPROVAL, TontinePackChangeStatus.PENDING_REGULARIZATION);
 
@@ -76,6 +83,9 @@ public class TontinePackEnrollmentService {
             pack.setUpdatedAt(now);
         }
         packRepository.save(pack);
+        if (notifier != null) {
+            notifier.quotaLevel(pack);
+        }
 
         member.setTontinePackId(pack.getId());
         member.setFormulaType(TontineFormulaType.PACK);
@@ -237,6 +247,9 @@ public class TontinePackEnrollmentService {
         }
 
         TontineMemberPackHistory saved = packHistoryRepository.save(history);
+        if (notifier != null && saved.getStatus() == TontinePackChangeStatus.PENDING_APPROVAL) {
+            notifier.packChangeToDecide(saved.getId());
+        }
         return toView(saved);
     }
 
@@ -420,6 +433,9 @@ public class TontinePackEnrollmentService {
                 newPack.setUpdatedAt(now);
             }
             packRepository.save(newPack);
+            if (notifier != null) {
+                notifier.quotaLevel(newPack);
+            }
             member.setTontinePackId(newPack.getId());
             member.setFormulaType(TontineFormulaType.PACK);
             member.setPackChosenAt(now);

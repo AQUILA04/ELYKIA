@@ -16,7 +16,9 @@ export type AppNotificationType =
   | 'TONTINE_CATCHUP'
   | 'TONTINE_PAYMENT_DECLARATION'
   | 'CARNET_ECART'
-  | 'STAFF_ALERT';
+  | 'STAFF_ALERT'
+  | 'TONTINE_ENROLMENT'
+  | 'TONTINE_PACK';
 
 export interface AppNotificationItem {
   id: number;

@@ -43,6 +43,13 @@ public class TontineRmEnrolmentService {
     private final TontinePackOrderGenerationService orderGenerationService;
     private final Clock clock;
 
+    private TontineNotifier notifier;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public void setNotifier(TontineNotifier notifier) {
+        this.notifier = notifier;
+    }
+
     public TontineMemberRespDto enrol(RmEnrolmentDtos.EnrolRequest request) {
         var replay = tontineService.findOwnEnrolment(request.member());
         if (replay.isPresent()) {
@@ -97,6 +104,9 @@ public class TontineRmEnrolmentService {
         member.setAcknowledgedAt(LocalDateTime.now(clock));
         member.setRejectedReason(null);
         TontineMember saved = memberRepository.save(member);
+        if (notifier != null) {
+            notifier.enrolmentSettled(memberId);
+        }
         orderGenerationService.generateForLateMember(memberId);
         return toView(saved);
     }
@@ -109,7 +119,12 @@ public class TontineRmEnrolmentService {
         }
         member.setAcknowledgementStatus(TontineAcknowledgementStatus.REJECTED);
         member.setRejectedReason(reason.trim());
-        return toView(memberRepository.save(member));
+        TontineMember saved = memberRepository.save(member);
+        if (notifier != null) {
+            notifier.enrolmentSettled(memberId);
+            notifier.refused(saved, reason.trim());
+        }
+        return toView(saved);
     }
 
     /** RG-40 : le gestionnaire réattribue ; le nouveau commercial doit à son tour prendre en charge. */
@@ -126,7 +141,12 @@ public class TontineRmEnrolmentService {
         member.setReassignedBy(user.getUsername());
         member.setRejectedReason(null);
         member.setAcknowledgementStatus(TontineAcknowledgementStatus.PENDING);
-        return toView(memberRepository.save(member));
+        TontineMember saved = memberRepository.save(member);
+        if (notifier != null) {
+            notifier.enrolmentSettled(memberId);
+            notifier.awaitingTakeCharge(saved);
+        }
+        return toView(saved);
     }
 
     /** RG-40 : annulation d'une inscription non prise en charge et sans cotisation. */
@@ -142,6 +162,9 @@ public class TontineRmEnrolmentService {
         }
         member.setState(State.DELETED);
         memberRepository.save(member);
+        if (notifier != null) {
+            notifier.enrolmentSettled(memberId);
+        }
     }
 
     private TontineMember requireMember(Long memberId) {

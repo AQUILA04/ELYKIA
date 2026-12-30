@@ -175,6 +175,13 @@ public class CustomerNotificationService implements OrderCustomerNotificationPor
     }
 
     @Transactional
+    public void notifyContributionReminder(Long clientId, Long memberId, LocalDate date, double amount) {
+        createIfAbsent(CustomerNotificationType.TONTINE_CONTRIBUTION_REMINDER, clientId, memberId, date.toString(),
+                "Rappel de cotisation", "Pensez à votre cotisation tontine : " + formatAmount(amount) + ".",
+                amount, "/tontine", null);
+    }
+
+    @Transactional
     public void notifyOrderStatusChanged(Order order, OrderStatus newStatus) {
         if (order == null || order.getId() == null || order.getClient() == null
                 || order.getClient().getId() == null || newStatus == null) {

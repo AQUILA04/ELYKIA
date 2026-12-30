@@ -340,6 +340,13 @@ public class TontinePackTrackingAndDeliveryService {
      * Demande de substitution d'un article d'une livraison pack (PU-12, RG-28, CH-11).
      * Contrôle le statut non livré, la présence de l'article d'origine dans la livraison, l'agence et le stock remplaçant.
      */
+    private TontineNotifier notifier;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public void setNotifier(TontineNotifier notifier) {
+        this.notifier = notifier;
+    }
+
     @Transactional
     public TontinePackDtos.SubstitutionView requestSubstitution(
             Long deliveryId, TontinePackDtos.SubstitutionRequestDto request, Long callerAgencyId) {
@@ -371,7 +378,11 @@ public class TontinePackTrackingAndDeliveryService {
         sub.setStatus(TontinePackSubstitutionStatus.PENDING);
         sub.setRequestedBy(currentActor());
         sub.setCreatedAt(LocalDateTime.now(clock));
-        return toSubView(substitutionRepository.save(sub));
+        var saved = substitutionRepository.save(sub);
+        if (notifier != null) {
+            notifier.substitutionRequested(saved.getId());
+        }
+        return toSubView(saved);
     }
 
     /**

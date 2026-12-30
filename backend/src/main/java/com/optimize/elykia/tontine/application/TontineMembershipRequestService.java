@@ -6,6 +6,7 @@ import com.optimize.common.entities.exception.ResourceNotFoundException;
 import com.optimize.common.securities.models.User;
 import com.optimize.common.securities.security.agency.AgencyContext;
 import com.optimize.common.securities.security.services.UserService;
+import com.optimize.elykia.shared.security.CollectorAudienceSecurity;
 import com.optimize.elykia.client.entity.Client;
 import com.optimize.elykia.client.service.ClientService;
 import com.optimize.elykia.tontine.domain.*;
@@ -148,7 +149,11 @@ public class TontineMembershipRequestService {
         request.setTontinePackId(tontinePackId);
         membershipFeeService.attachCustomerFeeOnSubmit(request, session, membershipFeeAmount);
         try {
-            return requestRepository.save(request);
+            TontineMembershipRequest saved = requestRepository.save(request);
+            if (notifier != null && tontinePackId != null) {
+                notifier.adhesionRequestWithPack(saved.getId(), client.getFullName());
+            }
+            return saved;
         } catch (org.springframework.dao.DataIntegrityViolationException ex) {
             String detail = ex.getMostSpecificCause() != null ? ex.getMostSpecificCause().getMessage() : ex.getMessage();
             if (detail != null && detail.contains("uk_tontine_membership_req_pending")) {
@@ -172,6 +177,15 @@ public class TontineMembershipRequestService {
                 clientId, sessionId, TontineRequestStatus.PENDING);
     }
 
+        static final String VALIDATE_PERMISSION = "ROLE_TONTINE_MEMBERSHIP_VALIDATE";
+
+    private TontineNotifier notifier;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public void setNotifier(TontineNotifier notifier) {
+        this.notifier = notifier;
+    }
+
     @Transactional
     public TontineMembershipRequest decide(
             Long requestId,
@@ -186,6 +200,7 @@ public class TontineMembershipRequestService {
         }
 
         User decider = userService.getCurrentUser();
+        assertMayDecide(decider, request);
         String deciderUsername = decider != null && StringUtils.hasText(decider.getUsername())
                 ? decider.getUsername() : "system";
 
@@ -236,7 +251,29 @@ public class TontineMembershipRequestService {
         request.setDecidedBy(deciderUsername);
         request.setDecidedAt(LocalDateTime.now(clock));
         request.setDecisionNote(StringUtils.hasText(decisionNote) ? decisionNote.trim() : null);
+        if (notifier != null) {
+            notifier.adhesionRequestDecided(requestId);
+        }
         return requestRepository.save(request);
+    }
+
+    /**
+     * Droits v3.0 : jamais le chef de recouvrement ; un commercial seulement s'il est habilité, et pour ses clients.
+     */
+    private void assertMayDecide(User decider, TontineMembershipRequest request) {
+        if (TontineEnrolmentActors.isRecoveryManagerOnly(decider)) {
+            throw new CustomValidationException("Le chef de recouvrement ne valide pas les demandes d'adhésion.");
+        }
+        if (!CollectorAudienceSecurity.isPromoterOnly(decider)) {
+            return;
+        }
+        boolean authorised = org.springframework.security.core.context.SecurityContextHolder.getContext()
+                .getAuthentication().getAuthorities().stream()
+                .anyMatch(a -> VALIDATE_PERMISSION.equals(a.getAuthority()));
+        Client client = clientService.getById(request.getClientId());
+        if (!authorised || !CollectorAudienceSecurity.matchesTontineCollector(decider, client.getTontineCollector())) {
+            throw new CustomValidationException("Vous n'êtes pas habilité à traiter cette demande d'adhésion.");
+        }
     }
 
     @Transactional(readOnly = true)

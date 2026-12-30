@@ -54,6 +54,8 @@ public interface AppNotificationRepository extends BaseRepository<AppNotificatio
                           UPPER(n.tontineCollector) = UPPER(:username)
                           OR (n.tontineCollector IS NULL AND UPPER(n.targetCollector) = UPPER(:username))
                      ))
+                 OR (n.type = com.optimize.elykia.notification.api.AppNotificationType.TONTINE_ENROLMENT
+                     AND UPPER(n.tontineCollector) = UPPER(:username))
                  OR (n.type = com.optimize.elykia.notification.api.AppNotificationType.CARNET_ECART
                      AND UPPER(n.targetCollector) = UPPER(:username))
               )
@@ -87,6 +89,8 @@ public interface AppNotificationRepository extends BaseRepository<AppNotificatio
                           UPPER(n.tontineCollector) = UPPER(:username)
                           OR (n.tontineCollector IS NULL AND UPPER(n.targetCollector) = UPPER(:username))
                      ))
+                 OR (n.type = com.optimize.elykia.notification.api.AppNotificationType.TONTINE_ENROLMENT
+                     AND UPPER(n.tontineCollector) = UPPER(:username))
                  OR (n.type = com.optimize.elykia.notification.api.AppNotificationType.CARNET_ECART
                      AND UPPER(n.targetCollector) = UPPER(:username))
               )
@@ -132,6 +136,8 @@ public interface AppNotificationRepository extends BaseRepository<AppNotificatio
                           UPPER(n.tontineCollector) = UPPER(:username)
                           OR (n.tontineCollector IS NULL AND UPPER(n.targetCollector) = UPPER(:username))
                      ))
+                 OR (n.type = com.optimize.elykia.notification.api.AppNotificationType.TONTINE_ENROLMENT
+                     AND UPPER(n.tontineCollector) = UPPER(:username))
                  OR (n.type = com.optimize.elykia.notification.api.AppNotificationType.CARNET_ECART
                      AND UPPER(n.targetCollector) = UPPER(:username))
               )

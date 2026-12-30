@@ -27,3 +27,24 @@ Un pack déjà actif peut être modifié : si la composition change, une nouvell
 2. **Archiver** retire le pack des nouveaux usages. Un pack déjà utilisé par une offre ne se supprime pas.
 
 Les packs déjà présents dans une édition de tontine ont été repris dans ce catalogue et restent liés à leur offre. Les membres inscrits conservent le même pack.
+
+## Inscriptions au contrôle
+
+Ouvrez **Tontine > Inscriptions au contrôle**. L'écran montre les inscriptions en attente, prises en charge, refusées ou faites après clôture, le délai moyen de prise en charge, les écarts de carnet et le nombre de packs par membre.
+
+- **Excel (CSV)** télécharge le tableau ; **PDF (imprimer)** ouvre l'impression du navigateur.
+- **Vie d'un pack** : choisissez un pack pour voir ses éditions et l'historique de sa composition.
+
+<!-- CAPTURE À INSÉRER : inscriptions au contrôle -->
+
+## Notifications des packs
+
+Vous êtes prévenu quand une offre est publiée, qu'un quota atteint 90 % ou 100 %, qu'une demande d'adhésion avec pack, un changement de pack ou une substitution attend une décision, qu'une prise en charge tarde (2 jours par défaut, réglage `TONTINE_ENROLMENT_ACK_DELAY_DAYS`), et chaque lundi avec une synthèse des retards et des besoins. Le commercial est prévenu des inscriptions de ses clients à prendre en charge.
+
+## Rappel de cotisation aux clients
+
+Désactivé par défaut. Pour l'activer, saisissez les jours dans le paramètre `TONTINE_CONTRIBUTION_REMINDER_DAYS` (par exemple `MONDAY,THURSDAY`). Avec `TONTINE_CONTRIBUTION_REMINDER_MODE=CUMULATED`, le montant couvre les jours depuis le rappel précédent ; sinon c'est une seule mise. Le client le lit dans les notifications de son espace.
+
+## Demandes d'adhésion
+
+Le secrétariat et le gestionnaire les valident. Un commercial ne le peut que s'il a reçu le droit `ROLE_TONTINE_MEMBERSHIP_VALIDATE`, et seulement pour ses clients. Le chef de recouvrement ne les valide jamais.

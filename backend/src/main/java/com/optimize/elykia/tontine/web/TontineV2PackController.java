@@ -43,6 +43,7 @@ public class TontineV2PackController {
     private final TontinePackEnrollmentService enrollmentService;
     private final com.optimize.elykia.tontine.application.TontineService tontineService;
     private final TontinePackTrackingAndDeliveryService trackingService;
+    private final com.optimize.elykia.tontine.application.TontinePackReportService reportService;
 
     @GetMapping
     @PreAuthorize(VIEW)
@@ -70,6 +71,18 @@ public class TontineV2PackController {
     public ResponseEntity<Response> getOne(@PathVariable Long id, Authentication auth) {
         return ResponseEntity.ok(ResponseUtil.successResponse(
                 catalogService.getPack(id, canSeeFinancials(auth))));
+    }
+
+    @GetMapping("/{id}/life")
+    @PreAuthorize(VIEW)
+    public ResponseEntity<Response> life(@PathVariable Long id) {
+        return ResponseEntity.ok(ResponseUtil.successResponse(reportService.packLife(id)));
+    }
+
+    @GetMapping("/reports/control")
+    @PreAuthorize(VIEW)
+    public ResponseEntity<Response> controlReport(@RequestParam Long sessionId) {
+        return ResponseEntity.ok(ResponseUtil.successResponse(reportService.controlReport(sessionId)));
     }
 
     @GetMapping("/{id}/history")

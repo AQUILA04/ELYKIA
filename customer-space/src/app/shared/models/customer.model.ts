@@ -412,7 +412,8 @@ export type CustomerNotificationType =
   | 'CREDIT_PAYMENT_REJECTED'
   | 'TONTINE_PAYMENT_VALIDATED'
   | 'TONTINE_PAYMENT_REJECTED'
-  | 'ORDER_STATUS_CHANGED';
+  | 'ORDER_STATUS_CHANGED'
+  | 'TONTINE_CONTRIBUTION_REMINDER';
 
 export interface CustomerNotification {
   id: number;

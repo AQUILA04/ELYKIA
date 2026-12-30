@@ -11,6 +11,17 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ## Backend
 
+### [2.59.0] - 2026-12-30
+
+#### Ajouté
+- Notifications des packs et de la prise en charge (inscription à prendre en charge, automatique, refusée, en retard, après clôture ; offre publiée ; quota à 90 % et 100 % ; demande d’adhésion avec pack ; changement et substitution à valider ; synthèse du lundi). Flyway `V175`.
+- Rapports `inscriptions au contrôle` et `vie d’un pack` (`/api/v2/tontine/packs/reports/control`, `/{id}/life`), sans coût ni marge.
+- Rappel de cotisation dans l’espace client, désactivé tant que `TONTINE_CONTRIBUTION_REMINDER_DAYS` est vide. Aucune part société dans le message.
+- Droit `ROLE_TONTINE_MEMBERSHIP_VALIDATE` : un commercial ne valide les demandes d’adhésion que s’il est habilité, pour ses clients. Créé sans attribution.
+
+#### Modifié
+- Le chef de recouvrement ne peut plus valider une demande d’adhésion.
+
 ### [2.58.4] - 2026-12-30
 
 #### Ajouté
@@ -163,6 +174,11 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 - `createPack`, `updatePack` et `duplicatePack` (composition libre), à retirer après la mise en production.
 
 ## Frontend
+
+### [3.39.0] - 2026-12-30
+
+#### Ajouté
+- Écran **Tontine > Inscriptions au contrôle** : suivi des prises en charge, packs par membre, vie d’un pack, export Excel (CSV) et PDF (impression).
 
 ### [3.38.2] - 2026-12-30
 
@@ -1289,6 +1305,11 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 - L'écran de synchronisation revérifie la caisse à l'entrée, et la réinitialisation de synchro conserve l'état de caisse.
 
 ## Customer-space — [0.27.7] — 2026-12-29
+
+### [0.27.9] - 2026-12-30
+
+#### Ajouté
+- Icône du rappel de cotisation tontine dans les notifications.
 
 ### Fixed
 

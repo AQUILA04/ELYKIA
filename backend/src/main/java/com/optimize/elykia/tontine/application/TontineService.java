@@ -581,7 +581,29 @@ public class TontineService extends GenericService<TontineMember, Long> {
             metricsPublisher.tontineMemberRegistered(client.getCollector());
         }
 
+        notifyEnrolment(savedMember);
         return TontineMemberRespDto.fromTontineMember(savedMember);
+    }
+
+    private TontineNotifier notifier;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public void setNotifier(TontineNotifier notifier) {
+        this.notifier = notifier;
+    }
+
+    private void notifyEnrolment(TontineMember member) {
+        if (notifier == null) {
+            return;
+        }
+        if (member.getAcknowledgementStatus() == TontineAcknowledgementStatus.PENDING) {
+            notifier.awaitingTakeCharge(member);
+        } else if ("ACCEPTATION_DIRECTE".equals(member.getAcknowledgedBy())) {
+            notifier.autoAcknowledged(member);
+        }
+        if (Boolean.TRUE.equals(member.getLateEnrolment())) {
+            notifier.lateEnrolment(member);
+        }
     }
 
     /** CH-23 : l'inscription du chef attend le commercial, sauf si l'acceptation directe est activée. */

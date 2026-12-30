@@ -33,6 +33,8 @@ public interface TontinePackRepository extends JpaRepository<TontinePack, Long> 
 
     List<TontinePack> findByTontineSessionIdOrderByPackPriceAsc(Long tontineSessionId);
 
+    List<TontinePack> findByCatalogPackIdOrderByTontineSessionIdDesc(Long catalogPackId);
+
     List<TontinePack> findByTontineSessionIdAndStatusOrderByPackPriceAsc(
             Long tontineSessionId, TontinePackStatus status);
 

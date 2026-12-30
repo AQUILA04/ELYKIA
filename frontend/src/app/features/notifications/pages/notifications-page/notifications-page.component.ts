@@ -104,6 +104,10 @@ export class NotificationsPageComponent implements OnInit, OnDestroy {
         return 'Cotisation tontine';
       case 'CARNET_ECART':
         return 'Écart de carnet';
+      case 'TONTINE_ENROLMENT':
+        return 'Prise en charge';
+      case 'TONTINE_PACK':
+        return 'Packs tontine';
       case 'STAFF_ALERT':
         return 'Personnel';
       default:
