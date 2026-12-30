@@ -420,6 +420,9 @@ public class TontineService extends GenericService<TontineMember, Long> {
             pageable = memberPage.nextPageable();
         } while (memberPage.hasNext());
 
+        if (eventPublisher != null) {
+            eventPublisher.publishEvent(new com.optimize.elykia.tontine.event.TontineCollectionClosedEvent(session.getId()));
+        }
         log.info("Session tontine {} clôturée manuellement pour l'année {}.", session.getId(), session.getYear());
         return session;
     }

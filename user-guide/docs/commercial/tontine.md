@@ -266,6 +266,10 @@ Dans le menu latéral gauche, cliquez sur **Tontines** puis sur **Livraison**. C
 4. **Demande de stock (en attente)** prépare la même demande pour toutes les livraisons **En attente** du filtre, qui ne sont pas déjà dans une demande de stock. La fenêtre rappelle, par commercial, chaque article avec son conditionnement, sa quantité et son montant.
 5. Quand la demande de stock est validée, les commandes liées encore **En attente** passent à **Validée**. La remise au membre se fait toujours avec **Livrer**, sur la fiche du membre.
 
+### Commandes de pack créées à la clôture
+
+Quand la collecte d'une session est clôturée, une **commande en attente** est créée pour chaque membre en pack, avec les articles de tous ses packs au prix des packs. Validez-les par lot comme les autres commandes. Un membre qui attend sa prise en charge n'a pas de commande : elle est créée à la prise en charge. Si la commande existe déjà, rien n'est ajouté.
+
 ### Commandes, date prévue et annulation
 1. Ouvrez **Tontines > Commandes**.
 2. Sur une commande pas encore remise, **Changer la date prévue** enregistre uniquement le jour convenu. Les articles et le montant restent les mêmes.

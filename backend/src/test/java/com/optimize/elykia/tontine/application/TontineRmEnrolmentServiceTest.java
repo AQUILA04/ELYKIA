@@ -44,7 +44,7 @@ class TontineRmEnrolmentServiceTest {
     void setUp() {
         service = new TontineRmEnrolmentService(tontineService, mock(TontineMemberFieldControlService.class),
                 memberRepository, sessionRepository, mock(ClientCollectorAssignmentService.class), userService,
-                Clock.systemUTC());
+                mock(TontinePackOrderGenerationService.class), Clock.systemUTC());
         Client client = mock(Client.class);
         when(client.getTontineCollector()).thenReturn("com001");
         member = new TontineMember();
