@@ -30,4 +30,10 @@ public record ArticleSubstituteDto(
                 sortOrder
         );
     }
+
+    /** Pour un client : sans le prix d'achat. */
+    public ArticleSubstituteDto withoutPurchasePrice() {
+        return new ArticleSubstituteDto(articleId, code, name, commercialName, type, sellingPrice,
+                creditSalePrice, null, availableQuantity, coversRequestedQuantity, sortOrder);
+    }
 }

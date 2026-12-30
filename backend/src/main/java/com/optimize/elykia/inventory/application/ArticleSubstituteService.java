@@ -157,10 +157,20 @@ public class ArticleSubstituteService {
             String channel,
             String commercialUsername,
             Integer requestedQuantity) {
+        return findAvailableSubstitutes(articleId, channel, commercialUsername, requestedQuantity, null);
+    }
+
+    /** Variante pour un appelant sans agence de travail (espace client) : le stock lu est celui de {@code requestedAgencyId}. */
+    public List<ArticleSubstituteDto> findAvailableSubstitutes(
+            Long articleId,
+            String channel,
+            String commercialUsername,
+            Integer requestedQuantity,
+            Long requestedAgencyId) {
         Articles source = requireArticle(articleId);
         String expectedType = normalizeType(source.getType());
         int qty = requestedQuantity != null && requestedQuantity > 0 ? requestedQuantity : 1;
-        Long agencyId = resolveAgencyId();
+        Long agencyId = requestedAgencyId != null ? requestedAgencyId : resolveAgencyId();
         boolean commercialChannel = isCommercialChannel(channel);
 
         List<ArticleSubstitute> configured = substituteRepository.findByArticleIdOrdered(articleId);
