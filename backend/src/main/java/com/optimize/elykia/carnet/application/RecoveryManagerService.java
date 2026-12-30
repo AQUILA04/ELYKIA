@@ -151,6 +151,7 @@ public class RecoveryManagerService {
 
         // Remise terrain = cash réellement encaissé (hors reliquat déjà chez l'entreprise)
         eventPublisher.publishEvent(new RecoveryManagerCollectionEvent(this, credit.getCollector(), amounts.cash()));
+        eventPublisher.publishEvent(new com.optimize.elykia.carnet.event.RecoveryManagerCreditCollectedEvent(credit.getId(), amounts.cash()));
 
         return operation;
     }
@@ -209,6 +210,10 @@ public class RecoveryManagerService {
                                                     String recoveryManagerUsername, Long timelineId,
                                                     double cashCollected) {
         RecoveryManagerOperation operation = new RecoveryManagerOperation();
+        Long agencyId = credit.getAgencyId() != null
+                ? credit.getAgencyId()
+                : com.optimize.common.securities.security.agency.AgencyContext.getCurrentAgencyId();
+        operation.setAgencyId(agencyId);
         operation.setRecoveryManagerUsername(recoveryManagerUsername);
         operation.setCommercialUsername(credit.getCollector());
         operation.setCreditId(item.getCreditId());
@@ -217,10 +222,24 @@ public class RecoveryManagerService {
         operation.setIsPartial(item.getIsPartial());
         operation.setOriginalAmountRemaining(credit.getTotalAmountRemaining());
         operation.setOperationDate(LocalDate.now());
-        operation.setReference(resolveOperationReference(item));
+        String reference = resolveOperationReference(item);
+        operation.setReference(reference);
+        operation.setReceiptNumber(reference);
+        operation.setAuthenticityCode(generateUniqueAuthenticityCode());
+        operation.setStatus(com.optimize.elykia.carnet.domain.RecoveryManagerOperationStatus.ACTIVE);
         operation.setClientName(getClientFullName(credit));
         operation.setCreditReference(credit.getReference());
         return operation;
+    }
+
+    private String generateUniqueAuthenticityCode() {
+        for (int attempt = 0; attempt < 10; attempt++) {
+            String code = com.optimize.elykia.finance.domain.FinanceAuthenticityCodes.generate();
+            if (!operationRepository.existsByAuthenticityCode(code)) {
+                return code;
+            }
+        }
+        return com.optimize.elykia.finance.domain.FinanceAuthenticityCodes.generate();
     }
 
     private String resolveOperationReference(CreditCloseItemDto item) {

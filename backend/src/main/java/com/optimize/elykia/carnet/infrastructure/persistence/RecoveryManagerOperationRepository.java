@@ -15,11 +15,31 @@ import java.util.Optional;
 @Repository
 public interface RecoveryManagerOperationRepository extends GenericRepository<RecoveryManagerOperation, Long> {
 
-    boolean existsByCreditIdAndOperationDate(Long creditId, LocalDate operationDate);
+    @Query("SELECT CASE WHEN COUNT(r) > 0 THEN true ELSE false END FROM RecoveryManagerOperation r " +
+            "WHERE r.creditId = :creditId AND r.operationDate = :operationDate " +
+            "AND r.status = com.optimize.elykia.carnet.domain.RecoveryManagerOperationStatus.ACTIVE")
+    boolean existsByCreditIdAndOperationDate(@Param("creditId") Long creditId,
+                                             @Param("operationDate") LocalDate operationDate);
 
     boolean existsByReference(String reference);
 
     Optional<RecoveryManagerOperation> findByReference(String reference);
+
+    Optional<RecoveryManagerOperation> findByAuthenticityCode(String authenticityCode);
+
+    boolean existsByAuthenticityCode(String authenticityCode);
+
+    List<RecoveryManagerOperation> findByRemittanceId(Long remittanceId);
+
+    @Query("SELECT r FROM RecoveryManagerOperation r " +
+            "WHERE r.recoveryManagerUsername = :recoveryManagerUsername " +
+            "AND r.status = com.optimize.elykia.carnet.domain.RecoveryManagerOperationStatus.ACTIVE " +
+            "AND r.remittanceId IS NULL " +
+            "AND (:agencyId IS NULL OR r.agencyId = :agencyId) " +
+            "ORDER BY r.operationDate ASC, r.id ASC")
+    List<RecoveryManagerOperation> findPendingForRemittance(
+            @Param("agencyId") Long agencyId,
+            @Param("recoveryManagerUsername") String recoveryManagerUsername);
 
     @Query("SELECT r FROM RecoveryManagerOperation r " +
             "WHERE r.operationDate BETWEEN :startDate AND :endDate " +
@@ -34,6 +54,7 @@ public interface RecoveryManagerOperationRepository extends GenericRepository<Re
 
     @Query("SELECT r.commercialUsername, COUNT(r), SUM(r.amountCollected) FROM RecoveryManagerOperation r " +
             "WHERE r.operationDate BETWEEN :startDate AND :endDate " +
+            "AND r.status = com.optimize.elykia.carnet.domain.RecoveryManagerOperationStatus.ACTIVE " +
             "AND (:recoveryManagerUsername IS NULL OR r.recoveryManagerUsername = :recoveryManagerUsername) " +
             "AND (:commercialUsername IS NULL OR r.commercialUsername = :commercialUsername) " +
             "GROUP BY r.commercialUsername")
@@ -45,6 +66,7 @@ public interface RecoveryManagerOperationRepository extends GenericRepository<Re
 
     @Query("SELECT COUNT(DISTINCT r.commercialUsername) FROM RecoveryManagerOperation r " +
             "WHERE r.operationDate BETWEEN :startDate AND :endDate " +
+            "AND r.status = com.optimize.elykia.carnet.domain.RecoveryManagerOperationStatus.ACTIVE " +
             "AND (:recoveryManagerUsername IS NULL OR r.recoveryManagerUsername = :recoveryManagerUsername) " +
             "AND (:commercialUsername IS NULL OR r.commercialUsername = :commercialUsername)")
     Integer countDistinctCommercials(
@@ -55,6 +77,7 @@ public interface RecoveryManagerOperationRepository extends GenericRepository<Re
 
     @Query("SELECT COALESCE(SUM(r.amountCollected), 0) FROM RecoveryManagerOperation r " +
             "WHERE r.operationDate BETWEEN :startDate AND :endDate " +
+            "AND r.status = com.optimize.elykia.carnet.domain.RecoveryManagerOperationStatus.ACTIVE " +
             "AND (:recoveryManagerUsername IS NULL OR r.recoveryManagerUsername = :recoveryManagerUsername) " +
             "AND (:commercialUsername IS NULL OR r.commercialUsername = :commercialUsername)")
     Double sumAmountCollected(
@@ -65,6 +88,7 @@ public interface RecoveryManagerOperationRepository extends GenericRepository<Re
 
     @Query("SELECT COUNT(r) FROM RecoveryManagerOperation r " +
             "WHERE r.operationDate BETWEEN :startDate AND :endDate " +
+            "AND r.status = com.optimize.elykia.carnet.domain.RecoveryManagerOperationStatus.ACTIVE " +
             "AND (:recoveryManagerUsername IS NULL OR r.recoveryManagerUsername = :recoveryManagerUsername) " +
             "AND (:commercialUsername IS NULL OR r.commercialUsername = :commercialUsername)")
     Integer countOperations(
@@ -75,6 +99,7 @@ public interface RecoveryManagerOperationRepository extends GenericRepository<Re
 
     @Query("SELECT COUNT(r) FROM RecoveryManagerOperation r " +
             "WHERE r.operationDate BETWEEN :startDate AND :endDate " +
+            "AND r.status = com.optimize.elykia.carnet.domain.RecoveryManagerOperationStatus.ACTIVE " +
             "AND (:recoveryManagerUsername IS NULL OR r.recoveryManagerUsername = :recoveryManagerUsername) " +
             "AND (:commercialUsername IS NULL OR r.commercialUsername = :commercialUsername) " +
             "AND r.isPartial = :partial")
@@ -88,6 +113,7 @@ public interface RecoveryManagerOperationRepository extends GenericRepository<Re
     /** Recouvré par jour : date, nombre d'opérations, montant. Board de recouvrement (tendance). */
     @Query("SELECT r.operationDate, COUNT(r), COALESCE(SUM(r.amountCollected), 0) FROM RecoveryManagerOperation r " +
             "WHERE r.operationDate BETWEEN :startDate AND :endDate " +
+            "AND r.status = com.optimize.elykia.carnet.domain.RecoveryManagerOperationStatus.ACTIVE " +
             "AND (:recoveryManagerUsername IS NULL OR r.recoveryManagerUsername = :recoveryManagerUsername) " +
             "AND (:commercialUsername IS NULL OR r.commercialUsername = :commercialUsername) " +
             "GROUP BY r.operationDate")
@@ -100,6 +126,7 @@ public interface RecoveryManagerOperationRepository extends GenericRepository<Re
     /** Par chef : nom, nombre d'opérations, montant. Board de recouvrement (vue équipe). */
     @Query("SELECT r.recoveryManagerUsername, COUNT(r), COALESCE(SUM(r.amountCollected), 0) FROM RecoveryManagerOperation r " +
             "WHERE r.operationDate BETWEEN :startDate AND :endDate " +
+            "AND r.status = com.optimize.elykia.carnet.domain.RecoveryManagerOperationStatus.ACTIVE " +
             "AND (:commercialUsername IS NULL OR r.commercialUsername = :commercialUsername) " +
             "GROUP BY r.recoveryManagerUsername")
     List<Object[]> summarizeByRecoveryManager(
@@ -109,6 +136,8 @@ public interface RecoveryManagerOperationRepository extends GenericRepository<Re
 
     /** Dernière date d'opération de chaque chef, jusqu'à la date donnée incluse. */
     @Query("SELECT r.recoveryManagerUsername, MAX(r.operationDate) FROM RecoveryManagerOperation r " +
-            "WHERE r.operationDate <= :endDate GROUP BY r.recoveryManagerUsername")
+            "WHERE r.operationDate <= :endDate " +
+            "AND r.status = com.optimize.elykia.carnet.domain.RecoveryManagerOperationStatus.ACTIVE " +
+            "GROUP BY r.recoveryManagerUsername")
     List<Object[]> findLastOperationDateByRecoveryManager(@Param("endDate") LocalDate endDate);
 }

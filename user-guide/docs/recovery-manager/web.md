@@ -126,4 +126,18 @@ Sans chef choisi, la liste **Chef de recouvrement** affiche **Tous les chefs**. 
 
 La ligne **Équipe** totalise les chefs ; sa couverture compte une seule fois un dossier contrôlé par deux chefs. Un point d’attention signale aussi un chef **sans opération depuis 5 jours** ou plus. Le nom d’un chef ouvre sa vue ; choisissez **Tous les chefs** dans la liste pour revenir. L’activité terrain, le détail des opérations et l’export PDF ne s’affichent que pour un chef choisi.
 
-Utilisez l’export uniquement après contrôle de la période et des filtres. Un montant de recouvrement terrain n’est pas automatiquement une remise au gestionnaire : la remise suit son propre circuit de trésorerie.
+Utilisez l’export uniquement après contrôle de la période et des filtres. Un montant de recouvrement terrain fait désormais l'objet d'un **bordereau de remise RM** dédié vers la caisse agence.
+
+## Hub Recouvrement terrain (`/recovery`)
+
+Le Chef de recouvrement dispose d'une section dédiée **Recouvrement terrain** dans le module **Ventes & Recouvrement** :
+
+| Écran | Adresse | Utilisation |
+|---|---|---|
+| **Cockpit Recouvrement** | `/recovery` | Balance âgée des retards (`1-7 j`, `8-30 j`, `31-60 j`, `61-90 j`, `>90 j`), dossiers en **pré-recouvrement** (actions préventives avant échéance, sans encaissement RM), et matrice de risque par commercial et par localité. |
+| **Tournées & Plans du jour** | `/recovery/tours` | Préparer ou clôturer la tournée du jour depuis le bureau (synchronisée avec l'application mobile) et consulter l'historique des tournées (visites, clôtures, encaissé). |
+| **Promesses & Relances** | `/recovery/promises` | Consigner une visite terrain, un appel ou un message WhatsApp/SMS, créer une promesse de paiement (PTP) et suivre les promesses en cours, tenues ou cassées (rapprochées automatiquement à l'encaissement). |
+| **Dossiers & Contentieux** | `/recovery/cases` | Classer les dossiers sensibles (`WATCHLIST`, `UNREACHABLE`, `DISPUTED`, `LITIGATION`, `WRITE_OFF_PROPOSED`), escalader au gestionnaire et lire les décisions rendues. |
+| **Caisse & Remises RM** | `/recovery/remittances` | Consulter le cash en main ventilé par commercial, soumettre un bordereau de remise à la caisse agence, télécharger les reçus clients et bordereaux PDF authentifiés (`ELY-XXXX-XXXX`), et suivre les demandes d'annulation encadrées. |
+| **Écarts de carnet** | `/carnet-ecarts` | Consulter en lecture les écarts issus de vos propres contrôles (en attente, acceptés, rejetés avec motif du commercial) et escalader un écart rejeté au gestionnaire. |
+

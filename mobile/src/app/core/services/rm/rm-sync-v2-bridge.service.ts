@@ -30,7 +30,9 @@ export type RmV2AggregateType =
   | 'RM_TONTINE_CARNET_VERIFICATION'
   | 'RM_CREDIT_CARNET_VERIFICATION'
   | 'RM_SOCIETY_SHARE'
-  | 'RM_CLOSE_CREDIT';
+  | 'RM_CLOSE_CREDIT'
+  | 'RM_FIELD_VISIT'
+  | 'RM_PAYMENT_PROMISE';
 
 export interface RmV2WriteOutcome<T = Record<string, any>> {
   status: 'online' | 'offline' | 'v2_unavailable';

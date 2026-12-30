@@ -45,6 +45,13 @@
         </ion-label>
         <ion-badge *ngIf="pendingErrorCount" color="danger" slot="end">{{ pendingErrorCount }}</ion-badge>
       </ion-item>
+      <ion-item button detail routerLink="/rm-tabs/hub" data-testid="e2e-rm-more-hub">
+        <ion-icon name="briefcase-outline" slot="start"></ion-icon>
+        <ion-label>
+          <h3>Espace RM Complet</h3>
+          <p>Visites &amp; promesses, ma caisse, mes écarts, inscriptions tontine</p>
+        </ion-label>
+      </ion-item>
       <ion-item button detail routerLink="/my-remuneration" data-testid="e2e-rm-more-my-remuneration">
         <ion-icon name="wallet-outline" slot="start"></ion-icon>
         <ion-label>Ma rémunération</ion-label>

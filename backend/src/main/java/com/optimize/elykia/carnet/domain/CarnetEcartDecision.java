@@ -80,4 +80,16 @@ public class CarnetEcartDecision extends BaseEntity<String> {
 
     @Column(name = "operation_date")
     private LocalDate operationDate;
+
+    @Column(name = "escalated", nullable = false)
+    private boolean escalated = false;
+
+    @Column(name = "escalated_at")
+    private LocalDateTime escalatedAt;
+
+    @Column(name = "escalated_by", length = 100)
+    private String escalatedBy;
+
+    @Column(name = "escalation_note", length = 1000)
+    private String escalationNote;
 }

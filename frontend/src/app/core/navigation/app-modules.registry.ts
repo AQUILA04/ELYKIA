@@ -69,6 +69,7 @@ export const APP_MODULES: readonly AppModule[] = [
       '/credit',
       '/debts',
       '/carnet-ecarts',
+      '/recovery',
     ],
     sections: [
       {
@@ -193,6 +194,46 @@ export const APP_MODULES: readonly AppModule[] = [
             icon: 'history',
             route: '/stock/credit/rattrapage',
             permissions: ['ROLE_RATTRAPAGE'],
+          },
+        ],
+      },
+      {
+        title: 'Recouvrement terrain',
+        items: [
+          {
+            id: 'sale.recovery-cockpit',
+            label: 'Cockpit Recouvrement',
+            icon: 'dashboard',
+            route: '/recovery',
+            permissions: ['ROLE_RECOVERY_MANAGER', 'ROLE_GESTIONNAIRE', 'ROLE_ADMIN', 'ROLE_REPORT'],
+          },
+          {
+            id: 'sale.recovery-tours',
+            label: 'Tournées & Plans du jour',
+            icon: 'map',
+            route: '/recovery/tours',
+            permissions: ['ROLE_RECOVERY_MANAGER', 'ROLE_GESTIONNAIRE', 'ROLE_ADMIN'],
+          },
+          {
+            id: 'sale.recovery-promises',
+            label: 'Promesses & Relances',
+            icon: 'event_note',
+            route: '/recovery/promises',
+            permissions: ['ROLE_RECOVERY_MANAGER', 'ROLE_GESTIONNAIRE', 'ROLE_ADMIN'],
+          },
+          {
+            id: 'sale.recovery-cases',
+            label: 'Dossiers & Contentieux',
+            icon: 'gavel',
+            route: '/recovery/cases',
+            permissions: ['ROLE_RECOVERY_MANAGER', 'ROLE_GESTIONNAIRE', 'ROLE_ADMIN'],
+          },
+          {
+            id: 'sale.recovery-remittances',
+            label: 'Caisse & Remises RM',
+            icon: 'point_of_sale',
+            route: '/recovery/remittances',
+            permissions: ['ROLE_RECOVERY_MANAGER', 'ROLE_FINANCE_REMITTANCE_RECEIVE', 'ROLE_GESTIONNAIRE', 'ROLE_ADMIN'],
           },
         ],
       },

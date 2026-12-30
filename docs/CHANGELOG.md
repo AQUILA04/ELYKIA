@@ -11,6 +11,20 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ## Backend
 
+### [2.58.0] - 2026-12-30
+
+#### Ajouté
+- **Gestion complète du Chef de recouvrement (Lots 0 à 6, Flyway `V172`–`V174`) :**
+  - **CRM Recouvrement (`/api/v2/recovery/{visits,promises,cases}`)** : journal des visites/contacts terrain (`recovery_field_visit`), promesses de paiement PTP (`recovery_payment_promise`) avec rapprochement automatique à l'encaissement et job ShedLock `RecoveryPromiseMonitorJob` marquant `BROKEN` les promesses échues, stades de dossier et escalade contentieuse (`recovery_case_status`).
+  - **Trésorerie RM & Reçus authentifiés (`/api/v2/recovery/remittances/**`, `/cancel-requests/**`)** : bordereaux de remise d'espèces RM vers caisse agence (1A), validation/rejet caisse avec écart, génération de reçus clients et bordereaux PDF authentifiés `ELY-XXXX-XXXX`, vérification publique `/api/v2/recovery/receipts/verify/{code}`, et demandes d'annulation encadrées avec extourne.
+  - **Analytique avancée (`/api/v2/recovery/analytics/{aging,pre-delinquency,risk-matrix,tours/history}`)** : balance âgée en 5 tranches, pré-recouvrement préventif avant échéance (2A), matrice de risque commercial/localité et historique des tournées.
+  - **Sync Engine v2** : prise en charge des mutations `RM_FIELD_VISIT` et `RM_PAYMENT_PROMISE` dans `RmMobileSyncPushHandler` + restitution de `receiptNumber`/`authenticityCode` sur `RM_CLOSE_CREDIT`.
+  - **Catalogue IA & Permissions** : ajout des 5 tables recouvrement dans `schema-catalog.json`, index RAG régénéré (`461` chunks), permissions `ROLE_AI_CHAT` et `ROLE_TONTINE_RM_ENROL` ajoutées au profil `RECOVERY_MANAGER`.
+
+#### Corrigé
+- **`/api/v1/carnet-ecarts` (correctif 403)** : le profil `RECOVERY_MANAGER` peut consulter en lecture ses propres constats d'écart (en attente, acceptés, rejetés avec motif) et escalader un écart rejeté au gestionnaire (`POST /api/v1/carnet-ecarts/{decisionId}/escalate`).
+- **Multi-agence (`V172`)** : ajout de `agency_id` sur `recovery_manager_operation` et `recovery_field_day_plan` ; exclusion des opérations annulées des agrégations.
+
 ### [2.57.85] - 2026-12-30
 
 #### Corrigé
@@ -89,6 +103,17 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ## Frontend
 
+### [3.38.0] - 2026-12-30
+
+#### Ajouté
+- **Hub Recouvrement terrain (`/recovery`, feature standalone `features/recovery/`, 0 hex / 0 font-family) :**
+  - **Cockpit Recouvrement (`/recovery`)** : balance âgée 5 tranches, pré-recouvrement préventif avant échéance (2A), matrice de risque par commercial et par localité.
+  - **Tournées & Plans du jour (`/recovery/tours`)** : préparation et clôture web du plan du jour (synchronisé avec le mobile) + historique d'exécution.
+  - **Promesses & Relances (`/recovery/promises`)** : consignation des visites/contacts et agenda des promesses de paiement (PTP).
+  - **Dossiers & Contentieux (`/recovery/cases`)** : classement et escalades contentieuses.
+  - **Caisse & Remises RM (`/recovery/remittances`)** : solde encaissé en main, soumission de bordereau 1A, téléchargement des reçus clients et bordereaux PDF `ELY-XXXX-XXXX`.
+  - Section **Recouvrement terrain** intégrée au module `sale` (`Ventes & Recouvrement`, décision 3A) + spec E2E Full-System `03-recovery-hub-complete.spec.ts`.
+
 ### [3.37.79] - 2026-12-30
 
 #### Ajouté
@@ -121,6 +146,16 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 - **V2-C2 —** Tontine > Packs de l'édition : ajout depuis le catalogue, modification du brouillon, dates d'adhésion, filtre par édition et reprise d'édition. La saisie libre de composition et la duplication ne sont plus proposées.
 
 ## Mobile
+
+### [3.16.0] - 2026-12-30
+
+#### Ajouté
+- **Espace RM Complet (`/rm-tabs/hub`, accessible depuis Plus) :**
+  - Saisie hors ligne des visites terrain & promesses de paiement (`RM_FIELD_VISIT` / `RM_PAYMENT_PROMISE` via `RmSyncV2BridgeService` et `sync_outbox`).
+  - Onglet **Caisse** (solde encaissé en main ventilé par commercial et soumission de bordereau de remise RM).
+  - Onglet **Écarts** (suivi des constats d'écart du RM avec statut et motif de rejet).
+  - Onglet **Tontine** (suivi des inscriptions tontine RM `V2-R1` et statut de prise en charge).
+  - Tests unitaires `rm-hub-api.service.spec.ts` et spec E2E Full-System `07-rm-complete-hub.spec.ts`.
 
 ### [3.15.77] - 2026-12-30
 

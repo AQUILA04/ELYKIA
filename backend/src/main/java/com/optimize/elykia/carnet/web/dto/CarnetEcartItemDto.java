@@ -38,4 +38,9 @@ public class CarnetEcartItemDto {
      * sont antérieurs au début de participation. Null si aucun recul n'est nécessaire.
      */
     LocalDate adhesionWillMoveTo;
+    String rejectionNote;
+    boolean escalated;
+    LocalDateTime escalatedAt;
+    String escalatedBy;
+    String escalationNote;
 }

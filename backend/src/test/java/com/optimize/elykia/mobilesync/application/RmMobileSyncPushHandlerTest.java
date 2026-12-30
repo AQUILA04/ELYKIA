@@ -58,6 +58,7 @@ class RmMobileSyncPushHandlerTest {
     @Mock private CreditCarnetVerificationService creditCarnetVerificationService;
     @Mock private TontineSocietyShareAdjustmentService societyShareAdjustmentService;
     @Mock private RecoveryManagerService recoveryManagerService;
+    @Mock private com.optimize.elykia.carnet.application.RecoveryVisitAndPromiseService recoveryVisitAndPromiseService;
 
     private RmMobileSyncPushHandler handler;
 
@@ -75,7 +76,8 @@ class RmMobileSyncPushHandlerTest {
                 tontineMemberCarnetVerificationService,
                 creditCarnetVerificationService,
                 societyShareAdjustmentService,
-                recoveryManagerService
+                recoveryManagerService,
+                recoveryVisitAndPromiseService
         );
     }
 

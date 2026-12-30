@@ -279,6 +279,8 @@ public interface CreditRepository extends GenericRepository<Credit, Long> {
 
     List<Credit> findByAccountingDate(LocalDate date);
 
+    Page<Credit> findByStatus(CreditStatus status, Pageable pageable);
+
     List<Credit> findByStatusAndClientType(CreditStatus status, ClientType clientType);
 
     List<Credit> findByStatusAndTypeAndClientType(CreditStatus status, OperationType type, ClientType clientType);

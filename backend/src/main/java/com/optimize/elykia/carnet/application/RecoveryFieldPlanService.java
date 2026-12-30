@@ -111,6 +111,7 @@ public class RecoveryFieldPlanService {
         });
 
         RecoveryFieldDayPlan plan = new RecoveryFieldDayPlan();
+        plan.setAgencyId(com.optimize.common.securities.security.agency.AgencyContext.getCurrentAgencyId());
         plan.setRecoveryManagerUsername(recoveryManagerUsername);
         plan.setPlanDate(planDate);
         plan.setStatus(FieldDayPlanStatus.ACTIVE);

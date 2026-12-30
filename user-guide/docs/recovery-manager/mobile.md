@@ -149,3 +149,13 @@ Sur **Retards**, **Terrain** et **Clients**, la même erreur est signalée par l
 Si le téléphone a perdu les données de la journée, l’écran de connexion propose **Restaurer une sauvegarde**. La restauration remet le plan du jour, le pack et les opérations encore en attente, tels qu’ils étaient dans la dernière copie enregistrée. Pour garder une copie à jour avant une période à risque, ouvrez **Plus** puis **Sauvegarder les données**. Dès que le réseau revient, **Actualiser le pack** remet le périmètre à jour.
 
 À la fin de **Synchroniser**, l’application enregistre le rapport du jour en PDF sur le téléphone, avec ou sans réseau, que les opérations soient toutes transmises ou qu’une partie ait échoué. Le document reprend les opérations faites dans la journée : le type, le dossier, l’heure et le statut **Sync**, **Local** ou **Échec**. Chaque synchronisation enregistre un nouveau PDF. **Télécharger le rapport du jour** en enregistre un autre.
+
+## Espace RM Complet (`/rm-tabs/hub`)
+
+Accessible depuis **Plus > Espace RM Complet**, cet écran rassemble quatre onglets complémentaires :
+
+- **Visite / PTP** : consigner une visite terrain, un appel, un message WhatsApp ou SMS et enregistrer une promesse de paiement (montant + date d'échéance), même hors ligne (synchronisé automatiquement via Sync Engine v2 `RM_FIELD_VISIT`).
+- **Caisse** : consulter le solde encaissé en main ventilé par commercial et soumettre directement votre bordereau de remise à la caisse agence.
+- **Écarts** : suivre le statut de vos propres contrôles en écart (en attente, acceptés, rejetés avec le motif du commercial).
+- **Tontine** : suivre vos inscriptions tontine RM (`V2-R1`) et leur statut de prise en charge par le commercial.
+
