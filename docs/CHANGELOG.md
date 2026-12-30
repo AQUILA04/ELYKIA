@@ -11,7 +11,7 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ## Backend
 
-### [2.57.34] - 2026-12-30
+### [2.57.51] - 2026-12-30
 
 #### Modifié
 - **V2-K8 —** le reçu de collecte et le relevé client ne montrent plus la part société. Les vues et exports internes la gardent.
@@ -57,7 +57,7 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ## Mobile
 
-### [3.15.31] - 2026-12-30
+### [3.15.51] - 2026-12-30
 
 #### Modifié
 - Le reçu de collecte hors ligne ne mentionne plus la part société.
@@ -133,6 +133,15 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Modifié
 - **Sécurité OAuth2 par défaut** : `deploy/docker-compose.{prod,test}.yml`, `.env.contabo.{prod,test}.example`, `.github/workflows/e2e.yml` et `qa-full-system.yml` activent par défaut `SECURITY_AUTH_MODE=HYBRID` + `SECURITY_OAUTH2_PROVIDER=EMBEDDED`.
 
+## Backend — [2.57.50] — 2026-12-29
+
+### Added
+
+- La synchro mobile v2 envoie avec chaque article la liste de ses substituts. Modifier un lien ré-émet l’article (Flyway `V160`).
+
+### Fixed
+
+- Le rapport de réassort compare les commandes acceptées au stock magasin, en gardant ce qu’elles ont déjà réservé. Les compteurs, listes de rupture et de stock faible et la valorisation lisent les positions magasin de l’agence de travail, plus la colonne historique de l’article.
 ## Backend — [2.57.18] — 2026-12-29
 
 ### Added
@@ -720,6 +729,17 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 - **Lot 1 — Tontine dès janvier** : `MemberDetailsComponent` étendu à 11 mois (`Janvier` → `Novembre`, `TONTINE_JS_MONTHS = 0..10`) et libellés du contrôle carnet alignés sur janvier–novembre.
 
+## Mobile — [3.15.50] — 2026-12-29
+
+### Added
+
+- Un article tontine épuisé propose ses substituts dans la fenêtre d’ajout, à la commande comme à la livraison.
+
+### Fixed
+
+- Les substituts n’arrivaient jamais sur le téléphone et les boutons **Voir les substituts** ne proposaient rien. Ils viennent maintenant avec la synchronisation et restent disponibles hors ligne (SQLite `v66`).
+- La disponibilité d’un substitut tontine est lue sur le stock tontine du commercial connecté, plus sur le stock crédit.
+- Après un rafraîchissement du stock en ligne, les positions restent rattachées à leurs articles.
 ## Mobile — [3.15.9] — 2026-12-29
 
 ### Added

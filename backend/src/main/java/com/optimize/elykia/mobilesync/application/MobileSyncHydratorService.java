@@ -165,7 +165,7 @@ public class MobileSyncHydratorService {
                 .param("agencyId", agencyId != null ? agencyId : -1L)
                 .param("limit", limit);
         spec = uids != null ? spec.param("uids", uids.toArray(UUID[]::new)) : spec.param("afterId", afterId);
-        return spec.query((rs, rowNum) -> {
+        List<SyncRecord> articles = spec.query((rs, rowNum) -> {
             Map<String, Object> payload = new LinkedHashMap<>();
             payload.put("name", rs.getString("name"));
             payload.put("commercialName", rs.getString("name"));
@@ -180,6 +180,38 @@ public class MobileSyncHydratorService {
             payload.put("state", rs.getString("visibility"));
             return new SyncRecord(SyncEntityType.ARTICLE.name(), rs.getObject("sync_uid", UUID.class), rs.getLong("id"), seq, payload);
         }).list();
+        attachSubstitutes(articles);
+        return articles;
+    }
+
+    /**
+     * Ajoute à chaque article la liste complète de ses substituts, dans l'ordre configuré.
+     * Une liste vide est envoyée telle quelle : le téléphone retire alors les anciens liens.
+     */
+    private void attachSubstitutes(List<SyncRecord> articles) {
+        if (articles.isEmpty()) {
+            return;
+        }
+        Map<Long, List<Map<String, Object>>> byArticle = new LinkedHashMap<>();
+        jdbc.sql("""
+                SELECT s.article_id, s.substitute_article_id, s.sort_order, sub.sync_uid AS substitute_uid
+                FROM public.article_substitute s
+                JOIN public.articles sub ON sub.id = s.substitute_article_id
+                WHERE s.article_id = ANY(:articleIds)
+                  AND upper(COALESCE(sub.visibility, 'ENABLED')) <> 'DELETED'
+                ORDER BY s.article_id ASC, s.sort_order ASC, s.id ASC
+                """)
+                .param("articleIds", articles.stream().map(SyncRecord::serverId).toArray(Long[]::new))
+                .query((org.springframework.jdbc.core.RowCallbackHandler) rs -> {
+                    Map<String, Object> link = new LinkedHashMap<>();
+                    link.put("articleUid", rs.getObject("substitute_uid", UUID.class).toString());
+                    link.put("articleServerId", rs.getLong("substitute_article_id"));
+                    link.put("sortOrder", rs.getInt("sort_order"));
+                    byArticle.computeIfAbsent(rs.getLong("article_id"), k -> new ArrayList<>()).add(link);
+                });
+        for (SyncRecord article : articles) {
+            article.payload().put("substitutes", byArticle.getOrDefault(article.serverId(), List.of()));
+        }
     }
 
     private List<SyncRecord> loadLocalities(Collection<UUID> uids, long afterId, int limit, long seq) {

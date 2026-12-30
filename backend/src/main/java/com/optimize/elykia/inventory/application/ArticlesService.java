@@ -538,31 +538,42 @@ public class ArticlesService extends GenericService<Articles, Long> {
     }
 
     public Page<Articles> getOutOfStock(Pageable pageable) {
-        return getRepository().findByStockQuantityEquals(0, pageable);
+        return getRepository().pageOutOfStock(stockAgencyScope(), pageable);
     }
 
     public List<Articles> getAllOutOfStock() {
-        return getRepository().findAllByStockQuantity(0);
+        return getRepository().findOutOfStock(stockAgencyScope());
     }
 
     public Page<Articles> getNextOutOfStock(Pageable pageable) {
-        return getRepository().findByStockQuantityLessThanEqualAndStockQuantityGreaterThan(6, 0, pageable);
+        return getRepository().pageAvailableAtMost(6, stockAgencyScope(), pageable);
     }
 
     public List<Articles> getAllNextOutOfStock() {
-        return getRepository().findAllByStockQuantityLessThanEqualAndStockQuantityGreaterThan(6, 0);
+        return getRepository().listAvailableAtMost(6, stockAgencyScope());
+    }
+
+    /** Agence de travail courante, ou {@code -1} quand le calcul porte sur toute l'entreprise. */
+    private Long stockAgencyScope() {
+        Long agencyId = com.optimize.common.securities.security.agency.AgencyContext.getCurrentAgencyId();
+        return agencyId != null ? agencyId : -1L;
+    }
+
+    @Transactional(readOnly = true)
+    public long countOutOfStockItems() {
+        return getRepository().countOutOfStock(stockAgencyScope());
     }
 
     @Transactional(readOnly = true)
     public long countLowStockItems() {
-        return getRepository().countLowStockByReorderPoint();
+        return getRepository().countLowStockByReorderPoint(stockAgencyScope());
     }
 
     @Transactional(readOnly = true)
     public Map<String, Object> getArticleStockKpis() {
         Map<String, Double> values = getDetailedStockValues();
-        long inStockCount = getRepository().countByStockQuantityGreaterThan(0);
-        long outOfStockCount = getRepository().countByStockQuantityEquals(0);
+        long inStockCount = getRepository().countInStock(stockAgencyScope());
+        long outOfStockCount = getRepository().countOutOfStock(stockAgencyScope());
         long lowStockCount = countLowStockItems();
 
         Map<String, Object> kpis = new java.util.LinkedHashMap<>();
@@ -592,7 +603,7 @@ public class ArticlesService extends GenericService<Articles, Long> {
                     "sellingMargin", sellingMargin);
         }
 
-        StockValuesDto valuesDto = getRepository().getDetailedStockValues();
+        StockValuesDto valuesDto = getRepository().getDetailedStockValues(stockAgencyScope());
 
         // 2. On utilise les getters pour récupérer les valeurs de manière sûre
         double purchaseTotal = valuesDto.getPurchaseTotal() != null ? valuesDto.getPurchaseTotal() : 0.0;
@@ -648,7 +659,7 @@ public class ArticlesService extends GenericService<Articles, Long> {
         Double totalValue = values.getOrDefault("purchaseTotal", 0.0);
 
         long totalItems = getRepository().count();
-        long outOfStock = getRepository().countByStockQuantityEquals(0);
+        long outOfStock = getRepository().countOutOfStock(stockAgencyScope());
         long lowStock = countLowStockItems();
         Double avgTurnover = getRepository().getAverageTurnoverRate();
 
@@ -657,7 +668,7 @@ public class ArticlesService extends GenericService<Articles, Long> {
             metricsPublisher.setArticlesLowStock((int) lowStock);
 
             List<BusinessMetricsPublisher.ArticleStockMetricRow> lowRows = getRepository()
-                    .findLowStockByReorderPoint()
+                    .findLowStockByReorderPoint(stockAgencyScope())
                     .stream()
                     .map(a -> new BusinessMetricsPublisher.ArticleStockMetricRow(
                             a.getId(),
@@ -668,7 +679,7 @@ public class ArticlesService extends GenericService<Articles, Long> {
             metricsPublisher.setLowStockArticleRows(lowRows);
 
             List<BusinessMetricsPublisher.ArticleStockMetricRow> outRows = getRepository()
-                    .findOutOfStock()
+                    .findOutOfStock(stockAgencyScope())
                     .stream()
                     .map(a -> new BusinessMetricsPublisher.ArticleStockMetricRow(
                             a.getId(),

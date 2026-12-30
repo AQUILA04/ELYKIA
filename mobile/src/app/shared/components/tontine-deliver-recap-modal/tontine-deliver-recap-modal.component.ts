@@ -120,23 +120,30 @@ export class TontineDeliverRecapModalComponent implements OnInit {
   }
 
   async proposeSubstitutes(line: TontineDeliverRecapItem): Promise<void> {
-    const articleId = Number(line.articleId);
-    if (!Number.isFinite(articleId)) {
-      return;
-    }
-    this.substitutesByArticle[String(line.articleId)] = await this.localSubstitutes.findTontineAvailableSubstitutes(articleId);
+    const found = await this.localSubstitutes.findTontineAvailableSubstitutes(String(line.articleId));
+    // Un article déjà dans la commande n'est pas proposé : deux lignes dépasseraient le stock.
+    const inOrder = new Set(this.lines.map(current => String(current.articleId)));
+    this.substitutesByArticle[String(line.articleId)] = found.filter(sub => !inOrder.has(sub.articleId));
   }
 
   applySubstitute(line: TontineDeliverRecapItem, substitute: LocalArticleSubstitute): void {
+    if (this.lines.some(current => String(current.articleId) === substitute.articleId)) {
+      return;
+    }
+    // Le substitut a son propre prix et se compte à l'unité : le pack de l'article d'origine ne le suit pas.
+    const unitPrice = substitute.sellingPrice || line.unitPrice || 0;
     this.lines = this.lines.map(current => current === line
       ? {
           ...current,
-          articleId: String(substitute.articleId),
+          articleId: substitute.articleId,
           articleName: substitute.commercialName || substitute.name,
-          unitPrice: substitute.sellingPrice || current.unitPrice,
-          totalPrice: (substitute.sellingPrice || current.unitPrice || 0) * current.quantity,
+          unitPrice,
+          totalPrice: unitPrice * current.quantity,
+          salePackMode: 'UNIT' as const,
+          packCount: undefined,
+          unitsPerPack: undefined,
           stockAvailable: substitute.availableQuantity,
-          substitutedFromArticleId: line.substitutedFromArticleId ?? Number(line.articleId),
+          substitutedFromArticleId: line.substitutedFromArticleId ?? substitute.originalServerId ?? undefined,
         }
       : current);
     this.reduced = this.computeChanged();
