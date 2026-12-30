@@ -123,7 +123,7 @@ export class DatabaseService {
     // 2. Migrations incrémentielles (natif uniquement).
     // Sur le web, createTables() porte le schéma complet ; on aligne user_version sans rejouer les ALTER.
     const currentVersion = await this.db.getVersion();
-    const targetVersion = 63; // v63 : plusieurs packs par membre et fenêtre d'adhésion des offres.
+    const targetVersion = 66; // v66 : substituts d'articles (G11). v61 à v65 sont réservés à d'autres lots.
     const dbVersion = currentVersion.version ?? 2;
 
     console.log('=== DATABASE VERSION CHECK ===');
@@ -827,10 +827,15 @@ export class DatabaseService {
 
         -- Substituts d'articles en rupture (v51)
         CREATE TABLE IF NOT EXISTS article_substitutes (
-            articleId INTEGER NOT NULL,
-            substituteArticleId INTEGER NOT NULL,
+            articleId TEXT NOT NULL,
+            substituteArticleId TEXT NOT NULL,
             sortOrder INTEGER NOT NULL DEFAULT 0,
             PRIMARY KEY (articleId, substituteArticleId)
+        );
+
+        -- Référentiels à relire une fois après une montée de schéma (v66)
+        CREATE TABLE IF NOT EXISTS sync_entity_refresh (
+            entityType TEXT PRIMARY KEY
         );
 
         -- Parts société saisies hors ligne sur la fiche membre (envoyées à la synchronisation)

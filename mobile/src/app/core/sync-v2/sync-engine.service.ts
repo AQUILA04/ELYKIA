@@ -366,6 +366,7 @@ export class SyncEngineService {
 
       // 3. PHASE PULL DELTA (boucle jusqu'à hasMore = false ; 410 GONE -> re-bootstrap préservant outbox)
       this.emitProgress({ phase: 'PULLING', message: 'Récupération des mises à jour serveur...', percentage: 60, processedItems: 0, totalItems: 0 });
+      await this.runPendingEntityRefreshes(username);
       await this.runPullPhase(username, summary, domainsChanged);
 
       // 4. PHASE MÉDIAS (non bloquante)
@@ -410,6 +411,31 @@ export class SyncEngineService {
       });
       void this.log.error('[SyncEngine] Cycle failed', error);
       return summary;
+    }
+  }
+
+  /**
+   * Relit une fois les référentiels marqués par une montée de schéma (ex. substituts en v66).
+   * Le marqueur reste tant que la relecture n'est pas complète : hors ligne, elle reprendra.
+   */
+  private async runPendingEntityRefreshes(username: string): Promise<void> {
+    try {
+      const pending = (await this.databaseService.query('SELECT entityType FROM sync_entity_refresh')).values ?? [];
+      for (const row of pending) {
+        const entityType = row.entityType as SyncEntityType;
+        const caps = await this.api.getCapabilities();
+        let afterId = 0;
+        let hasMore = true;
+        while (hasMore) {
+          const page = await this.api.bootstrapPage(entityType, afterId, caps.maxBatchSize, caps.latestCursor);
+          await this.applier.applyPageAtomically(page.items, [], null, username);
+          hasMore = page.hasMore;
+          afterId = page.nextAfterId ?? afterId;
+        }
+        await this.databaseService.execute('DELETE FROM sync_entity_refresh WHERE entityType = ?', [entityType]);
+      }
+    } catch (error) {
+      console.warn('Relecture de référentiel reportée', error);
     }
   }
 

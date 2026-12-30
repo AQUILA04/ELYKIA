@@ -63,9 +63,10 @@ describe('PrintingService tontine order ticket', () => {
     });
     const html = (o: PrintableTontineOrder): string => (service as any).generateTontineOrderReceiptHTML(o);
 
-    it('prints the net balance and the amount still to pay', () => {
+    it('prints the amount still to pay without the net balance', () => {
         const ticket = html(order({ netContribution: 40000 }));
-        expect(ticket).toContain('Solde net cotise');
+        expect(ticket).not.toContain('Solde net');
+        expect(ticket).not.toContain('40 000');
         expect(ticket).toContain('RESTE A PAYER');
         expect(ticket).toContain('<pre>');
         expect(ticket).not.toContain('font-size: 13px');
@@ -78,9 +79,9 @@ describe('PrintingService tontine order ticket', () => {
         expect(ticket).not.toContain('RESTE A PAYER');
     });
 
-    it('prints contributed, used and remaining totals once delivered', () => {
+    it('prints used and remaining totals once delivered, without the net balance', () => {
         const ticket = html(order({ status: 'DELIVERED', netContribution: 58000, totalAmount: 50000 }));
-        expect(ticket).toContain('Total cotise (net)');
+        expect(ticket).not.toContain('Total cotise (net)');
         expect(ticket).toContain('Total utilise');
         expect(ticket).toContain('TOTAL RESTANT');
     });

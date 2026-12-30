@@ -55,14 +55,14 @@ public class CustomerTontineProgressService {
         TontinePack pack = resolvePack(loaded);
         if (pack != null) {
             BigDecimal packPrice = pack.getPackPrice() != null ? pack.getPackPrice() : TontineMoney.ZERO;
-            int packPct = packProgressPercent(available, packPrice);
             TontinePackProgressStatus status = evaluatePackStatus(loaded, available, packPrice);
+            int packPct = clientProgressPercent(loaded.getTotalContribution(), packPrice,
+                    status == TontinePackProgressStatus.PACK_REACHED);
             return CustomerTontinePackProgressDto.builder()
                     .memberId(loaded.getId() != null ? String.valueOf(loaded.getId()) : null)
                     .packId(pack.getId())
                     .packName(pack.getName())
                     .packPrice(TontineMoney.toDouble(packPrice))
-                    .availableContribution(TontineMoney.toDouble(available))
                     .packProgressPercent(packPct)
                     .packProgressStatus(status.name())
                     .packProgressStatusLabel(CustomerTontineLabels.packProgress(status))
@@ -79,7 +79,6 @@ public class CustomerTontineProgressService {
         int sessionPct = sessionMonthProgressPercent(validated, sessionMonths);
         return CustomerTontinePackProgressDto.builder()
                 .memberId(loaded.getId() != null ? String.valueOf(loaded.getId()) : null)
-                .availableContribution(TontineMoney.toDouble(available))
                 .sessionMonthCount(sessionMonths)
                 .remainingSessionMonths(remaining)
                 .validatedMonths(validated)
@@ -134,6 +133,17 @@ public class CustomerTontineProgressService {
         return Math.min(100, net.multiply(BigDecimal.valueOf(100))
                 .divide(packPrice, 0, RoundingMode.HALF_UP)
                 .intValue());
+    }
+
+    /**
+     * Pourcentage montré au client : sur le total cotisé. Calculé sur le net, il donnerait la part société
+     * par différence. Tant que le pack n'est pas couvert, il reste sous 100.
+     */
+    static int clientProgressPercent(BigDecimal totalCotise, BigDecimal packPrice, boolean covered) {
+        if (covered) {
+            return 100;
+        }
+        return Math.min(99, packProgressPercent(totalCotise, packPrice));
     }
 
     static int sessionMonthProgressPercent(int validatedMonths, int sessionMonthCount) {

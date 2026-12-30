@@ -11,6 +11,7 @@ import {
 } from './sync-v2.models';
 import { SyncOutboxRepository } from './sync-outbox.repository';
 import { generateUuidV7 } from './uid.util';
+import { SyncedSubstituteLink, replaceLocalSubstituteStatements } from '../services/article-substitute.service';
 
 const ENTITY_TABLE_MAP: Partial<Record<SyncEntityType, string>> = {
   PARAMETER: 'parameters',
@@ -222,7 +223,10 @@ export class SyncApplierService {
           values: [p['key'], p['value'] ?? null, p['description'] ?? null, now]
         }];
 
-      case 'ARTICLE':
+      case 'ARTICLE': {
+        const substitutes = Array.isArray(p['substitutes'])
+          ? replaceLocalSubstituteStatements(record.uid, p['substitutes'] as SyncedSubstituteLink[])
+          : [];
         return [buildGuardedUpsert({
           table: 'articles',
           columns: [
@@ -240,7 +244,8 @@ export class SyncApplierService {
             1, now, record.serverSeq, 'SYNCED'
           ],
           forceAcceptServerAck: forceAck
-        })];
+        }), ...substitutes];
+      }
 
       case 'LOCALITY':
         return [buildGuardedUpsert({
