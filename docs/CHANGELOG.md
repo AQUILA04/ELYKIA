@@ -11,6 +11,11 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ## Backend
 
+### [2.57.81] - 2026-12-30
+
+#### Ajouté
+- **V2-K5 —** surplus d'un pack remis en **espèces** à partir d'une mise de 200 FCFA par jour, avec une sortie du coffre tracée et unique ; la remise est annulée si la sortie échoue. Sous 200 : compte client ou articles en plus dans la limite de l'écart. Les lignes d'un membre en pack se limitent aux articles du pack.
+
 ### [2.57.80] - 2026-12-30
 
 #### Ajouté
@@ -75,6 +80,11 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 - `createPack`, `updatePack` et `duplicatePack` (composition libre), à retirer après la mise en production.
 
 ## Frontend
+
+### [3.37.76] - 2026-12-30
+
+#### Modifié
+- **V2-K5 —** les écrans de remise disent quand le surplus sort en espèces ; la fiche membre affiche le montant remis.
 
 ### [3.37.75] - 2026-12-30
 

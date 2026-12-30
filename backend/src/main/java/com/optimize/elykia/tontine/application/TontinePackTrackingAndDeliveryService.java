@@ -299,6 +299,13 @@ public class TontinePackTrackingAndDeliveryService {
                 breakdown);
     }
 
+    private TontinePackSurplusService packSurplusService;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public void setPackSurplusService(TontinePackSurplusService packSurplusService) {
+        this.packSurplusService = packSurplusService;
+    }
+
     /**
      * Prévisualisation du règlement remise « pack + argent » ou complément requis (CH-06, CH-07, RG-26).
      */
@@ -319,7 +326,9 @@ public class TontinePackTrackingAndDeliveryService {
                 member.getId(), pack.getId(), pack.getName(), packPrice, available,
                 surplus.setScale(2, RoundingMode.HALF_UP),
                 topup.setScale(2, RoundingMode.HALF_UP),
-                settings.packSurplusMode());
+                packSurplusService != null && TontineMoney.isPositive(
+                        packSurplusService.cashAmount(member, new TontineDelivery(), available))
+                        ? "CASH" : "ACCOUNT");
     }
 
     /**

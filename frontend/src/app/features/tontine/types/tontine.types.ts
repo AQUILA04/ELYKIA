@@ -171,6 +171,8 @@ export interface TontineDelivery {
   readonly plannedDeliveryDate?: string | null;
   readonly totalAmount: number;
   readonly remainingBalance: number;
+  /** Surplus de pack remis en espèces (mise de 200 et plus). */
+  readonly surplusCashAmount?: number | null;
   /** Solde net cotisé (à la remise pour une commande livrée). */
   readonly netContribution?: number;
   /** Reste à payer quand la commande dépasse le solde net. */

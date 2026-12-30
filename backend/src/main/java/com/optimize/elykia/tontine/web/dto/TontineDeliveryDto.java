@@ -22,6 +22,8 @@ public class TontineDeliveryDto {
     private java.time.LocalDate plannedDeliveryDate;
     private Double totalAmount;
     private Double remainingBalance;
+    /** V2-K5 : surplus de pack remis en espèces ; vide quand tout le reliquat va au compte client. */
+    private Double surplusCashAmount;
     private Double projectedBalance;
     private Double availableAtOrder;
     private String commercialUsername;

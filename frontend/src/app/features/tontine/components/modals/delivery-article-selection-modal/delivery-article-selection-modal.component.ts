@@ -794,7 +794,7 @@ export class DeliveryArticleSelectionModalComponent implements OnInit, OnDestroy
     const confirmed = await this.alertService.showConfirmation(
       'Livraison directe',
       `Remettre maintenant ces articles (${formatCurrency(this.totalAmount)}) depuis le stock tontine du commercial ? `
-        + 'Le stock est débité et le reliquat versé sur le compte du client.',
+        + 'Le stock est débité. Le reliquat va au compte du client, ou en espèces pour un pack à partir d’une mise de 200.',
       'Livrer',
       'Annuler'
     );

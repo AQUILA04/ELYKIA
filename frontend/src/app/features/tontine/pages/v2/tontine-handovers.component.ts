@@ -41,7 +41,7 @@ import {
       <ely-page-header
         surtitle="Commandes & remises · Stock commercial continu"
         title="Remises tontine"
-        subtitle="La remise consomme le stock continu du commercial (FIFO), crée la vente tontine soldée et crédite le reliquat au compte client dans une seule transaction."
+        subtitle="La remise consomme le stock continu du commercial (FIFO) et crée la vente tontine soldée. Le reliquat va au compte client ; à partir d’une mise de 200, le surplus d’un pack sort de la caisse en espèces."
         icon="local_shipping"
       >
         <div header-actions class="tontine-actions">
@@ -71,7 +71,7 @@ import {
                   <th>Commercial</th>
                   <th>Date prévue</th>
                   <th class="tontine-num">Marchandise</th>
-                  <th class="tontine-num">Reliquat → compte</th>
+                  <th class="tontine-num">Reliquat</th>
                   <th>Reçu</th>
                   <th>État</th>
                   <th>Actions</th>
@@ -192,7 +192,7 @@ export class TontineHandoversComponent implements OnInit {
       this.busy,
       this.alerts,
       this.api.deliverHandover(deliveryId),
-      'Remise enregistrée : stock FIFO déduit et reliquat crédité au compte client.',
+      'Remise enregistrée. Si le pack donne droit à des espèces, la sortie de caisse est tracée : le montant figure sur la livraison.',
       'Remise refusée.',
       () => this.load(),
     );
