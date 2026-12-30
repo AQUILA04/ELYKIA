@@ -33,6 +33,9 @@ test.describe('Golden Chain — Full Cross-Module E2E (Client -> Stock -> Commer
 
     await ensureFifoEnabled(adminAuth.token);
     await rawApi('/api/v1/accounting-days/open', { token: adminAuth.token });
+    // La réception à l'écran ne propose que les articles déjà suivis par le magasin de l'agence : sur une
+    // base neuve, l'article doit d'abord y avoir une position.
+    await restockWarehouse(adminAuth.token, agencyId, articleId, 1, unitPrice, 'GCH');
 
     // ─── LINK 1: CLIENT 2027 ──────────────────────────────────────────────────────
     const client = await new ClientFormPage(page).createActiveClient({

@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { expect, test } from '@playwright/test';
 import { InvariantAsserter } from '../assertions/invariant-asserter';
-import { rawApi, signInAs, uniqueAlphaName, uniqueTogoPhone, unwrapData, unwrapList } from '../helpers/api-helper';
+import { rawApi, resolveDefaultAgencyAndArticle, restockWarehouse, signInAs, uniqueAlphaName, uniqueTogoPhone, unwrapData, unwrapList } from '../helpers/api-helper';
 import { ScenarioSeeder } from '../fixtures/scenario-seeder';
 import { BasePage } from '../pages/base.page';
 import { StaffPage } from '../pages/staff.page';
@@ -19,6 +19,9 @@ test.describe('Layer 0 — Organization & Staff @layer-0', () => {
 
   test('manager of two agencies sees stock and tontine lists change with the shell selector', async ({ browser }) => {
     const adminAuth = await signInAs('admin');
+    // La nouvelle agence n'a pas de stock : l'agence par défaut doit en avoir pour que les deux listes diffèrent.
+    const stocked = await resolveDefaultAgencyAndArticle(adminAuth.token);
+    await restockWarehouse(adminAuth.token, stocked.agencyId, stocked.articleId, 5, stocked.unitPrice, 'SEL');
     const code = `G15${Date.now().toString().slice(-5)}`;
     const agencyRes = await rawApi<{ id: number; name?: string }>('/api/v1/agencies', {
       method: 'POST',
@@ -54,23 +57,18 @@ test.describe('Layer 0 — Organization & Staff @layer-0', () => {
 
       await gesPage.goto('/stock/magasin');
       await expect(gesPage.getByTestId('e2e-warehouse-stock-list')).toBeVisible({ timeout: 20_000 });
+      await expect(gesPage.getByTestId('e2e-warehouse-stock-list')).not.toContainText('Chargement du stock', { timeout: 20_000 });
       const secondAgencyStock = await gesPage.getByTestId('e2e-warehouse-stock-list').innerText();
 
-      const agencies = await rawApi<{ data?: Array<{ id: number; code?: string }> }>('/api/v1/agencies/all', {
-        token: adminAuth.token,
-      });
-      const listed = unwrapList<{ id: number; code?: string }>(agencies.data);
-      const other = listed.find((item) => item.id !== agency.id);
-      expect(other?.id, 'une seconde agence est requise').toBeTruthy();
-
-      await selector.selectOption(String(other!.id));
-      await expect(gesPage.getByTestId('e2e-agency-selector')).toHaveValue(String(other!.id), { timeout: 20_000 });
+      await selector.selectOption(String(stocked.agencyId));
+      await expect(gesPage.getByTestId('e2e-agency-selector')).toHaveValue(String(stocked.agencyId), { timeout: 20_000 });
       await gesPage.goto('/tontine/sessions');
       await expect(gesPage.getByTestId('e2e-tontine-sessions')).toBeVisible({ timeout: 20_000 });
       await expect(gesPage.getByTestId('e2e-tontine-sessions')).not.toContainText(sessionName);
 
       await gesPage.goto('/stock/magasin');
       await expect(gesPage.getByTestId('e2e-warehouse-stock-list')).toBeVisible({ timeout: 20_000 });
+      await expect(gesPage.getByTestId('e2e-warehouse-stock-list')).not.toContainText('Chargement du stock', { timeout: 20_000 });
       const firstAgencyStock = await gesPage.getByTestId('e2e-warehouse-stock-list').innerText();
       expect(firstAgencyStock).not.toEqual(secondAgencyStock);
     } finally {
@@ -154,10 +152,12 @@ test.describe('Layer 0 — Organization & Staff @layer-0', () => {
     startDate: string,
     endDate: string,
     notes: string,
+    headers?: Record<string, string>,
   ) {
     return rawApi<{ id: number; status?: string }>(`/api/v2/staff/${staffId}/contracts`, {
       method: 'POST',
       token,
+      headers,
       body: {
         contractTypeCode,
         jobRoleCode,
@@ -237,19 +237,23 @@ test.describe('Layer 0 — Organization & Staff @layer-0', () => {
 
       const { jobRoleCode, contractTypeCode } = await resolveStaffRefs(adminAuth.token);
       const staff = await createStaffMember(adminAuth.token, agency.id, jobRoleCode, 'Paul', 'Mensah', 22);
-      const contractRes = await createContract(adminAuth.token, staff.id, contractTypeCode, jobRoleCode, '2026-03-01', '2026-08-31', 'E2E lifecycle contract');
-      expect(contractRes.ok).toBe(true);
+      // Le contrat appartient à la nouvelle agence : c'est elle qui doit être l'agence de travail (L4-02).
+      const inNewAgency = { 'X-Agency-Id': String(agency.id) };
+      const contractRes = await createContract(adminAuth.token, staff.id, contractTypeCode, jobRoleCode, '2026-03-01', '2026-08-31', 'E2E lifecycle contract', inNewAgency);
+      expect(contractRes.ok, `contract create failed: ${contractRes.status} ${contractRes.text}`).toBe(true);
       const contract = unwrapData<{ id: number }>(contractRes.data);
 
       const validateRes = await rawApi(`/api/v2/staff/contracts/${contract.id}/validate`, {
         method: 'POST',
         token: adminAuth.token,
+        headers: inNewAgency,
       });
       expect(validateRes.ok, `contract validate failed: ${validateRes.status} ${validateRes.text}`).toBe(true);
 
       const suspendRes = await rawApi(`/api/v2/staff/${staff.id}/suspend`, {
         method: 'POST',
         token: adminAuth.token,
+        headers: inNewAgency,
         body: { reason: 'E2E suspension test' },
       });
       expect(suspendRes.ok).toBe(true);
@@ -257,6 +261,7 @@ test.describe('Layer 0 — Organization & Staff @layer-0', () => {
       const reactivateRes = await rawApi(`/api/v2/staff/${staff.id}/reactivate`, {
         method: 'POST',
         token: adminAuth.token,
+        headers: inNewAgency,
         body: { reason: 'E2E reactivation test' },
       });
       expect(reactivateRes.ok).toBe(true);

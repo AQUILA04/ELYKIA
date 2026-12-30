@@ -50,8 +50,10 @@ test.describe('Layer 1 — Inter-Agency Transfers, Stock Counts & Period Close @
     expect(rec.ok).toBe(true);
     const recData = unwrapData<{ id?: number; header?: { id: number } }>(rec.data);
     const recId = (recData.header?.id ?? recData.id)!;
-    expect((await rawApi(`/api/v2/stock/receptions/${recId}/submit`, { method: 'POST', token: gesAuth.token })).ok).toBe(true);
-    expect((await rawApi(`/api/v2/stock/receptions/${recId}/validate`, { method: 'POST', token })).ok).toBe(true);
+    // La réception peut viser la seconde agence : elle doit être l'agence de travail (L4-02).
+    const headers = { 'X-Agency-Id': String(agencyId) };
+    expect((await rawApi(`/api/v2/stock/receptions/${recId}/submit`, { method: 'POST', token: gesAuth.token, headers })).ok).toBe(true);
+    expect((await rawApi(`/api/v2/stock/receptions/${recId}/validate`, { method: 'POST', token, headers })).ok).toBe(true);
   }
 
   test.beforeAll(async () => {
@@ -193,6 +195,9 @@ test.describe('Layer 1 — Inter-Agency Transfers, Stock Counts & Period Close @
     test('SPOT StockCount with freeze=true blocks movements (ACID), approves count, and exports PDF/XLSX', async () => {
       const adminAuth = await signInAs('admin');
       await ensureStockOnAgency(adminAuth.token, agencyBId, articleId, 5);
+      // Comme à l'écran, on travaille dans l'agence comptée. Avec une autre agence de travail, le stock
+      // théorique relevé au comptage est celui de cette autre agence (faux écart).
+      const inCountedAgency = { 'X-Agency-Id': String(agencyBId) };
 
       const beforeFreeze = await invariants.stock.snapshot({ agencyId: agencyBId, articleId });
 
@@ -215,6 +220,7 @@ test.describe('Layer 1 — Inter-Agency Transfers, Stock Counts & Period Close @
       const startRes = await rawApi(`/api/v2/stock/counts/${countId}/start`, {
         method: 'POST',
         token: adminAuth.token,
+        headers: inCountedAgency,
       });
       expect(startRes.ok, `count start failed: ${startRes.status} ${startRes.text}`).toBe(true);
 
@@ -226,15 +232,16 @@ test.describe('Layer 1 — Inter-Agency Transfers, Stock Counts & Period Close @
       });
       if (frozenTransfer.ok) {
         const tId = unwrapData<{ id: number }>(frozenTransfer.data).id;
-        await rawApi(`/api/v2/warehouse-stocks/transfers/${tId}/validate`, { method: 'POST', token: adminAuth.token });
+        await rawApi(`/api/v2/warehouse-stocks/transfers/${tId}/validate`, { method: 'POST', token: adminAuth.token, headers: inCountedAgency });
         const beforeShip = await invariants.stock.snapshot({ agencyId: agencyBId, articleId });
         const shipFrozen = await rawApi(`/api/v2/warehouse-stocks/transfers/${tId}/ship`, {
           method: 'POST',
           token: adminAuth.token,
+          headers: inCountedAgency,
         });
         expect(shipFrozen.status).toBeGreaterThanOrEqual(400);
         await invariants.stock.assertUnchanged(beforeShip);
-        await rawApi(`/api/v2/warehouse-stocks/transfers/${tId}/cancel`, { method: 'POST', token: adminAuth.token });
+        await rawApi(`/api/v2/warehouse-stocks/transfers/${tId}/cancel`, { method: 'POST', token: adminAuth.token, headers: inCountedAgency });
       }
 
       // Count physical lines matching exact onHand
@@ -248,19 +255,20 @@ test.describe('Layer 1 — Inter-Agency Transfers, Stock Counts & Period Close @
         const recLine = await rawApi(`/api/v2/stock/counts/${countId}/lines/${line.id}/count`, {
           method: 'PUT',
           token: adminAuth.token,
+          headers: inCountedAgency,
           body: { round: 1, quantity: qty, note: 'E2E count OK' },
         });
         expect(recLine.ok, `record count failed: ${recLine.status} ${recLine.text}`).toBe(true);
       }
 
-      expect((await rawApi(`/api/v2/stock/counts/${countId}/finish-counting`, { method: 'POST', token: adminAuth.token })).ok).toBe(true);
+      expect((await rawApi(`/api/v2/stock/counts/${countId}/finish-counting`, { method: 'POST', token: adminAuth.token, headers: inCountedAgency })).ok).toBe(true);
       const gesAuth = await signInAs('gestionnaire');
-      const submitRes = await rawApi(`/api/v2/stock/counts/${countId}/submit`, { method: 'POST', token: gesAuth.token });
+      const submitRes = await rawApi(`/api/v2/stock/counts/${countId}/submit`, { method: 'POST', token: gesAuth.token, headers: inCountedAgency });
       expect(submitRes.ok, `count submit failed: ${submitRes.status} ${submitRes.text}`).toBe(true);
       // SoD: the submitter cannot approve their own count
-      const selfApprove = await rawApi(`/api/v2/stock/counts/${countId}/approve`, { method: 'POST', token: gesAuth.token });
+      const selfApprove = await rawApi(`/api/v2/stock/counts/${countId}/approve`, { method: 'POST', token: gesAuth.token, headers: inCountedAgency });
       expect(selfApprove.status).toBe(400);
-      const approveRes = await rawApi(`/api/v2/stock/counts/${countId}/approve`, { method: 'POST', token: adminAuth.token });
+      const approveRes = await rawApi(`/api/v2/stock/counts/${countId}/approve`, { method: 'POST', token: adminAuth.token, headers: inCountedAgency });
       expect(approveRes.ok, `count approve failed: ${approveRes.status} ${approveRes.text}`).toBe(true);
 
       const countPdf = await fetchBinary(`/api/v2/stock/counts/${countId}/pdf`, adminAuth.token);

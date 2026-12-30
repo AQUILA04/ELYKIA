@@ -80,11 +80,33 @@ test.describe('Layer 3 — Payroll v2 (Scales, Advances <=50%, Payroll Run & RG-
       const tag = uniqueTag('SC');
       const scaleCode = `SC-${tag}`;
 
-      await withProfilePage(browser, 'admin', async (adminPage) => {
-        const payrollUi = new PayrollPage(adminPage);
-        await payrollUi.createAndActivateScale(scaleCode, `Barème E2E ${tag}`, jobRoleCode, today);
-        await payrollUi.preparePayroll(payrollMonth);
-      });
+      // La paie ne se prépare que sur des journées arrêtées : on arrête celle du jour dans l'agence de
+      // travail, puis on la rouvre pour que les scénarios suivants puissent encore vendre.
+      const inAgency = { 'X-Agency-Id': String(agencyId) };
+      try {
+        await withProfilePage(browser, 'admin', async (adminPage) => {
+          const payrollUi = new PayrollPage(adminPage);
+          await payrollUi.selectWorkingAgency(agencyId);
+          await payrollUi.createAndActivateScale(scaleCode, `Barème E2E ${tag}`, jobRoleCode, today);
+
+          const closeRes = await rawApi(`/api/v2/sales/day-closures/${today}/close`, {
+            method: 'POST',
+            token: adminAuth.token,
+            headers: inAgency,
+            body: { note: 'Arrêt E2E avant la paie' },
+          });
+          expect(closeRes.ok, `day close failed: ${closeRes.status} ${closeRes.text}`).toBe(true);
+
+          await payrollUi.preparePayroll(payrollMonth);
+        });
+      } finally {
+        await rawApi(`/api/v2/sales/day-closures/${today}/reopen`, {
+          method: 'POST',
+          token: adminAuth.token,
+          headers: inAgency,
+          body: { note: 'Réouverture E2E après la paie' },
+        });
+      }
 
       const scalesRes = await rawApi('/api/v2/payroll/scales', { token: adminAuth.token });
       expect(scalesRes.ok).toBe(true);
