@@ -24,8 +24,8 @@ export function printPackSheet(pack: TontinePackView): boolean {
     return node;
   };
   doc.title = `Fiche pack ${pack.name}`;
-  add('style', 'body{font-family:sans-serif;margin:24px}table{width:100%;border-collapse:collapse}'
-    + 'td,th{border:1px solid #999;padding:6px;text-align:left}', doc.head);
+  add('style', 'body{margin:24px}table{width:100%;border-collapse:collapse}'
+    + 'td,th{border:1px solid;padding:6px;text-align:left}', doc.head);
   add('h1', pack.name);
   if (pack.description) add('p', pack.description);
   add('p', `Prix du pack : ${money(pack.packPrice)}`);
