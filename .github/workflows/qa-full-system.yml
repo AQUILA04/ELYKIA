@@ -52,9 +52,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  TARGET_LAYER: ${{ inputs.target_layer || 'all' }}
   APP_SCOPE: ${{ inputs.app_scope || 'all' }}
-  FAIL_FAST: ${{ github.event_name == 'workflow_dispatch' && format('{0}', inputs.fail_fast) || 'true' }}
 
 jobs:
   build-stack:
@@ -135,7 +133,7 @@ jobs:
   e2e-layer-0-foundation:
     name: Wave 1 — Layer 0 Foundation (Admin Web)
     needs: [build-stack]
-    if: (env.TARGET_LAYER == 'all' || env.TARGET_LAYER == 'layer-0') && (env.APP_SCOPE == 'all' || env.APP_SCOPE == 'frontend')
+    if: ((inputs.target_layer || 'all') == 'all' || (inputs.target_layer || 'all') == 'layer-0') && ((inputs.app_scope || 'all') == 'all' || (inputs.app_scope || 'all') == 'frontend')
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     services:
@@ -235,7 +233,7 @@ jobs:
   e2e-layer-1-stock:
     name: Wave 2 — Layer 1 Stock (Admin Web)
     needs: [build-stack, e2e-layer-0-foundation]
-    if: always() && needs.build-stack.result == 'success' && (env.FAIL_FAST == 'false' || needs.e2e-layer-0-foundation.result == 'success' || needs.e2e-layer-0-foundation.result == 'skipped') && (env.TARGET_LAYER == 'all' || env.TARGET_LAYER == 'layer-1') && (env.APP_SCOPE == 'all' || env.APP_SCOPE == 'frontend')
+    if: always() && needs.build-stack.result == 'success' && ((github.event_name == 'workflow_dispatch' && !inputs.fail_fast) || needs.e2e-layer-0-foundation.result == 'success' || needs.e2e-layer-0-foundation.result == 'skipped') && ((inputs.target_layer || 'all') == 'all' || (inputs.target_layer || 'all') == 'layer-1') && ((inputs.app_scope || 'all') == 'all' || (inputs.app_scope || 'all') == 'frontend')
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     services:
@@ -315,7 +313,7 @@ jobs:
   e2e-layer-2-operations:
     name: Wave 3 — Layer 2 ${{ matrix.domain }}
     needs: [build-stack, e2e-layer-1-stock]
-    if: always() && needs.build-stack.result == 'success' && (env.FAIL_FAST == 'false' || needs.e2e-layer-1-stock.result == 'success' || needs.e2e-layer-1-stock.result == 'skipped') && (env.TARGET_LAYER == 'all' || env.TARGET_LAYER == 'layer-2') && (env.APP_SCOPE == 'all' || env.APP_SCOPE == 'frontend')
+    if: always() && needs.build-stack.result == 'success' && ((github.event_name == 'workflow_dispatch' && !inputs.fail_fast) || needs.e2e-layer-1-stock.result == 'success' || needs.e2e-layer-1-stock.result == 'skipped') && ((inputs.target_layer || 'all') == 'all' || (inputs.target_layer || 'all') == 'layer-2') && ((inputs.app_scope || 'all') == 'all' || (inputs.app_scope || 'all') == 'frontend')
     strategy:
       fail-fast: false
       matrix:
@@ -400,7 +398,7 @@ jobs:
   e2e-layer-3-apps:
     name: Wave 4 — Layer 3 ${{ matrix.app }}
     needs: [build-stack, e2e-layer-2-operations]
-    if: always() && needs.build-stack.result == 'success' && (env.FAIL_FAST == 'false' || needs.e2e-layer-2-operations.result == 'success' || needs.e2e-layer-2-operations.result == 'skipped') && (env.TARGET_LAYER == 'all' || env.TARGET_LAYER == 'layer-3')
+    if: always() && needs.build-stack.result == 'success' && ((github.event_name == 'workflow_dispatch' && !inputs.fail_fast) || needs.e2e-layer-2-operations.result == 'success' || needs.e2e-layer-2-operations.result == 'skipped') && ((inputs.target_layer || 'all') == 'all' || (inputs.target_layer || 'all') == 'layer-3')
     strategy:
       fail-fast: false
       matrix:
@@ -497,7 +495,7 @@ jobs:
   e2e-layer-4-analytics-golden:
     name: Wave 5 — Layer 4 Analytics, IA & Golden Chain
     needs: [build-stack, e2e-layer-3-apps]
-    if: always() && needs.build-stack.result == 'success' && (env.FAIL_FAST == 'false' || needs.e2e-layer-3-apps.result == 'success' || needs.e2e-layer-3-apps.result == 'skipped') && (env.TARGET_LAYER == 'all' || env.TARGET_LAYER == 'layer-4') && (env.APP_SCOPE == 'all' || env.APP_SCOPE == 'frontend')
+    if: always() && needs.build-stack.result == 'success' && ((github.event_name == 'workflow_dispatch' && !inputs.fail_fast) || needs.e2e-layer-3-apps.result == 'success' || needs.e2e-layer-3-apps.result == 'skipped') && ((inputs.target_layer || 'all') == 'all' || (inputs.target_layer || 'all') == 'layer-4') && ((inputs.app_scope || 'all') == 'all' || (inputs.app_scope || 'all') == 'frontend')
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     services:

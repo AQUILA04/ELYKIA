@@ -203,6 +203,11 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 #### Modifié
 - **V2-K8 —** le solde disponible n'est plus affiché : seul le total cotisé l'est.
 
+## Docs & Infra — 2026-12-30
+
+### Corrigé
+- **CI —** `qa-full-system.yml` était rejeté par GitHub (contexte `env` utilisé dans les conditions de job) : la suite Full System ne démarrait jamais et chaque push affichait un échec. Ses déclencheurs sont inchangés.
+
 ## Docs & Infra — 2026-12-29
 
 ### Modifié
