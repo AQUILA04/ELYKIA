@@ -32,6 +32,8 @@ public class TontineOrderReceiptPdfDto {
     /** Reliquat à restituer (ou total restant après remise). */
     private String refundableBalance;
     private List<Line> lines;
+    /** Pack suivi par le membre : nom, prix et économie. Vide en formule libre. */
+    private String packLabel;
 
     @Data
     @Builder

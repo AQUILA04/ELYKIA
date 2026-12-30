@@ -381,6 +381,77 @@ public class TontinePackEnrollmentService {
      * Verrouille l'ancien et le nouveau pack par ordre croissant d'identifiant pour éviter tout deadlock
      * en cas d'échanges croisés A→B et B→A. Rouvre automatiquement un pack fermé pour quota si une place se libère.
      */
+    /**
+     * Le versement d'une montée de pack est annulé : l'ancien pack reprend avec sa date d'origine
+     * et la demande attend de nouveau son versement.
+     */
+    @Transactional
+    public void revertRegularization(Long collectionId) {
+        TontineMemberPackHistory history = packHistoryRepository.findByRegularizationCollectionId(collectionId)
+                .orElse(null);
+        if (history == null || history.getStatus() != TontinePackChangeStatus.APPLIED) {
+            return;
+        }
+        TontineMember member = memberRepository.findById(history.getTontineMemberId())
+                .orElseThrow(() -> new ResourceNotFoundException("Membre introuvable : " + history.getTontineMemberId()));
+        if (!Objects.equals(member.getTontinePackId(), history.getNewPackId())) {
+            throw new CustomValidationException(
+                    "Le pack du membre a encore changé depuis ce versement : annulez d'abord ce changement.");
+        }
+        LocalDateTime now = LocalDateTime.now(clock);
+        List<TontineMemberPack> current = activePacks(member.getId());
+        current.forEach(link -> link.setEndedAt(now));
+        memberPackRepository.saveAllAndFlush(current);
+
+        TontinePack newPack = packRepository.findByIdForUpdate(history.getNewPackId()).orElse(null);
+        if (newPack != null) {
+            release(newPack, now);
+        }
+        if (history.getOldPackId() == null) {
+            member.setTontinePackId(null);
+            member.setFormulaType(TontineFormulaType.FREE);
+            member.setPackChosenAt(null);
+        } else {
+            TontinePack oldPack = packRepository.findByIdForUpdate(history.getOldPackId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Ancien pack introuvable."));
+            memberPackRepository
+                    .findByTontineMemberIdAndPackIdAndEndedAtIsNotNullOrderByEndedAtDesc(member.getId(), oldPack.getId())
+                    .stream()
+                    .findFirst()
+                    .ifPresent(link -> {
+                        link.setEndedAt(null);
+                        memberPackRepository.save(link);
+                    });
+            // La place est reprise sans contrôle de quota ni de fenêtre : le membre l'occupait déjà.
+            oldPack.setEnrolledCount(oldPack.getEnrolledCount() + 1);
+            packRepository.save(oldPack);
+            member.setTontinePackId(oldPack.getId());
+            member.setFormulaType(TontineFormulaType.PACK);
+            eventPublisher.publishEvent(new com.optimize.elykia.tontine.event.TontineMemberStakeImposedEvent(
+                    member.getId(), oldPack.getAssociatedDailyStake()));
+        }
+        memberRepository.save(member);
+        history.setRegularizationCollectionId(null);
+        history.setRegularizationAmount(null);
+        history.setStatus(TontinePackChangeStatus.PENDING_REGULARIZATION);
+        packHistoryRepository.save(history);
+    }
+
+    /** Libère une place et rouvre un pack fermé par la seule atteinte de son quota. */
+    private void release(TontinePack pack, LocalDateTime now) {
+        pack.setEnrolledCount(Math.max(0, pack.getEnrolledCount() - 1));
+        if (pack.getStatus() == TontinePackStatus.CLOSED_TO_ENROLLMENT
+                && pack.getQuota() != null
+                && pack.getEnrolledCount() < pack.getQuota()
+                && pack.getCloseReason() != null
+                && pack.getCloseReason().startsWith("Quota atteint")) {
+            pack.setStatus(TontinePackStatus.PUBLISHED);
+            pack.setCloseReason(null);
+            pack.setUpdatedAt(now);
+        }
+        packRepository.save(pack);
+    }
+
     private void applySwapOrdered(TontineMember member, Long oldPackId, Long newPackId, LocalDateTime now) {
         TontinePack oldPack = null;
         TontinePack newPack = null;
@@ -411,18 +482,7 @@ public class TontinePackEnrollmentService {
         }
 
         if (oldPack != null) {
-            oldPack.setEnrolledCount(Math.max(0, oldPack.getEnrolledCount() - 1));
-            // Réouverture automatique si le pack avait été fermé uniquement par atteinte du quota.
-            if (oldPack.getStatus() == TontinePackStatus.CLOSED_TO_ENROLLMENT
-                    && oldPack.getQuota() != null
-                    && oldPack.getEnrolledCount() < oldPack.getQuota()
-                    && oldPack.getCloseReason() != null
-                    && oldPack.getCloseReason().startsWith("Quota atteint")) {
-                oldPack.setStatus(TontinePackStatus.PUBLISHED);
-                oldPack.setCloseReason(null);
-                oldPack.setUpdatedAt(now);
-            }
-            packRepository.save(oldPack);
+            release(oldPack, now);
         }
 
         if (newPack != null) {

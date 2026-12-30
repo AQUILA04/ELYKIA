@@ -1324,6 +1324,7 @@ export class DeliveryCreationPage implements OnInit, OnDestroy {
             }
 
             const receiptData: PrintableTontineDelivery = {
+                packLabel: (this.vm.member as { packName?: string | null } | undefined)?.packName ?? null,
                 delivery: {
                     id: savedDelivery.id,
                     requestDate: savedDelivery.requestDate,
@@ -1441,6 +1442,7 @@ export class DeliveryCreationPage implements OnInit, OnDestroy {
             clientPhone: this.vm.client?.phone,
             commercialName: this.commercialUsername || 'Commercial',
             netContribution: this.vm.availableBudget,
+            packLabel: (this.vm.member as { packName?: string | null } | undefined)?.packName ?? null,
             plannedDeliveryDate: delivery.plannedDeliveryDate ?? null,
             items: items.map(item => ({
                 articleName: item.salePackMode && item.salePackMode !== 'UNIT'

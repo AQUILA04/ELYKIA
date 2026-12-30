@@ -69,6 +69,13 @@ export const TONTINE_ROUTES: Routes = [
       import('./pages/v2/tontine-packs-needs.component').then((m) => m.TontinePacksNeedsComponent),
   },
   {
+    path: 'packs/approvals',
+    canActivate: [NgxPermissionsGuard],
+    data: viewGuard,
+    loadComponent: () =>
+      import('./pages/v2/tontine-packs-approvals.component').then((m) => m.TontinePacksApprovalsComponent),
+  },
+  {
     path: 'packs/control',
     canActivate: [NgxPermissionsGuard],
     data: viewGuard,

@@ -940,6 +940,7 @@ export class MemberDetailPage implements OnInit, OnDestroy {
             clientPhone: this.vm.client?.phone,
             commercialName: this.commercialUsername || this.vm.delivery.commercialUsername,
             netContribution: this.vm.member?.availableContribution ?? null,
+            packLabel: this.vm.member?.packName ?? null,
             plannedDeliveryDate: this.vm.delivery.plannedDeliveryDate ?? null,
             items: this.vm.deliveryItems.map(item => ({
                 articleName: item.salePackMode && item.salePackMode !== 'UNIT' && item.packLabel

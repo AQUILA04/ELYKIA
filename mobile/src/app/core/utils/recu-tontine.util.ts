@@ -28,6 +28,8 @@ export interface TontineReceiptModel {
   extraDateLabel?: string;
   extraDate?: string;
   session?: string;
+  /** Pack suivi par le membre (E11). */
+  packLabel?: string | null;
   memberName: string;
   memberPhone?: string;
   commercial: string;
@@ -152,6 +154,9 @@ export function buildTontineReceiptLines(model: TontineReceiptModel): ReceiptLin
   push(info('Statut', toAscii(model.status)));
   if (model.session) {
     push(info('Session', toAscii(model.session)));
+  }
+  if (model.packLabel) {
+    push(...wrapText(`Pack : ${toAscii(model.packLabel)}`, COLS).map(text));
   }
   if (model.extraDateLabel && model.extraDate) {
     push(text(`${toAscii(model.extraDateLabel)} : ${model.extraDate}`));

@@ -521,3 +521,9 @@ Ce montant correspond très exactement aux espèces physiques que le caissier va
 Cet écran demande une connexion. Tant que l'inscription n'est pas prise en charge, ni commande ni remise n'est possible pour ce membre.
 
 <!-- CAPTURE À INSÉRER : prises en charge du commercial -->
+
+## Mes packs
+
+Dans **Tontine**, ouvrez **Options** puis **Mes packs**. Les membres en retard sont en tête, avec le manque prévu à la fin de la session. L'écran fonctionne sans réseau ; il donne une estimation à partir des données du téléphone. Touchez un membre pour ouvrir sa fiche.
+
+<!-- CAPTURE À INSÉRER : Mes packs -->

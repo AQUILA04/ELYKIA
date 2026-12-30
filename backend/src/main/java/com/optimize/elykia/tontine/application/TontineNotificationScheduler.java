@@ -20,7 +20,7 @@ import java.time.LocalDateTime;
 import java.time.temporal.IsoFields;
 import java.util.List;
 
-/** Relances quotidiennes : prise en charge dépassée (Q-14) et synthèse du lundi. */
+/** Relances quotidiennes : besoins en articles (E10), prise en charge dépassée (Q-14) et synthèse du lundi. */
 @Component
 @RequiredArgsConstructor
 public class TontineNotificationScheduler {
@@ -34,6 +34,16 @@ public class TontineNotificationScheduler {
     private final ParameterService parameterService;
     private final TontineNotifier notifier;
     private final Clock clock;
+
+    /** Instantané des besoins, toutes agences ; un rejeu le même jour met à jour les mêmes lignes. */
+    @Scheduled(cron = "0 0 5 * * *")
+    @SchedulerLock(name = "tontinePackNeedSnapshot", lockAtLeastFor = "PT1M", lockAtMostFor = "PT1H")
+    @Transactional
+    public void snapshotNeeds() {
+        sessionRepository.findAll().stream()
+                .filter(s -> s.getStatus() == TontineSessionStatus.ACTIVE)
+                .forEach(session -> trackingService.computeAndSaveNeeds(session.getId(), null));
+    }
 
     @Scheduled(cron = "0 30 6 * * *")
     @SchedulerLock(name = "tontinePackNotifications", lockAtLeastFor = "PT1M", lockAtMostFor = "PT1H")

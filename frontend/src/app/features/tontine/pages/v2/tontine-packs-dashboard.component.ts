@@ -1,6 +1,7 @@
 import { CommonModule, DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { saveAs } from 'file-saver';
 import { NgxPermissionsModule } from 'ngx-permissions';
 import { ElyDataTableComponent, ElyKpiCardComponent, ElyPageHeaderComponent } from '@shared/ui';
 import { AlertService } from '@shared/service/alert.service';
@@ -27,6 +28,8 @@ import { TontinePackDashboardView, TontinePackV2Service } from '../../services/t
           <a class="tp-btn" routerLink="/tontine/packs">Catalogue</a>
           <a class="tp-btn" routerLink="/tontine/packs/tracking">Suivi collecte</a>
           <a class="tp-btn" routerLink="/tontine/packs/needs">Besoins</a>
+          <button type="button" class="tp-btn" data-testid="e2e-dashboard-excel" (click)="exportCsv()">Excel (CSV)</button>
+          <button type="button" class="tp-btn" data-testid="e2e-dashboard-pdf" (click)="print()">PDF (imprimer)</button>
         </div>
       </ely-page-header>
 
@@ -103,6 +106,27 @@ export class TontinePacksDashboardComponent implements OnInit {
   private readonly alerts = inject(AlertService);
 
   readonly dashboard = signal<TontinePackDashboardView | null>(null);
+
+  /** La marge n'est exportée que si le serveur l'a fournie, donc au seul gestionnaire. */
+  exportCsv(): void {
+    const d = this.dashboard();
+    if (!d) return;
+    const margin = d.estimatedTotalMargin != null;
+    const cell = (v: unknown) => {
+      let text = v == null ? '' : String(v);
+      if (/^[=+\-@]/.test(text)) text = `'${text}`;
+      return `"${text.replace(/"/g, '""')}"`;
+    };
+    const header = ['Code', 'Pack', 'Inscrits', 'Quota', 'Prix', 'Engagé', 'Remise', ...(margin ? ['Marge'] : [])];
+    const lines = d.packs.map((p) => [p.code, p.name, p.enrolledCount, p.quota, p.packPrice, p.totalCommittedRevenue,
+      p.totalDiscountGranted, ...(margin ? [p.estimatedTotalMargin] : [])]);
+    const csv = '\uFEFF' + [header, ...lines].map((l) => l.map(cell).join(';')).join('\r\n');
+    saveAs(new Blob([csv], { type: 'text/csv;charset=utf-8' }), 'bilan-packs.csv');
+  }
+
+  print(): void {
+    window.print();
+  }
 
   ngOnInit(): void {
     this.service.getDashboard().subscribe({

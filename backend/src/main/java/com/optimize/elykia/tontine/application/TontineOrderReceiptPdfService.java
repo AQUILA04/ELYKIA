@@ -142,7 +142,31 @@ public class TontineOrderReceiptPdfService {
                 .hasAmountDue(balance.amountDue() > 0)
                 .refundableBalance(formatMoney(money, balance.refundableBalance()))
                 .lines(lines)
+                .packLabel(packLabel(member, money))
                 .build();
+    }
+
+    private com.optimize.elykia.tontine.infrastructure.persistence.TontinePackRepository packRepository;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public void setPackRepository(
+            com.optimize.elykia.tontine.infrastructure.persistence.TontinePackRepository packRepository) {
+        this.packRepository = packRepository;
+    }
+
+    private String packLabel(TontineMember member, NumberFormat money) {
+        if (packRepository == null || member == null || member.getTontinePackId() == null) {
+            return null;
+        }
+        return packRepository.findById(member.getTontinePackId())
+                .map(pack -> {
+                    String label = pack.getName() + " · prix " + formatMoney(money, TontineMoney.toDouble(pack.getPackPrice()));
+                    return TontineMoney.isPositive(pack.getDiscountAmount())
+                            ? label + " · vous économisez "
+                                    + formatMoney(money, TontineMoney.toDouble(pack.getDiscountAmount()))
+                            : label;
+                })
+                .orElse(null);
     }
 
     static String statusLabel(TontineMemberDeliveryStatus status) {

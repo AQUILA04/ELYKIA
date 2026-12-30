@@ -195,10 +195,94 @@ export interface TontineMemberPackView {
   startDate: string;
 }
 
+export interface TontinePackChange {
+  id: number;
+  tontineMemberId: number;
+  oldPackId: number | null;
+  newPackId: number | null;
+  reason: string | null;
+  status: 'APPLIED' | 'PENDING_APPROVAL' | 'PENDING_REGULARIZATION' | 'REJECTED';
+  requestedBy: string | null;
+  occurredAt: string;
+  regularizationAmount: number | null;
+}
+
+export interface TontinePackSubstitution {
+  id: number;
+  deliveryId: number;
+  originalArticleId: number;
+  replacementArticleId: number;
+  quantity: number;
+  reason: string | null;
+  status: string;
+  requestedBy: string | null;
+}
+
+export interface TontineHandoverPreview {
+  packName: string | null;
+  packPrice: number;
+  availableContribution: number;
+  surplusAmount: number;
+  topupRequired: number;
+  surplusPayoutMode: string;
+  packs: Array<{ packId: number; packName: string; packPrice: number; ownBalance: number; receivedFromOthers: number; missing: number }>;
+}
+
 @Injectable({ providedIn: 'root' })
 export class TontinePackV2Service {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = `${environment.apiUrl}/api/v2/tontine/packs`;
+
+  private get<T>(path: string): Observable<T> {
+    return this.http.get<ApiEnvelope<T>>(`${this.baseUrl}/${path}`).pipe(map((r) => r.data));
+  }
+
+  private post<T>(path: string, body: unknown): Observable<T> {
+    return this.http.post<ApiEnvelope<T>>(`${this.baseUrl}/${path}`, body).pipe(map((r) => r.data));
+  }
+
+  memberPackList(memberId: number): Observable<TontineMemberPackView[]> {
+    return this.get(`members/${memberId}/packs`);
+  }
+
+  memberHistory(memberId: number): Observable<TontinePackChange[]> {
+    return this.get(`members/${memberId}/history`);
+  }
+
+  changePack(memberId: number, newPackId: number | null, reason: string): Observable<TontinePackChange> {
+    return this.post(`members/${memberId}/change`, { newPackId, reason });
+  }
+
+  pendingChanges(): Observable<TontinePackChange[]> {
+    return this.get('changes/pending');
+  }
+
+  decideChange(historyId: number, approve: boolean): Observable<unknown> {
+    return this.post(`changes/${historyId}/decide`, { approve });
+  }
+
+  regularizeChange(historyId: number, amount: number, reference: string): Observable<unknown> {
+    return this.post(`changes/${historyId}/regularize`, { amount, reference });
+  }
+
+  handoverPreview(memberId: number): Observable<TontineHandoverPreview> {
+    return this.get(`members/${memberId}/handover-preview`);
+  }
+
+  requestSubstitution(
+    deliveryId: number,
+    body: { originalArticleId: number; replacementArticleId: number; quantity: number; reason: string },
+  ): Observable<unknown> {
+    return this.post(`deliveries/${deliveryId}/substitutions`, body);
+  }
+
+  pendingSubstitutions(): Observable<TontinePackSubstitution[]> {
+    return this.get('substitutions/pending');
+  }
+
+  decideSubstitution(id: number, approve: boolean): Observable<unknown> {
+    return this.post(`substitutions/${id}/decide`, { approve });
+  }
 
   listPacks(sessionId?: number | null, status?: TontinePackStatus | null, page = 0, size = 20): Observable<ElyPage<TontinePackView>> {
     let params = new HttpParams().set('page', String(page)).set('size', String(size));
