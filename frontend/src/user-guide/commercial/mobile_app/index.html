@@ -3315,7 +3315,7 @@ L'objectif est d'avoir une courbe verte qui suit toujours de très près la cour
 <li>Touchez le bouton <strong>Confirmer la cotisation</strong>.</li>
 <li>Une boîte de confirmation vous rappelle le montant : touchez <strong>Oui, encaisser</strong>.</li>
 <li><strong>Imprimez le reçu de cotisation</strong> :</li>
-<li>Le reçu officiel s'affiche avec le nom de la membre, la somme du jour et le <strong>Total cotisé à ce jour</strong>.</li>
+<li>Le reçu officiel s'affiche avec le nom de la membre, la somme du jour et le <strong>Solde net</strong> de la membre.</li>
 <li>Touchez le bouton bleu <strong>Imprimer</strong> pour donner son ticket papier à la membre.</li>
 </ol>
 <blockquote>
@@ -3357,7 +3357,7 @@ L'objectif est d'avoir une courbe verte qui suit toujours de très près la cour
 <li>Touchez <strong>Valider</strong>, puis <strong>Commande</strong>. La fenêtre de confirmation propose une <strong>date de livraison prévue</strong>, facultative : choisissez le jour convenu avec la membre, ou laissez le champ vide. Touchez <strong>Confirmer</strong> : le dossier passe au statut <strong>Commande</strong> et votre stock n'est pas encore touché.</li>
 <li>La date prévue s'affiche sur le reçu de commande et sur la fiche de la membre (<strong>Livraison prévue le</strong>). Elle est transmise à l'agence à la synchronisation.</li>
 <li>L'aperçu du reçu s'ouvre. Il reprend la référence, la date, la membre, les articles avec leur nom complet, les quantités et le montant de la commande. Un code discret en bas du reçu permet de le vérifier plus tard dans Elykia.</li>
-<li>Sous le montant de la commande, le reçu indique ensuite, sans le solde cotisé :</li>
+<li>Le reçu indique le <strong>Solde net cotisé</strong> de la membre, le montant de la commande, puis :</li>
 <li><strong>Reste à payer</strong> quand la commande dépasse ce solde : c'est le complément à encaisser avant la remise ;</li>
 <li><strong>Reliquat à restituer</strong> quand la commande est inférieure au solde : c'est ce qui reste à la membre après la remise.</li>
 <li>La fiche de la membre affiche les mêmes montants sous le total de la commande. Pendant <strong>Modifier la commande</strong>, ils suivent le nouveau total.</li>
@@ -3371,7 +3371,7 @@ L'objectif est d'avoir une courbe verte qui suit toujours de très près la cour
 <h4 id="remettre-les-articles-apres-la-cloture-de-la-session">Remettre les articles (après la clôture de la session)</h4>
 <ul>
 <li>Le panier, en livraison directe comme pour une commande déjà posée, peut aller jusqu'au <strong>solde prévisionnel</strong> de l'année.</li>
-<li><strong>Livraison directe</strong> : si vous avez les articles dans votre stock tontine et que le solde disponible couvre le panier, validez en <strong>Livraison directe</strong>. Les articles sortent de votre stock, le dossier passe à <strong>Livré</strong> et vous imprimez le bon de remise. Le bon indique le <strong>Total cotisé (net)</strong>, le <strong>Total utilisé</strong> par la livraison et le <strong>Total restant</strong>.</li>
+<li><strong>Livraison directe</strong> : si vous avez les articles dans votre stock tontine et que le solde disponible couvre le panier, validez en <strong>Livraison directe</strong>. Les articles sortent de votre stock, le dossier passe à <strong>Livré</strong> et vous imprimez le bon de remise. Le bon indique le <strong>Solde net cotisé</strong>, le <strong>Total utilisé</strong> par la livraison et le <strong>Total restant</strong>.</li>
 <li><strong>Plafond de la commande</strong> : la carte <strong>Livraison</strong> de la fiche affiche le plafond tant que la commande n'est pas livrée. C'est le plus grand du <strong>solde prévisionnel</strong> et du <strong>solde net cotisé</strong>. <strong>Livrée le</strong> n'apparaît qu'une fois la commande remise.</li>
 <li><strong>Changer la date prévue</strong> : tant que la commande n'est pas livrée, <strong>Changer la date prévue</strong> enregistre seulement le jour convenu. Le consentement du jour est demandé avant l'enregistrement.</li>
 <li><strong>Annuler la commande</strong> : tant qu'elle n'est pas livrée, <strong>Annuler la commande</strong> retire la commande. Une nouvelle commande peut ensuite être saisie. Si l'agence a déjà annulé la commande, la fiche se réaligne dès que le serveur répond : la commande annulée n'occupe plus le dossier.</li>
@@ -3389,7 +3389,7 @@ L'objectif est d'avoir une courbe verte qui suit toujours de très près la cour
 <li><strong>Ajouter un article de mon stock</strong> : à la livraison, seuls les articles de votre stock tontine peuvent être ajoutés. Le bouton <strong>+</strong> et l'ajout s'arrêtent quand votre stock ne couvre plus une unité de plus. Une commande modifiée dans le récapitulatif est enregistrée avant la remise, ou avant d'aller <strong>Compléter le solde</strong>.</li>
 <li><strong>Article épuisé</strong> : quand votre stock tontine ne couvre plus un article, ses substituts de la même catégorie sont proposés sous son nom, dans la fenêtre d'ajout et avec <strong>Voir les substituts</strong> dans le récapitulatif de livraison. Seuls les substituts présents dans votre stock tontine sont listés. Le substitut garde son propre prix et se compte à l'unité. La liste vient de la dernière synchronisation : elle reste disponible sans réseau.</li>
 <li><strong>Confirmer la livraison</strong> s'active quand le solde couvre la commande, que la commande reste sous le plafond et que votre stock tontine suffit pour chaque article. Si un article manque, réduisez-le ou faites d'abord une demande de stock tontine au magasin. Une commande réduite est enregistrée avec les nouvelles quantités au moment de la livraison.</li>
-<li>Après la confirmation, le <strong>bon de remise</strong> s'affiche : <strong>Total cotisé (net)</strong>, <strong>Total utilisé</strong> et <strong>Total restant</strong>. Il est enregistré en PDF à l'ouverture. Touchez <strong>Imprimer</strong> pour sortir le ticket ; sans imprimante, le PDF reste sur la tablette et un message l'indique. Le stock tontine n'est décompté qu'à ce moment-là.</li>
+<li>Après la confirmation, le <strong>bon de remise</strong> s'affiche : <strong>Solde net cotisé</strong>, <strong>Total utilisé</strong> et <strong>Total restant</strong>. Il est enregistré en PDF à l'ouverture. Touchez <strong>Imprimer</strong> pour sortir le ticket ; sans imprimante, le PDF reste sur la tablette et un message l'indique. Le stock tontine n'est décompté qu'à ce moment-là.</li>
 <li><strong>Messages d'erreur</strong> : une fenêtre <strong>Opération impossible</strong> (ou <strong>Commande refusée</strong>, <strong>Livraison refusée</strong>) donne la raison en clair, par exemple le plafond et le dépassement. Quand le serveur refuse une saisie, rien n'est enregistré, même hors ligne : corrigez puis recommencez.</li>
 <li>Lorsque la campagne est terminée pour tout le monde, il n'y a plus de commande, plus de complément et plus de remise.</li>
 </ul>
