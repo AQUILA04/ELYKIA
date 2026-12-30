@@ -9,6 +9,53 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
+## Backend
+
+### [2.57.32] - 2026-12-29
+
+#### Modifié
+- **V2-K1 —** mise minimale de 100 FCFA par jour pour toute adhésion, libre ou pack, contrôlée à l'inscription, à la modification et à la demande client (Flyway `V152` : le minimum des packs passe de 200 à 100).
+
+#### Corrigé
+- Un membre à versement hebdomadaire ou mensuel n'est plus refusé d'un pack parce que sa mise par jour était divisée par 7 ou 30.
+
+### [2.57.31] - 2026-12-29
+
+#### Ajouté
+- **V2-C3 —** base du Module 10 (Flyway `V151`) : répartition du prix d'un pack selon l'opération, offres crédit et comptant en brouillon non publiables, filtre d'opération du bilan packs. Aucun écran, aucune vente.
+
+### [2.57.30] - 2026-12-29
+
+#### Ajouté
+- **V2-C2 —** offres d'édition créées depuis le catalogue commun (`/api/v2/tontine/packs/offers`), aperçu avec mise proposée, fenêtre d'adhésion (Flyway `V150`) et reprise d'édition en brouillon.
+
+#### Modifié
+- **Mise proposée —** `ceil(prix / 300)` arrondi à la centaine supérieure ; la publication refuse une mise sous cette valeur.
+- **Publication —** une offre publiée garde la version de catalogue de son brouillon ; une saisie libre ne peut plus réécrire un pack de catalogue actif.
+- **Archivage —** une offre archivée ne réserve plus son code ni son pack dans l'édition.
+
+#### Déprécié
+- `createPack`, `updatePack` et `duplicatePack` (composition libre), à retirer après la mise en production.
+
+## Frontend
+
+### [3.37.31] - 2026-12-29
+
+#### Modifié
+- Inscription et modification d'un membre tontine : la saisie est nommée « Mise par jour » et refuse moins de 100 FCFA.
+
+### [3.37.30] - 2026-12-29
+
+#### Modifié
+- **V2-C2 —** Tontine > Packs de l'édition : ajout depuis le catalogue, modification du brouillon, dates d'adhésion, filtre par édition et reprise d'édition. La saisie libre de composition et la duplication ne sont plus proposées.
+
+## Mobile
+
+### [3.15.30] - 2026-12-29
+
+#### Modifié
+- Adhésion tontine : « Mise par jour », 100 FCFA au minimum ; une ancienne mise inchangée reste acceptée.
+
 ## Docs & Infra — 2026-12-29
 
 ### Modifié
@@ -76,6 +123,33 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Fixed
 
 - Le rapport de réassort compare les commandes acceptées au stock magasin, en gardant ce qu’elles ont déjà réservé. Les compteurs, listes de rupture et de stock faible et la valorisation lisent les positions magasin de l’agence de travail, plus la colonne historique de l’article.
+## Backend — [2.57.18] — 2026-12-29
+
+### Added
+
+- **Paie —** commission du chef de recouvrement sur les sommes qu'il encaisse, avec un taux propre sur les crédits échus (migration V147).
+
+### Fixed
+
+- Un encaissement du chef de recouvrement n'est plus compté dans la commission du commercial.
+- Un barème ne peut plus porter deux taux pour la même activité.
+
+## Backend — [2.57.17] — 2026-12-29
+
+### Added
+
+- **Paie —** la commission d'une mise est « en attente » jusqu'au versement à la caisse, puis acquise (RG-30). Une campagne ne paie que la part acquise et pas encore payée, y compris celle des mois précédents (migration V146).
+
+### Changed
+
+- Une commission au pourcentage est arrondie au franc inférieur (RG-31).
+
+### Fixed
+
+- **Paie —** le gain recalculé après une vente ou une mise est désormais enregistré : le recalcul après commit n'avait pas de transaction à lui.
+- Une annulation après le gel de la journée ajoute une ligne de correction, payée ou reprise par la campagne suivante, au lieu d'être seulement journalisée.
+- Un ajustement saisi après le gel est désormais payé au lieu d'être marqué appliqué sans effet.
+- Une reprise plus forte que la paie du mois donne un net à 0 et un report sur le mois suivant.
 
 ## Backend — [2.57.16] — 2026-12-29
 
@@ -431,6 +505,19 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 - **Lot 1 — Session tontine annuelle dès janvier** : `TontineService.ensureAnnualSession` ouvre désormais les nouvelles sessions annuelles du 1er janvier au 30 novembre (sans migrer les sessions existantes) ; `TontineProjectedBalanceCalculator.MAX_MONTHS` passé à 11 ; mois de repli du contrôle carnet et du plan terrain élargis à janvier–novembre (`1..11`).
 
+## Frontend — [3.37.18] — 2026-12-29
+
+### Added
+
+- **Barèmes —** taux du recouvrement de crédit échu par le chef de recouvrement.
+
+## Frontend — [3.37.17] — 2026-12-29
+
+### Added
+
+- **Barèmes —** taux de la vente à crédit validée, à la création et au simulateur.
+- **Ma rémunération —** part en attente du versement à la caisse.
+
 ## Frontend — [3.37.16] — 2026-12-29
 
 ### Added
@@ -645,6 +732,15 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 - Les substituts n’arrivaient jamais sur le téléphone et les boutons **Voir les substituts** ne proposaient rien. Ils viennent maintenant avec la synchronisation et restent disponibles hors ligne (SQLite `v66`).
 - La disponibilité d’un substitut tontine est lue sur le stock tontine du commercial connecté, plus sur le stock crédit.
 - Après un rafraîchissement du stock en ligne, les positions restent rattachées à leurs articles.
+## Mobile — [3.15.9] — 2026-12-29
+
+### Added
+
+- **Ma rémunération —** part en attente du versement à la caisse (SQLite v61).
+
+### Changed
+
+- L'estimation hors ligne arrondit un pourcentage au franc inférieur, comme le serveur.
 
 ## Mobile — [3.15.8] — 2026-12-29
 

@@ -13,6 +13,8 @@ public interface CommercialCashEntryRepository extends JpaRepository<CommercialC
 
     boolean existsByIdempotencyKey(String idempotencyKey);
 
+    List<CommercialCashEntry> findByIdempotencyKeyIn(java.util.Collection<String> idempotencyKeys);
+
     List<CommercialCashEntry> findByCommercialUsernameAndBusinessDateOrderByIdAsc(
             String commercialUsername, LocalDate businessDate);
 

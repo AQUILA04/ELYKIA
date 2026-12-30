@@ -13,6 +13,7 @@ import com.optimize.elykia.organization.domain.StaffPaymentMode;
 import com.optimize.elykia.organization.domain.StaffStatus;
 import com.optimize.elykia.payroll.domain.PayrollAdvanceStatus;
 import com.optimize.elykia.payroll.domain.PayrollDailyEarning;
+import com.optimize.elykia.payroll.domain.PayrollDailyEarningLine;
 import com.optimize.elykia.payroll.domain.PayrollDeductionItem;
 import com.optimize.elykia.payroll.domain.PayrollDeductionStatus;
 import com.optimize.elykia.payroll.domain.PayrollDeductionType;
@@ -242,6 +243,7 @@ public class PayrollRunService {
 
     private static boolean sameFigures(PayrollPayslip a, PayrollPayslip b) {
         return a.getGrossTotal().compareTo(b.getGrossTotal()) == 0
+                && a.getVariableEarnings().compareTo(b.getVariableEarnings()) == 0
                 && a.getDeductionsTotal().compareTo(b.getDeductionsTotal()) == 0
                 && a.getCarriedOverDeductions().compareTo(b.getCarriedOverDeductions()) == 0
                 && a.getNetPayable().compareTo(b.getNetPayable()) == 0;
@@ -362,6 +364,8 @@ public class PayrollRunService {
                 ym.toString(),
                 activeContract != null ? activeContract.getBaseSalary() : BigDecimal.ZERO,
                 variableMtd,
+                dailyEarnings.stream().map(PayrollDailyEarning::getPendingAmount)
+                        .reduce(BigDecimal.ZERO, BigDecimal::add),
                 dailyEarnings.stream().map(MyDailyEarningView::of).toList(),
                 advances.stream().map(MyAdvanceView::of).toList(),
                 loans.stream().map(MyLoanView::of).toList(),
@@ -472,14 +476,9 @@ public class PayrollRunService {
         StaffContract contract = staffDirectoryService.getActiveContract(member.getId());
         BigDecimal proratedBase = computeProratedBaseSalary(contract, periodStart, periodEnd);
 
-        List<PayrollDailyEarning> earnings = dailyEarningRepository
-                .findByStaffMemberIdAndBusinessDateBetweenOrderByBusinessDateAsc(member.getId(), periodStart, periodEnd);
-        BigDecimal variableTotal = earnings.stream()
-                .map(PayrollDailyEarning::getNetVariable)
-                .reduce(BigDecimal.ZERO, BigDecimal::add)
-                .setScale(2, RoundingMode.HALF_UP);
-
-        BigDecimal gross = proratedBase.add(variableTotal).setScale(2, RoundingMode.HALF_UP);
+        BigDecimal variableTotal = payableVariable(member.getId(), periodEnd);
+        BigDecimal balance = proratedBase.add(variableTotal).setScale(2, RoundingMode.HALF_UP);
+        BigDecimal gross = balance.max(BigDecimal.ZERO);
 
         PayrollPayslip slip = new PayrollPayslip();
         slip.setPayrollRunId(run.getId());
@@ -503,6 +502,11 @@ public class PayrollRunService {
         }
         if (variableTotal.signum() > 0) {
             slip.addLine(line(PayrollPayslipLineType.EARNING, "COMMISSIONS", "Commissions et gains variables", variableTotal, order += 10));
+        } else if (variableTotal.signum() < 0) {
+            slip.addLine(line(PayrollPayslipLineType.EARNING, "COMMISSION_REVERSAL", "Reprise de commissions", variableTotal, order += 10));
+        }
+        if (balance.signum() < 0) {
+            slip.addLine(line(PayrollPayslipLineType.INFO, "REVERSAL_CARRIED", "Reprise reportée au mois suivant", balance.negate(), order += 10));
         }
 
         BigDecimal appliedTotal = BigDecimal.ZERO;
@@ -522,27 +526,58 @@ public class PayrollRunService {
         return slip;
     }
 
+    /**
+     * Gains acquis et pas encore payés jusqu'à la fin de la période : lignes du mois, commissions des mois
+     * précédents versées depuis, corrections de journées figées et ajustements pas encore appliqués.
+     */
+    private BigDecimal payableVariable(Long staffMemberId, LocalDate periodEnd) {
+        BigDecimal lines = dailyEarningRepository
+                .findByStaffMemberIdAndBusinessDateLessThanEqualOrderByBusinessDateAsc(staffMemberId, periodEnd)
+                .stream()
+                .flatMap(e -> e.getLines().stream())
+                .map(PayrollDailyEarningLine::getPayableAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal adjustments = adjustmentRepository
+                .findByStaffMemberIdAndAppliedInRunIdIsNullAndTargetDateLessThanEqual(staffMemberId, periodEnd)
+                .stream()
+                .map(PayrollEarningAdjustment::getAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        return lines.add(adjustments).setScale(2, RoundingMode.HALF_UP);
+    }
+
     private void freezeEarningsAndApplyDeductions(PayrollRun run, PayrollPayslip slip, LocalDateTime now) {
-        List<PayrollDailyEarning> earnings = dailyEarningRepository
-                .findByStaffMemberIdAndBusinessDateBetweenOrderByBusinessDateAsc(
-                        slip.getStaffMemberId(), run.getPeriodStart(), run.getPeriodEnd());
-        for (PayrollDailyEarning e : earnings) {
+        for (PayrollDailyEarning e : dailyEarningRepository
+                .findByStaffMemberIdAndBusinessDateLessThanEqualOrderByBusinessDateAsc(
+                        slip.getStaffMemberId(), run.getPeriodEnd())) {
+            boolean inPeriod = !e.getBusinessDate().isBefore(run.getPeriodStart());
+            boolean owed = e.getLines().stream().anyMatch(l -> l.getPayableAmount().signum() != 0);
+            if (!inPeriod && !owed) {
+                continue;
+            }
             if (e.getStatus() == PayrollEarningStatus.PROVISIONAL) {
                 e.setStatus(PayrollEarningStatus.FROZEN);
                 e.setFrozenAt(now);
             }
-            e.setPayrollRunId(run.getId());
+            e.getLines().forEach(l -> l.setPaidAmount(l.getEarnedAmount().subtract(l.getPendingAmount())));
+            if (inPeriod || e.getPayrollRunId() == null) {
+                e.setPayrollRunId(run.getId());
+            }
             dailyEarningRepository.save(e);
         }
         List<PayrollEarningAdjustment> adjustments = adjustmentRepository
-                .findByStaffMemberIdAndAppliedInRunIdIsNullAndTargetDateBetween(
-                        slip.getStaffMemberId(), run.getPeriodStart(), run.getPeriodEnd());
+                .findByStaffMemberIdAndAppliedInRunIdIsNullAndTargetDateLessThanEqual(
+                        slip.getStaffMemberId(), run.getPeriodEnd());
         for (PayrollEarningAdjustment adj : adjustments) {
             adj.setAppliedInRunId(run.getId());
             adjustmentRepository.save(adj);
         }
 
         String nextMonth = YearMonth.parse(run.getPayrollMonth()).plusMonths(1).toString();
+        BigDecimal shortfall = slip.getBaseSalaryProrated().add(slip.getVariableEarnings()).negate();
+        if (shortfall.signum() > 0) {
+            createCarryItem(slip.getStaffMemberId(), slip.getAgencyId(), nextMonth,
+                    PayrollDeductionType.OTHER, "Reprise de commissions " + run.getPayrollMonth(), shortfall, null);
+        }
         for (DeductionPlan plan : planDeductions(slip.getStaffMemberId(), run.getPayrollMonth(), slip.getGrossTotal())) {
             if (plan.apply().signum() <= 0) {
                 continue; // rien retenu : l'élément reste en attente et sera repris à la prochaine campagne
@@ -692,6 +727,7 @@ public class PayrollRunService {
             String payrollMonth,
             BigDecimal baseSalary,
             BigDecimal variableEarningsMtd,
+            BigDecimal pendingVariableMtd,
             List<MyDailyEarningView> dailyEarnings,
             List<MyAdvanceView> advances,
             List<MyLoanView> loans,
@@ -713,10 +749,11 @@ public class PayrollRunService {
 
     public record MyDailyEarningView(
             Long id, Long staffMemberId, LocalDate businessDate, BigDecimal grossVariable,
-            BigDecimal adjustmentsTotal, BigDecimal netVariable, PayrollEarningStatus status) {
+            BigDecimal adjustmentsTotal, BigDecimal netVariable, PayrollEarningStatus status,
+            BigDecimal pendingAmount) {
         static MyDailyEarningView of(PayrollDailyEarning e) {
             return new MyDailyEarningView(e.getId(), e.getStaffMemberId(), e.getBusinessDate(), e.getGrossVariable(),
-                    e.getAdjustmentsTotal(), e.getNetVariable(), e.getStatus());
+                    e.getAdjustmentsTotal(), e.getNetVariable(), e.getStatus(), e.getPendingAmount());
         }
     }
 
