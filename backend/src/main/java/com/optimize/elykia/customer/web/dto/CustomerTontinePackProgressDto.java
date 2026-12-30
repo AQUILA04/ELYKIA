@@ -13,7 +13,6 @@ public class CustomerTontinePackProgressDto {
     private Long packId;
     private String packName;
     private Double packPrice;
-    private Double availableContribution;
     private Integer packProgressPercent;
     private String packProgressStatus;
     private String packProgressStatusLabel;

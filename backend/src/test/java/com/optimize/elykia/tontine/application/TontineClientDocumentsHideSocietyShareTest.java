@@ -30,6 +30,35 @@ class TontineClientDocumentsHideSocietyShareTest {
         assertThat(html).containsIgnoringCase("Montant encaissé").doesNotContainIgnoringCase("part société");
     }
 
+    /** Total cotisé et solde net côte à côte donnent la part société par différence : seul le total sort. */
+    @Test
+    void clientTemplatesUseNeitherTheShareNorTheNetBalance() throws java.io.IOException {
+        for (String name : java.util.List.of("tontine-collection-receipt", "tontine-order-receipt",
+                "tontine-member-details-export")) {
+            try (var stream = getClass().getResourceAsStream("/templates/" + name + ".html")) {
+                String template = new String(stream.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+                assertThat(template).as(name).doesNotContainIgnoringCase("part société")
+                        .doesNotContain("societyShare", "availableContribution", "memberAvailable",
+                                "netContribution", "Solde net", "Solde disponible", "Total disponible");
+            }
+        }
+    }
+
+    @Test
+    void customerApiExposesNeitherTheShareNorTheNetBalance() {
+        Stream.of(com.optimize.elykia.customer.web.dto.CustomerTontineContributionSummaryDto.class,
+                        com.optimize.elykia.customer.web.dto.CustomerTontineContributionDetailDto.class,
+                        com.optimize.elykia.customer.web.dto.CustomerTontinePackProgressDto.class,
+                        com.optimize.elykia.customer.web.dto.CustomerTontinePaymentDto.class,
+                        com.optimize.elykia.customer.web.dto.CustomerTontineMonthlySummaryDto.class,
+                        com.optimize.elykia.tontine.web.dto.TontineMemberDetailsExportPdfDto.class,
+                        com.optimize.elykia.tontine.web.dto.TontineMemberDetailsExportPdfDto.TontineCollectionExportRowDto.class)
+                .flatMap(type -> Arrays.stream(type.getDeclaredFields()))
+                .map(java.lang.reflect.Field::getName)
+                .forEach(name -> assertThat(name.toLowerCase())
+                        .doesNotContain("society", "available", "netcontribution"));
+    }
+
     @Test
     void clientStatementCarriesNoSocietyShareField() {
         Stream.of(TontineMembershipRequestService.MemberStatementItem.class,
