@@ -358,6 +358,13 @@ export const APP_MODULES: readonly AppModule[] = [
             route: '/tontine/packs/dashboard',
             permissions: ['ROLE_TONTINE', 'ROLE_CONSULT_TONTINE', 'ROLE_TONTINE_PACK_MANAGE', 'ROLE_ADMIN'],
           },
+          {
+            id: 'tontine.packs-control',
+            label: 'Inscriptions au contrôle',
+            icon: 'fact_check',
+            route: '/tontine/packs/control',
+            permissions: ['ROLE_TONTINE', 'ROLE_CONSULT_TONTINE', 'ROLE_TONTINE_PACK_MANAGE', 'ROLE_ADMIN'],
+          },
         ],
       },
       {

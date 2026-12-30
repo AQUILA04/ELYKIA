@@ -801,6 +801,50 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#inscriptions-au-controle" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Inscriptions au contrôle
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#notifications-des-packs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Notifications des packs
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rappel-de-cotisation-aux-clients" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rappel de cotisation aux clients
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#demandes-dadhesion" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Demandes d'adhésion
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2021,6 +2065,50 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#inscriptions-au-controle" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Inscriptions au contrôle
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#notifications-des-packs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Notifications des packs
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rappel-de-cotisation-aux-clients" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rappel de cotisation aux clients
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#demandes-dadhesion" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Demandes d'adhésion
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2064,6 +2152,20 @@
 <li><strong>Archiver</strong> retire le pack des nouveaux usages. Un pack déjà utilisé par une offre ne se supprime pas.</li>
 </ol>
 <p>Les packs déjà présents dans une édition de tontine ont été repris dans ce catalogue et restent liés à leur offre. Les membres inscrits conservent le même pack.</p>
+<h2 id="inscriptions-au-controle">Inscriptions au contrôle</h2>
+<p>Ouvrez <strong>Tontine &gt; Inscriptions au contrôle</strong>. L'écran montre les inscriptions en attente, prises en charge, refusées ou faites après clôture, le délai moyen de prise en charge, les écarts de carnet et le nombre de packs par membre.</p>
+<ul>
+<li><strong>Excel (CSV)</strong> télécharge le tableau ; <strong>PDF (imprimer)</strong> ouvre l'impression du navigateur.</li>
+<li><strong>Vie d'un pack</strong> : choisissez un pack pour voir ses éditions et l'historique de sa composition.</li>
+</ul>
+<!-- CAPTURE À INSÉRER : inscriptions au contrôle -->
+
+<h2 id="notifications-des-packs">Notifications des packs</h2>
+<p>Vous êtes prévenu quand une offre est publiée, qu'un quota atteint 90 % ou 100 %, qu'une demande d'adhésion avec pack, un changement de pack ou une substitution attend une décision, qu'une prise en charge tarde (2 jours par défaut, réglage <code>TONTINE_ENROLMENT_ACK_DELAY_DAYS</code>), et chaque lundi avec une synthèse des retards et des besoins. Le commercial est prévenu des inscriptions de ses clients à prendre en charge.</p>
+<h2 id="rappel-de-cotisation-aux-clients">Rappel de cotisation aux clients</h2>
+<p>Désactivé par défaut. Pour l'activer, saisissez les jours dans le paramètre <code>TONTINE_CONTRIBUTION_REMINDER_DAYS</code> (par exemple <code>MONDAY,THURSDAY</code>). Avec <code>TONTINE_CONTRIBUTION_REMINDER_MODE=CUMULATED</code>, le montant couvre les jours depuis le rappel précédent ; sinon c'est une seule mise. Le client le lit dans les notifications de son espace.</p>
+<h2 id="demandes-dadhesion">Demandes d'adhésion</h2>
+<p>Le secrétariat et le gestionnaire les valident. Un commercial ne le peut que s'il a reçu le droit <code>ROLE_TONTINE_MEMBERSHIP_VALIDATE</code>, et seulement pour ses clients. Le chef de recouvrement ne les valide jamais.</p>
 
 
 

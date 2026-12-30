@@ -27,6 +27,12 @@ public interface AppNotificationFacade {
     void notifyCarnetEcart(String commercialUsername, String clientName, Long controlId,
             String referenceKey, double amount);
 
+    /** Une notification non résolue par (type, entité, événement). Le commercial n'est visé que pour une prise en charge. */
+    void notifyTontine(AppNotificationType type, Long entityId, String eventKey, String title, String message,
+            String linkPath, String tontineCollector);
+
+    void resolveTontine(AppNotificationType type, Long entityId, String eventKey);
+
     void notifyStaffAlert(Long alertLogId, String title, String message, String linkPath);
 
     /**
@@ -56,7 +62,8 @@ public interface AppNotificationFacade {
                 yield username.equalsIgnoreCase(targetCollector != null ? targetCollector : "");
             }
             case CARNET_ECART -> username.equalsIgnoreCase(targetCollector != null ? targetCollector : "");
-            case STAFF_ALERT -> false;
+            case TONTINE_ENROLMENT -> username.equalsIgnoreCase(tontineCollector != null ? tontineCollector : "");
+            case STAFF_ALERT, TONTINE_PACK -> false;
         };
     }
 }

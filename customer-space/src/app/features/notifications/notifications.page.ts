@@ -97,6 +97,7 @@ export class NotificationsPage implements ViewWillEnter {
         return 'cash-outline';
       case 'TONTINE_PAYMENT_VALIDATED':
       case 'TONTINE_PAYMENT_REJECTED':
+      case 'TONTINE_CONTRIBUTION_REMINDER':
         return 'albums-outline';
       case 'ORDER_STATUS_CHANGED':
         return 'bag-check-outline';

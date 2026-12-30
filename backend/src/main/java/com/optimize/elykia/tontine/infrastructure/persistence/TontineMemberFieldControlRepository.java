@@ -38,6 +38,9 @@ public interface TontineMemberFieldControlRepository extends GenericRepository<T
     @EntityGraph(attributePaths = "lines")
     Optional<TontineMemberFieldControl> findByReference(String reference);
 
+    java.util.List<com.optimize.elykia.tontine.domain.TontineMemberFieldControl> findByTontineMember_IdIn(
+            java.util.Collection<Long> memberIds);
+
     @Query("""
             SELECT DISTINCT c FROM TontineMemberFieldControl c
             JOIN FETCH c.lines

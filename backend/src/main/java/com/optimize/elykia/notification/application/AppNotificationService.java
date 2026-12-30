@@ -405,6 +405,37 @@ public class AppNotificationService implements AppNotificationFacade {
 
     @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void notifyTontine(AppNotificationType type, Long entityId, String eventKey, String title,
+            String message, String linkPath, String tontineCollector) {
+        if (type == null || entityId == null || notificationRepository
+                .findByTypeAndEntityIdAndEntityReferenceAndResolvedAtIsNull(type, entityId, eventKey)
+                .isPresent()) {
+            return;
+        }
+        AppNotification notification = new AppNotification();
+        notification.setType(type);
+        notification.setEntityId(entityId);
+        notification.setEntityReference(eventKey);
+        notification.setTitle(title);
+        notification.setMessage(message);
+        notification.setTontineCollector(tontineCollector);
+        notification.setOperationDate(LocalDate.now(clock));
+        notification.setLinkPath(linkPath);
+        notificationRepository.save(notification);
+    }
+
+    @Override
+    @Transactional
+    public void resolveTontine(AppNotificationType type, Long entityId, String eventKey) {
+        notificationRepository.findByTypeAndEntityIdAndEntityReferenceAndResolvedAtIsNull(type, entityId, eventKey)
+                .ifPresent(notification -> {
+                    notification.setResolvedAt(LocalDateTime.now(clock));
+                    notificationRepository.save(notification);
+                });
+    }
+
+    @Override
+    @Transactional
     public void notifyCarnetEcart(String commercialUsername, String clientName, Long controlId,
             String referenceKey, double amount) {
         if (!StringUtils.hasText(commercialUsername) || controlId == null) {

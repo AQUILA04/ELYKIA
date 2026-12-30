@@ -185,6 +185,13 @@ public class TontinePackCatalogService {
         return toView(saved, true);
     }
 
+    private TontineNotifier notifier;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public void setNotifier(TontineNotifier notifier) {
+        this.notifier = notifier;
+    }
+
     @Transactional
     public TontinePackDtos.PackView publishPack(Long packId) {
         TontinePack pack = requirePack(packId);
@@ -225,6 +232,9 @@ public class TontinePackCatalogService {
         pack.setUpdatedAt(now);
         pack.setUpdatedBy(actor);
         TontinePack saved = packRepository.save(pack);
+        if (notifier != null) {
+            notifier.offerPublished(saved);
+        }
         recordHistory(saved.getId(), "PUBLISHED", null, summaryJson(saved), actor, now, "Publication du pack");
         return toView(saved, true);
     }

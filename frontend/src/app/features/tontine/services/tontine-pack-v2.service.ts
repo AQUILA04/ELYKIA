@@ -26,6 +26,37 @@ export interface TontinePackItemView {
   estimatedUnitCost?: number | null;
 }
 
+export interface TontineControlRow {
+  memberId: number;
+  clientName: string | null;
+  commercialUsername: string | null;
+  enrolledBy: string | null;
+  registrationDate: string | null;
+  status: string;
+  late: boolean;
+  confirmationDelayHours: number | null;
+  rejectedReason: string | null;
+  carnetGaps: number;
+  packCount: number;
+}
+
+export interface TontineControlReport {
+  pending: number;
+  acknowledged: number;
+  rejected: number;
+  late: number;
+  averageConfirmationDelayHours: number | null;
+  packsPerMember: Record<string, number>;
+  rows: TontineControlRow[];
+}
+
+export interface TontinePackLife {
+  packId: number;
+  name: string;
+  history: Array<{ action: string; actor: string; occurredAt: string; reason: string | null }>;
+  editions: Array<{ packId: number; sessionId: number; name: string; status: string; enrolledCount: number; quota: number | null }>;
+}
+
 export interface TontinePackView {
   id: number;
   tontineSessionId: number;
@@ -252,6 +283,17 @@ export class TontinePackV2Service {
     if (sessionId) params = params.set('sessionId', String(sessionId));
     if (agencyId) params = params.set('agencyId', String(agencyId));
     return this.http.post<ApiEnvelope<TontineNeedArticleRow[]>>(`${this.baseUrl}/needs/refresh`, {}, { params }).pipe(map((r) => r.data ?? []));
+  }
+
+  getControlReport(sessionId: number): Observable<TontineControlReport> {
+    const params = new HttpParams().set('sessionId', String(sessionId));
+    return this.http
+      .get<ApiEnvelope<TontineControlReport>>(`${this.baseUrl}/reports/control`, { params })
+      .pipe(map((r) => r.data));
+  }
+
+  getPackLife(packId: number): Observable<TontinePackLife> {
+    return this.http.get<ApiEnvelope<TontinePackLife>>(`${this.baseUrl}/${packId}/life`).pipe(map((r) => r.data));
   }
 
   getDashboard(sessionId?: number | null): Observable<TontinePackDashboardView> {
