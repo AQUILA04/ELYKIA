@@ -43,4 +43,10 @@ public class TontineMemberPackHistory {
 
     @Column(name = "occurred_at", nullable = false)
     private LocalDateTime occurredAt;
+
+    @Column(name = "regularization_amount", precision = 19, scale = 2)
+    private java.math.BigDecimal regularizationAmount;
+
+    @Column(name = "regularization_collection_id")
+    private Long regularizationCollectionId;
 }

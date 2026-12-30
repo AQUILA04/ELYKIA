@@ -11,6 +11,14 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ## Backend
 
+### [2.57.76] - 2026-12-30
+
+#### Ajouté
+- **V2-K3 —** une montée de pack attend le versement de la période écoulée (écart de mise × jours) avant de prendre effet (`POST /api/v2/tontine/packs/changes/{id}/regularize`, Flyway `V162`).
+
+#### Corrigé
+- Un changement de pack réaligne désormais la mise du membre à partir du mois en cours ; les collectes passées ne changent pas.
+
 ### [2.57.75] - 2026-12-30
 
 #### Ajouté

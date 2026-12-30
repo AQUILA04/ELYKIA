@@ -19,6 +19,9 @@ public class TontineCollectionDto {
     private String deliveryReference;
     /** Membre à plusieurs packs : offres que ce versement couvre. Vide : tous les packs. */
     private java.util.Set<Long> coveredPackIds;
+    /** Versement d'une montée de pack : posé par le serveur, couvre plusieurs jours d'un coup. */
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    private boolean packRegularization;
     private String reference;
     private String notes;
     private String operationConsentCode;

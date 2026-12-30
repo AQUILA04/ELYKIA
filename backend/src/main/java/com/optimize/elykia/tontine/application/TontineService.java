@@ -30,6 +30,7 @@ import com.optimize.elykia.tontine.domain.TontineDelivery;
 import com.optimize.elykia.tontine.domain.TontineMember;
 import com.optimize.elykia.tontine.domain.TontineStakeRules;
 import com.optimize.elykia.tontine.domain.TontineMemberPack;
+import com.optimize.elykia.tontine.domain.TontineMemberPackHistory;
 import com.optimize.elykia.tontine.domain.TontineCollectionPackAllocation;
 import com.optimize.elykia.tontine.domain.TontinePackCollectionSplit;
 import com.optimize.elykia.tontine.infrastructure.persistence.TontineCollectionPackAllocationRepository;
@@ -590,6 +591,35 @@ public class TontineService extends GenericService<TontineMember, Long> {
         return TontineMemberRespDto.fromTontineMember(this.update(member));
     }
 
+    /** Mise imposée par un changement de pack, à partir du mois en cours ; les collectes passées ne changent pas. */
+    @org.springframework.context.event.EventListener
+    public void onPackStakeImposed(com.optimize.elykia.tontine.event.TontineMemberStakeImposedEvent event) {
+        TontineMember member = getById(event.memberId());
+        if (member.getAmount() != null && member.getAmount().compareTo(event.dailyStake()) == 0) {
+            return;
+        }
+        handleAmountChange(member, event.dailyStake().doubleValue(), TontineMemberUpdateScope.CURRENT_AND_FUTURE,
+                "Changement de pack");
+        member.setAmount(TontineMoney.of(getApplicableAmountForDate(member, LocalDate.now(clock), LocalDate.now(clock))));
+        this.update(member);
+    }
+
+    /** Encaisse la période écoulée d'une montée de pack puis applique le nouveau pack, en une opération. */
+    public TontineCollectionRespDto settlePackRegularization(
+            Long historyId, BigDecimal amount, String reference, Long callerAgencyId) {
+        assertTontineWritesAllowed();
+        TontineMemberPackHistory history = packEnrollmentService.applyRegularizedChange(historyId, amount, callerAgencyId);
+        TontineCollectionDto dto = new TontineCollectionDto();
+        dto.setMemberId(history.getTontineMemberId());
+        dto.setAmount(amount.doubleValue());
+        dto.setReference(reference);
+        dto.setNotes("Régularisation de montée de pack");
+        dto.setPackRegularization(true);
+        TontineCollectionRespDto collection = recordCollection(dto);
+        history.setRegularizationCollectionId(collection.id());
+        return collection;
+    }
+
     public TontineMemberRespDto updateMember(Long id, TontineMemberDto dto) {
         assertTontineWritesAllowed();
         TontineMember member = getById(id);
@@ -1022,7 +1052,8 @@ public class TontineService extends GenericService<TontineMember, Long> {
         LocalDate requestedCotisation = dto.getCotisationDate() != null
                 ? dto.getCotisationDate()
                 : dto.getCollectionDate();
-        assertWithinCollectionCeiling(member, dto.getAmount(), requestedCotisation, receivedOn, deliveryTopUp);
+        assertWithinCollectionCeiling(member, dto.getAmount(), requestedCotisation, receivedOn,
+                deliveryTopUp || dto.isPackRegularization());
         Map<Long, BigDecimal> packShares = splitBetweenPacks(member, dto, deliveryTopUp);
 
         // Une saisie hors ligne du téléphone garde son jour : la synchronisation ne la redate pas à aujourd'hui.
