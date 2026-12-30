@@ -2,7 +2,7 @@ package com.optimize.elykia.tontine.web;
 
 import com.optimize.common.entities.util.Response;
 import com.optimize.common.entities.util.ResponseUtil;
-import com.optimize.common.securities.service.UserService;
+import com.optimize.common.securities.security.services.UserService;
 import com.optimize.elykia.shared.security.UserPermissionConstant;
 import com.optimize.elykia.tontine.application.TontineEnrolmentActors;
 import com.optimize.elykia.tontine.application.TontineRmEnrolmentService;
