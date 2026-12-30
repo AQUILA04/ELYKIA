@@ -259,6 +259,8 @@ flowchart LR
 - **Plusieurs packs** : les mises des packs commencés le même jour s'additionnent ; sinon chaque pack est jugé sur sa propre mise.
 - **Formule libre** : le reliquat va sur le compte client.
 
+**Plusieurs packs.** Si le solde net couvre le total des prix, la remise se fait sans répartition à la main. Sinon, le surplus d'un pack couvre le manque d'un autre ; pour un pack encore insuffisant, complétez le solde ou réduisez ses articles.
+
 La liste des articles d'un membre en pack se limite à ceux du pack (ou à un substitut accepté), sauf pour absorber un écart sous 200. Une livraison avec espèces remises ne peut plus être annulée.
 
 ### Consulter l'ensemble des livraisons (Menu Tontines > Livraison)
