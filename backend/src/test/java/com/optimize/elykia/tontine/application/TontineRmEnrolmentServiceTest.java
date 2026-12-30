@@ -3,7 +3,7 @@ package com.optimize.elykia.tontine.application;
 import com.optimize.common.entities.enums.State;
 import com.optimize.common.entities.exception.CustomValidationException;
 import com.optimize.common.securities.models.User;
-import com.optimize.common.securities.service.UserService;
+import com.optimize.common.securities.security.services.UserService;
 import com.optimize.elykia.client.application.ClientCollectorAssignmentService;
 import com.optimize.elykia.client.entity.Client;
 import com.optimize.elykia.shared.security.UserProfilConstant;
