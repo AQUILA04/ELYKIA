@@ -1913,6 +1913,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="1. Annuaire du personnel et contrats">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#faire-un-avenant" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Faire un avenant
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -2008,6 +2025,16 @@
 <li>Les avenants (salaire de base, poste, date de fin) sont versionnés et soumis à validation (<code>ROLE_STAFF_CONTRACT_DECIDE</code>).</li>
 <li>Des alertes automatiques idempotentes sont émises aux jalons <strong>J-30, J-15, J-7 et J0</strong> avant la fin de contrat ou de période d'essai.</li>
 </ul>
+<h3 id="faire-un-avenant">Faire un avenant</h3>
+<ol>
+<li>Ouvrez <strong>Organisation &amp; Équipe &gt; Contrats</strong> et choisissez <strong>Avenants</strong> sur le contrat.</li>
+<li>Renseignez la date d'effet, le motif et au moins un changement (salaire, poste, mode de rémunération ou date de fin).</li>
+<li>Choisissez <strong>Demander l'avenant</strong>.</li>
+<li>Le décideur choisit <strong>Approuver</strong> ou <strong>Rejeter</strong> (le rejet demande une note).</li>
+</ol>
+<p>Un avenant s'approuve à partir de sa date d'effet ; le contrat change alors tout de suite.</p>
+<!-- CAPTURE À INSÉRER : avenants d'un contrat -->
+
 <h2 id="2-baremes-de-commissions-et-simulateur">2. Barèmes de commissions et simulateur</h2>
 <ul>
 <li><strong>Barèmes versionnés (<code>/equipe/remuneration/scales</code>)</strong> : paramétrage par poste métier (avec priorité d'un barème d'agence sur un barème global), date d'effet, taux en pourcentage ou forfait par opération, seuil minimal et plafond.</li>

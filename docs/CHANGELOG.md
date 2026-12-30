@@ -11,6 +11,11 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ## Backend
 
+### [2.57.79] - 2026-12-30
+
+#### Corrigé
+- Avenants : au moins un changement exigé, dates cohérentes, pas d'approbation avant la date d'effet ni sur un contrat qui n'est plus actif, rejet motivé ; demande possible sur un contrat « bientôt échu ».
+
 ### [2.57.76] - 2026-12-30
 
 #### Ajouté
@@ -60,6 +65,11 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 - `createPack`, `updatePack` et `duplicatePack` (composition libre), à retirer après la mise en production.
 
 ## Frontend
+
+### [3.37.76] - 2026-12-30
+
+#### Ajouté
+- **Contrats** : avenants (liste, demande, approbation et rejet).
 
 ### [3.37.74] - 2026-12-30
 

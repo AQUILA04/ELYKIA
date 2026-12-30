@@ -3,6 +3,8 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '@env/environment';
 import {
+  AmendmentPayload,
+  StaffContractAmendment,
   ContractCreatePayload,
   MyRemunerationView,
   PayrollActivityType,
@@ -80,6 +82,21 @@ export class StaffPayrollApiService {
 
   getContract(contractId: number): Observable<StaffContract> {
     return this.http.get<StaffContract>(`${this.staffBase}/contracts/${contractId}`);
+  }
+
+  listAmendments(contractId: number): Observable<StaffContractAmendment[]> {
+    return this.http.get<StaffContractAmendment[]>(`${this.staffBase}/contracts/${contractId}/amendments`);
+  }
+
+  createAmendment(contractId: number, payload: AmendmentPayload): Observable<StaffContractAmendment> {
+    return this.http.post<StaffContractAmendment>(`${this.staffBase}/contracts/${contractId}/amendments`, payload);
+  }
+
+  decideAmendment(amendmentId: number, approved: boolean, decisionNote: string): Observable<StaffContractAmendment> {
+    return this.http.post<StaffContractAmendment>(`${this.staffBase}/contracts/amendments/${amendmentId}/decide`, {
+      approved,
+      decisionNote,
+    });
   }
 
   // ─── Payroll Scales ────────────────────────────────────────────────────────

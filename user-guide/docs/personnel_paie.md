@@ -15,6 +15,17 @@ Le module **Organisation & Équipe** regroupe la gestion complète de l'annuaire
   - Les avenants (salaire de base, poste, date de fin) sont versionnés et soumis à validation (`ROLE_STAFF_CONTRACT_DECIDE`).
   - Des alertes automatiques idempotentes sont émises aux jalons **J-30, J-15, J-7 et J0** avant la fin de contrat ou de période d'essai.
 
+### Faire un avenant
+
+1. Ouvrez **Organisation & Équipe > Contrats** et choisissez **Avenants** sur le contrat.
+2. Renseignez la date d'effet, le motif et au moins un changement (salaire, poste, mode de rémunération ou date de fin).
+3. Choisissez **Demander l'avenant**.
+4. Le décideur choisit **Approuver** ou **Rejeter** (le rejet demande une note).
+
+Un avenant s'approuve à partir de sa date d'effet ; le contrat change alors tout de suite.
+
+<!-- CAPTURE À INSÉRER : avenants d'un contrat -->
+
 ## 2. Barèmes de commissions et simulateur
 
 - **Barèmes versionnés (`/equipe/remuneration/scales`)** : paramétrage par poste métier (avec priorité d'un barème d'agence sur un barème global), date d'effet, taux en pourcentage ou forfait par opération, seuil minimal et plafond.
