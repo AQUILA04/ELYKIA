@@ -264,7 +264,13 @@ export class SyncApplierService {
         })];
 
       case 'COMMERCIAL_STOCK':
-        return [buildGuardedUpsert({
+        // Un rafraîchissement en ligne écrit des positions sans `uid` : la position reçue les remplace,
+        // sinon le même article compterait deux fois.
+        return [{
+          statement: `DELETE FROM commercial_stock_items
+            WHERE uid IS NULL AND articleId = ? AND commercialUsername = ? AND COALESCE(activityType, 'CREDIT') = ?`,
+          values: [p['articleUid'], p['commercialUsername'] ?? '', p['activityType'] ?? 'CREDIT']
+        }, buildGuardedUpsert({
           table: 'commercial_stock_items',
           pkColumn: 'uid',
           columns: [

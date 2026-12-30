@@ -10,10 +10,12 @@ Arrêt au **2026-12-29** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de
 
 - **V2-K3 (Backend `2.57.53`, Flyway `V162`)** : montée de pack = statut `PENDING_REGULARIZATION` puis versement de (nouvelle mise − ancienne) × jours écoulés ; la mise du membre suit le pack. Écran de changement de pack prévu avec G7 E06.
 
-- **V2-K2 (Backend `2.57.52`, Frontend `3.37.32`, Mobile `3.15.52`, Flyway `V161`)** : `tontine_member_pack`, `tontine_collection_pack_allocation`, `GET/POST /api/v2/tontine/packs/members/{id}/packs`. Écrans web et mobile livrés (`member-packs.ts` mobile, SQLite `v63`, push `tontinePackUids` / `coveredPackUids`). Ajouter un pack après adhésion n’a pas encore d’écran (prévu avec G7 E06).
 
-- **V2-K8 (Backend `2.57.51`, Mobile `3.15.51`)** : aucun document remis au client (reçu de collecte, relevé) ne montre la part société ni le **solde net** (total cotisé − net = part) ; ne réintroduire ni l’un ni l’autre côté client (test `TontineClientDocumentsHideSocietyShareTest`). Reste à payer et reliquat d’un reçu de commande les laissent encore déduire.
 
+
+- **V2-K8 (Backend `2.57.51`, Mobile `3.15.52`)** : aucun document remis au client (reçu de collecte, relevé) ne montre la part société ni le **solde net** (total cotisé − net = part) ; ne réintroduire ni l’un ni l’autre côté client (test `TontineClientDocumentsHideSocietyShareTest`). Reste à payer et reliquat d’un reçu de commande les laissent encore déduire.
+
+- **G14 — mobile ventes, stock, synchro (2026-12-29, Mobile `3.15.51`, branche `migration/g14-mobile-ventes-stock`, empilée sur G11)** : E58 par `PendingDistributionService` (pièce, stock et `sync_outbox` changent ensemble, tant que la mutation n’est pas partie) ; E63 déduction des ventes non envoyées par `serverId` et plus de ligne de position en double ; demandes de stock avec `serverId` ; E60 test de chemin unique ; E64 et E65 livrés en L3 ; E59 constat (façade conservée).
 - **G11 — substituts d’articles (2026-12-29, Backend `2.57.50`, Mobile `3.15.50`, Flyway `V160`, SQLite `v66`, branche `migration/g11-substituts-articles`)** : les substituts voyagent avec l’article en synchro v2 et sont désignés par `sync_uid` sur le téléphone ; la disponibilité tontine lit les positions TONTINE du commercial ; réassort, ruptures et valorisation lisent les positions magasin. `ArticleStockQuantityUsageTest` contrôle aussi le JPQL.
 - **V2-K1 — mise minimale (Backend `2.57.32`, Frontend `3.37.31`, Mobile `3.15.30`, Flyway `V152`)** : 100 FCFA par jour, libre ou pack ; `TontineStakeRules` ; la mise d’un membre est toujours par jour quel que soit le rythme.
 - **V2-C3 — base crédit / comptant (Backend `2.57.31`, Flyway `V151`)** : `pack_offer` en brouillon seulement, répartition par opération (`/api/v2/stock/pack-offers/allocation`), bilan packs filtrable. Aucun écran.
