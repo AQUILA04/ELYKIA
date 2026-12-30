@@ -33,7 +33,7 @@ describe('HomePage', () => {
     sessionYear: 2026,
     deliveryStatus: 'SESSION_INPROGRESS',
     dailyStake: 1000,
-    totalContribution: 120_000,
+    availableContribution: 120_000,
     validatedMonths: 4,
     currentMonthDays: 10,
     registrationDate: '2026-01-10',
@@ -64,7 +64,7 @@ describe('HomePage', () => {
     fixture.componentInstance.ionViewWillEnter();
     fixture.detectChanges();
     expect(fixture.componentInstance.dashboard?.totalRemainingAmount).toBe(230_000);
-    expect(fixture.componentInstance.tontine?.totalContribution).toBe(120_000);
+    expect(fixture.componentInstance.tontine?.availableContribution).toBe(120_000);
     expect(fixture.componentInstance.canPayNext).toBeTrue();
   });
 

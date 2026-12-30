@@ -162,7 +162,7 @@ export interface CustomerTontineContributionSummary {
   sessionName?: string;
   deliveryStatus: TontineDeliveryStatus;
   dailyStake: number;
-  totalContribution: number;
+  availableContribution: number;
   validatedMonths: number;
   currentMonthDays: number;
   registrationDate: string;

@@ -11,6 +11,11 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ## Backend
 
+### [2.57.78] - 2026-12-30
+
+#### Corrigé
+- **V2-K8 —** le client ne voit que le **solde net** : reçu de collecte, relevé, export détail membre, API espace client et jauge du pack. Le total cotisé n'y figure plus. Le reçu de commande retrouve sa ligne « Solde net cotisé », avec le reste à payer ou le reliquat.
+
 ### [2.57.76] - 2026-12-30
 
 #### Ajouté
@@ -78,10 +83,15 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ## Mobile
 
-### [3.15.75] - 2026-12-30
+### [3.15.76] - 2026-12-30
 
 #### Corrigé
 - **G14 —** une vente modifiée ou supprimée au moment où la synchronisation démarre ne part plus dans son ancienne version : la modification passe avant l'envoi, ou elle est refusée (« en cours d'envoi »).
+
+### [3.15.75] - 2026-12-30
+
+#### Corrigé
+- **V2-K8 —** les reçus remis au client (collecte, commande, bon de remise) montrent le **solde net**, plus le total cotisé.
 
 ### [3.15.73] - 2026-12-30
 
@@ -100,6 +110,11 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 - Adhésion tontine : « Mise par jour », 100 FCFA au minimum ; une ancienne mise inchangée reste acceptée.
 
 ## Espace client
+
+### [0.27.8] - 2026-12-30
+
+#### Corrigé
+- **V2-K8 —** les écrans montrent le **solde net** à la place du total cotisé.
 
 ### [0.27.6] - 2026-12-30
 

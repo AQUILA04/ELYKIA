@@ -389,7 +389,7 @@ export class CollectionRecordingPage implements OnInit, OnDestroy {
             }
 
             const refreshedMember = await this.memberRepo.findById(this.selectedMember!.id);
-            const totalCotise = refreshedMember?.totalContribution ?? 0;
+            const availableBalance = refreshedMember?.availableContribution ?? 0;
 
             const receiptData: PrintableTontineCollection = {
                 collection: {
@@ -411,7 +411,7 @@ export class CollectionRecordingPage implements OnInit, OnDestroy {
                 commercial: {
                     name: this.commercialUsername || 'Commercial'
                 },
-                totalToDate: totalCotise,
+                totalToDate: availableBalance,
                 isOfflineEstimate: savedCollection.isLocal && !savedCollection.isSync
             };
 
