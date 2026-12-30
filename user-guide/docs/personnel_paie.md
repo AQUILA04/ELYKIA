@@ -52,6 +52,17 @@ Vous ne pouvez pas décider votre propre contestation.
 
 <!-- CAPTURE À INSÉRER : file des contestations de gains -->
 
+### Dérogation de barème pour une personne
+
+1. Ouvrez **Organisation & Équipe > Barèmes de commissions**.
+2. Dans **Dérogations par personne**, choisissez le collaborateur.
+3. Choisissez l'activité, un taux ou un montant par opération, la date d'effet et le motif.
+4. Choisissez **Ajouter la dérogation**. **Arrêter** rend le barème du poste applicable à partir d'aujourd'hui.
+
+La dérogation suit le contrat : après un renouvellement, saisissez-la à nouveau.
+
+<!-- CAPTURE À INSÉRER : dérogations par personne -->
+
 ### Quand une commission est-elle acquise ?
 
 | Activité | Acquise |

@@ -10,6 +10,9 @@ import java.util.List;
 
 public interface PayrollContractRateOverrideRepository extends JpaRepository<PayrollContractRateOverride, Long> {
 
+    List<PayrollContractRateOverride> findByStaffContractIdAndStateOrderByEffectiveFromDesc(
+            Long staffContractId, com.optimize.common.entities.enums.State state);
+
     @Query("""
             SELECT o FROM PayrollContractRateOverride o
             WHERE o.staffContractId = :contractId
