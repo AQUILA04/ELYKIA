@@ -11,15 +11,25 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ## Backend
 
-### [2.57.84] - 2026-12-30
+### [2.57.88] - 2026-12-30
 
 #### Ajouté
 - **V2-K4 —** à la clôture de la collecte, une commande « en attente » est créée pour chaque membre en pack, avec les lignes de tous ses packs au prix du pack. Les inscriptions en attente de prise en charge sont exclues ; la commande suit à la prise en charge.
+
+### [2.57.85] - 2026-12-30
+
+#### Corrigé
+- Avenants : au moins un changement exigé, dates cohérentes, pas d'approbation avant la date d'effet ni sur un contrat qui n'est plus actif, rejet motivé ; demande possible sur un contrat « bientôt échu ».
 
 ### [2.57.83] - 2026-12-30
 
 #### Ajouté
 - **V2-R1 —** inscription par le chef de recouvrement, pendant la collecte et après sa clôture (contrôle de carnet obligatoire), prise en charge par le commercial, réattribution ou annulation par le gestionnaire, réglage « Acceptation directe » (Flyway `V171`). Commande, remise et solde sans livraison sont bloqués tant que l'inscription attend.
+
+### [2.57.82] - 2026-12-30
+
+#### Corrigé
+- Une vente refusée par la synchronisation v2 du mobile (`POST /api/v2/mobile/sync/push`) entre dans l'historique « À traiter > Échecs ». Seuls les anciens points d'entrée l'alimentaient.
 
 ### [2.57.79] - 2026-12-30
 
@@ -83,6 +93,11 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 - `createPack`, `updatePack` et `duplicatePack` (composition libre), à retirer après la mise en production.
 
 ## Frontend
+
+### [3.37.79] - 2026-12-30
+
+#### Ajouté
+- **Contrats** : avenants (liste, demande, approbation et rejet).
 
 ### [3.37.78] - 2026-12-30
 

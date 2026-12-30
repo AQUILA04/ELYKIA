@@ -1,6 +1,6 @@
 {
   "name": "optimize-elykia-ui",
-  "version": "3.37.78",
+  "version": "3.37.79",
   "scripts": {
     "ng": "ng",
     "start": "ng serve",

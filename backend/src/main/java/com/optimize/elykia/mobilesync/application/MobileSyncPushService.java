@@ -33,6 +33,7 @@ import com.optimize.elykia.organization.domain.Locality;
 import com.optimize.elykia.organization.web.dto.LocalityDto;
 import com.optimize.elykia.sale.api.CreditRecoveryUseCase;
 import com.optimize.elykia.sale.api.RecordRecoveryCommand;
+import com.optimize.elykia.sale.api.SaleSyncFailureRecorder;
 import com.optimize.elykia.sale.application.ClientReliquatService;
 import com.optimize.elykia.sale.application.CreditSaleService;
 import com.optimize.elykia.sale.application.OrderService;
@@ -129,6 +130,7 @@ public class MobileSyncPushService {
     private final TontineSocietyShareAdjustmentService societyShareAdjustmentService;
     private final com.optimize.elykia.tontine.application.TontineCollectionCancelRequestService cancelRequestService;
     private final RmMobileSyncPushHandler rmPushHandler;
+    private final SaleSyncFailureRecorder saleSyncFailures;
 
     public MobileSyncPushService(
             PlatformTransactionManager transactionManager,
@@ -152,7 +154,8 @@ public class MobileSyncPushService {
             TontineDeliveryService tontineDeliveryService,
             TontineSocietyShareAdjustmentService societyShareAdjustmentService,
             com.optimize.elykia.tontine.application.TontineCollectionCancelRequestService cancelRequestService,
-            RmMobileSyncPushHandler rmPushHandler
+            RmMobileSyncPushHandler rmPushHandler,
+            SaleSyncFailureRecorder saleSyncFailures
     ) {
         this.requiresNewTx = new TransactionTemplate(transactionManager);
         this.requiresNewTx.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
@@ -177,6 +180,7 @@ public class MobileSyncPushService {
         this.societyShareAdjustmentService = societyShareAdjustmentService;
         this.cancelRequestService = cancelRequestService;
         this.rmPushHandler = rmPushHandler;
+        this.saleSyncFailures = saleSyncFailures;
     }
 
     public PushResponse push(PushRequest request, String commercialUsername, Long agencyId) {
@@ -192,6 +196,7 @@ public class MobileSyncPushService {
             for (MutationItem item : mutations) {
                 MutationResult outcome = executeSingleMutation(item, request.syncConsentCode(), commercialUsername, agencyId);
                 results.add(outcome);
+                recordRefusedSale(item, outcome, commercialUsername, agencyId);
             }
 
             long latestCursor = eventRepository.getSafeLatestCursor();
@@ -200,6 +205,25 @@ public class MobileSyncPushService {
             if (agencyOwned) {
                 com.optimize.common.securities.security.agency.AgencyContext.clear();
             }
+        }
+    }
+
+    /** Une vente refusée reste sur le téléphone : l'agence la voit dans l'historique des échecs. */
+    private void recordRefusedSale(MutationItem item, MutationResult outcome, String commercialUsername, Long agencyId) {
+        if (!"REJECTED".equals(outcome.status())
+                || SyncEntityType.fromCode(item.aggregateType()).orElse(null) != SyncEntityType.DISTRIBUTION) {
+            return;
+        }
+        Object reference = item.payload() == null ? null : item.payload().get("reference");
+        try {
+            saleSyncFailures.record(
+                    agencyId,
+                    commercialUsername,
+                    nonBlank(reference == null ? null : reference.toString(), String.valueOf(item.aggregateUid())),
+                    outcome.errorMessage(),
+                    "/api/v2/mobile/sync/push");
+        } catch (RuntimeException exception) {
+            log.warn("Historique de synchro non écrit : {}", exception.getMessage());
         }
     }
 
