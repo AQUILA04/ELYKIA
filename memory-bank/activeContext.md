@@ -8,6 +8,8 @@ Arrêt au **2026-12-29** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de
 
 ## Travail en cours
 
+- **V2-K8 (Backend `2.57.72`, Mobile `3.15.71`)** : aucun document remis au client (reçu de collecte, relevé) ne montre la part société ni le **solde net** (total cotisé − net = part) ; ne réintroduire ni l’un ni l’autre côté client (test `TontineClientDocumentsHideSocietyShareTest`). Reste à payer et reliquat d’un reçu de commande les laissent encore déduire.
+
 - **Recette G10 — tontine mobile (2026-12-29, Backend `2.57.70`, Frontend `3.37.70`, Mobile `3.15.70`)** : branche `migration/g10-recette-tontine-mobile`. Identifiant serveur pour le solde sans livraison, dates de la collecte hors ligne conservées, packs tarifés par la grille tontine et conditionnement transmis par la synchro v2.
 - **G14 — mobile ventes, stock, synchro (2026-12-29, Mobile `3.15.51`, branche `migration/g14-mobile-ventes-stock`, empilée sur G11)** : E58 par `PendingDistributionService` (pièce, stock et `sync_outbox` changent ensemble, tant que la mutation n’est pas partie) ; E63 déduction des ventes non envoyées par `serverId` et plus de ligne de position en double ; demandes de stock avec `serverId` ; E60 test de chemin unique ; E64 et E65 livrés en L3 ; E59 constat (façade conservée).
 - **G11 — substituts d’articles (2026-12-29, Backend `2.57.50`, Mobile `3.15.50`, Flyway `V160`, SQLite `v66`, branche `migration/g11-substituts-articles`)** : les substituts voyagent avec l’article en synchro v2 et sont désignés par `sync_uid` sur le téléphone ; la disponibilité tontine lit les positions TONTINE du commercial ; réassort, ruptures et valorisation lisent les positions magasin. `ArticleStockQuantityUsageTest` contrôle aussi le JPQL.

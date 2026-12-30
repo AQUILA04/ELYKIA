@@ -76,7 +76,8 @@ class TontineOrderReceiptRenderingTest {
 
         String html = render();
 
-        assertTrue(html.contains("Solde net cotisé"), html);
+        assertFalse(html.contains("Solde net"), html);
+        assertFalse(html.contains("40 000 FCFA"), "le solde net ne sort pas");
         assertTrue(html.contains("Montant de la commande"));
         assertTrue(html.contains("Reste à payer"));
         assertTrue(html.contains("15 000 FCFA"));
@@ -104,7 +105,7 @@ class TontineOrderReceiptRenderingTest {
 
         String html = render();
 
-        assertTrue(html.contains("Total cotisé (net)"));
+        assertFalse(html.contains("Total cotisé (net)"));
         assertTrue(html.contains("Total utilisé"));
         assertTrue(html.contains("Total restant"));
         assertFalse(html.contains("Reste à payer"));

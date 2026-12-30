@@ -164,7 +164,7 @@
           <div class="elyk-progress__bar" [style.width.%]="progressPercent()"></div>
         </div>
         <span class="member-progress__amount">{{ current.totalContribution | number:'1.0-0' }} FCFA</span>
-        <p>Solde disponible : {{ current.availableContribution | number:'1.0-0' }} FCFA · Mise {{ current.dailyStake | number:'1.0-0' }} FCFA/jour</p>
+        <p>Mise {{ current.dailyStake | number:'1.0-0' }} FCFA/jour</p>
         <p>Fin prévue : {{ formatFrDate(current.sessionEndDate || session?.endDate) }}</p>
         <a
           *ngIf="tontines.length === 1"
@@ -214,7 +214,6 @@
         <div class="tc-amount">{{ t.totalContribution | number:'1.0-0' }} FCFA</div>
         <div class="tc-meta">
           <span>Mise : {{ t.dailyStake | number:'1.0-0' }} FCFA/jour</span>
-          <span>Solde : {{ t.availableContribution | number:'1.0-0' }} FCFA</span>
         </div>
         <span class="tc-link">Voir le détail</span>
       </a>
