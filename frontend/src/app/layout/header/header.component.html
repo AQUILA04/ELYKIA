@@ -72,7 +72,7 @@
                 [value]="selectedAgencyId" (change)="onAgencyChange($event)">
                 <option value="">Agence de travail</option>
                 @for (agency of agencies; track agency.id) {
-                  <option [value]="agency.id">{{ agency.name || agency.code || agency.id }}</option>
+                  <option [value]="agency.id" [selected]="agency.id.toString() === selectedAgencyId">{{ agency.name || agency.code || agency.id }}</option>
                 }
               </select>
             </label>

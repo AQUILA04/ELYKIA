@@ -138,10 +138,22 @@ Une fois la cliente enregistrée, vous pouvez lui remettre des articles à créd
    * Badge **Local** : la vente est enregistrée sur votre téléphone en attente de synchronisation.
    * Badge **Synchronisé** : la vente est scellée sur le serveur central.
 
+### Vendre une commande acceptée
+
+Dès qu’une commande est **Acceptée**, vous pouvez la livrer vous-même avec votre stock, avec ou sans réseau.
+
+1. Ouvrez **Commandes**, puis la commande.
+2. Touchez **Vendre** et confirmez le montant.
+3. La commande passe à **Vendue** et la vente apparaît dans **Distributions**. La mise est calculée pour solder en 30 jours, comme au bureau.
+
+* Une commande **En attente** ne se vend pas : le bureau doit d’abord l’accepter.
+* Sans réseau, la vente part à la prochaine synchronisation. Si le prix du stock a changé entre-temps, elle est refusée : synchronisez, puis refaites-la.
+* Tant qu’elle n’est pas envoyée, vous pouvez la supprimer (la commande redevient à vendre). Elle ne se modifie pas.
+
 ### B. Enregistrer une nouvelle vente à crédit pas à pas
 1. **Ouvrez la vente** :
    * Sur l'accueil, touchez la case **Nouvelle Distribution**, ou dans l'onglet **Distributions**, appuyez sur le bouton rond jaune (**+**).
-   * Si la vente directe est fermée, ouvrez **Commandes**, créez la commande, puis livrez-la.
+   * Si la vente directe est fermée, ouvrez **Commandes**, créez la commande, puis vendez-la une fois acceptée.
    * Un dossier marqué inactif reste visible. Vous pouvez le consulter. Vous ne pouvez plus y enregistrer une nouvelle vente, une commande, une mise ou une opération tontine tant que le gestionnaire ne l’a pas réactivé.
 2. **Choisissez la cliente** :
    * Touchez **Sélectionner un client**.

@@ -227,6 +227,12 @@ public class OrderService extends GenericService<Order, Long> {
 
     @Transactional
     public Credit soldOrder(Long orderId) throws Exception {
+        return soldOrder(orderId, null);
+    }
+
+    /** Même transformation que sur le web ; {@code trace} porte ce que le téléphone a imprimé. */
+    @Transactional
+    public Credit soldOrder(Long orderId, OrderSaleTrace trace) throws Exception {
         Order order = super.getById(orderId);
         String username = userService.getCurrentUser().getUsername();
 
@@ -237,7 +243,9 @@ public class OrderService extends GenericService<Order, Long> {
         if (secretaryVerificationGuard != null) {
             secretaryVerificationGuard.assertCanValidateOrSell(order.getClient());
         }
-        Long newCreditId = creditService.transformOrderToCredit(order);
+        Long newCreditId = trace == null
+                ? creditService.transformOrderToCredit(order)
+                : creditService.transformOrderToCredit(order, trace);
         releaseWarehouseReservation(order, username);
 
         order.setStatus(OrderStatus.SOLD);

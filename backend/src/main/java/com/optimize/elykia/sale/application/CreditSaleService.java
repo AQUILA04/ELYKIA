@@ -190,7 +190,17 @@ public class CreditSaleService {
 
     /** Livraison d'une commande : seul chemin de vente du commercial quand {@code SALE_DISTRIBUTION_ORDER_ONLY} est actif. */
     public Long transformOrderToCredit(Order order) {
+        return transformOrderToCredit(order, null);
+    }
+
+    public Long transformOrderToCredit(Order order, OrderSaleTrace trace) {
         DistributeArticleDto distributeArticleDto = DistributeArticleDto.fromOrder(order);
+        if (trace != null) {
+            distributeArticleDto.setReference(trace.reference());
+            distributeArticleDto.setConfirmedAmount(trace.confirmedAmount());
+            distributeArticleDto.setOperationConsentCode(trace.operationConsentCode());
+            distributeArticleDto.setSyncConsentCode(trace.syncConsentCode());
+        }
         CreditRespDto credit = distribute(distributeArticleDto, true);
         return credit.id();
     }

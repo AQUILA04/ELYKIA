@@ -477,6 +477,58 @@ class MobileSyncPushServiceTest {
     }
 
     @Test
+    void orderSaleUsesTheWebTransformationAndBindsTheSaleToThePhoneUid() throws Exception {
+        UUID distUid = UUID.randomUUID();
+        PushResponse response = pushOrderSale(distUid, 12000.0, 12000.0);
+
+        assertThat(response.results().get(0).status()).isEqualTo("APPLIED");
+        ArgumentCaptor<com.optimize.elykia.sale.application.OrderSaleTrace> trace =
+                ArgumentCaptor.forClass(com.optimize.elykia.sale.application.OrderSaleTrace.class);
+        verify(orderService).soldOrder(eq(55L), trace.capture());
+        assertThat(trace.getValue().reference()).isEqualTo("DIST-001-AAAAAA");
+        verify(creditSaleService, never()).distributeArticlesV2(any());
+        verify(uidResolver).bindSyncUid(SyncEntityType.DISTRIBUTION, 30L, distUid);
+    }
+
+    @Test
+    void orderSaleIsRefusedWhenThePrintedTotalDiffersFromTheStockPrice() throws Exception {
+        PushResponse response = pushOrderSale(UUID.randomUUID(), 12000.0, 15000.0);
+
+        assertThat(response.results().get(0).status()).isEqualTo("REJECTED");
+        verify(uidResolver, never()).bindSyncUid(eq(SyncEntityType.DISTRIBUTION), anyLong(), any());
+    }
+
+    private PushResponse pushOrderSale(UUID distUid, double printed, double serverTotal) throws Exception {
+        UUID clientUid = UUID.randomUUID();
+        UUID orderUid = UUID.randomUUID();
+        when(uidResolver.resolveServerId(SyncEntityType.DISTRIBUTION, distUid)).thenReturn(Optional.empty());
+        when(uidResolver.resolveServerId(SyncEntityType.CLIENT, clientUid)).thenReturn(Optional.of(9L));
+        when(uidResolver.resolveServerId(SyncEntityType.ORDER, orderUid)).thenReturn(Optional.of(55L));
+        com.optimize.elykia.sale.domain.Order order = mock(com.optimize.elykia.sale.domain.Order.class);
+        com.optimize.elykia.client.entity.Client client = mock(com.optimize.elykia.client.entity.Client.class);
+        when(client.getId()).thenReturn(9L);
+        when(order.getClient()).thenReturn(client);
+        when(orderService.getById(55L)).thenReturn(order);
+        com.optimize.elykia.sale.domain.Credit credit = mock(com.optimize.elykia.sale.domain.Credit.class);
+        when(credit.getTotalAmount()).thenReturn(serverTotal);
+        if (Math.abs(printed - serverTotal) < 0.5) {
+            when(credit.getId()).thenReturn(30L);
+            when(uidResolver.bindSyncUid(SyncEntityType.DISTRIBUTION, 30L, distUid)).thenReturn(13L);
+            when(hydratorService.hydrateSingle(eq(SyncEntityType.DISTRIBUTION), eq(distUid), eq(13L), eq("comm1"), eq(1L)))
+                    .thenReturn(new SyncRecord("DISTRIBUTION", distUid, 30L, 13L, Map.of()));
+        }
+        when(orderService.soldOrder(eq(55L), any())).thenReturn(credit);
+
+        MutationItem sale = new MutationItem(
+                UUID.randomUUID(), "DISTRIBUTION", distUid, "CREATE",
+                Map.of("clientUid", clientUid.toString(), "orderUid", orderUid.toString(),
+                        "reference", "DIST-001-AAAAAA", "totalAmount", printed),
+                List.of(), null, null
+        );
+        return pushService.push(new PushRequest(null, "dev-1", List.of(sale)), "comm1", 1L);
+    }
+
+    @Test
     void refusedMutationOtherThanASaleIsNotRecorded() {
         when(eventRepository.findReceipt(any())).thenReturn(Optional.empty());
 

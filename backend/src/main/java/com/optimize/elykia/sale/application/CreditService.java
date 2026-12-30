@@ -73,6 +73,7 @@ public class CreditService extends GenericService<Credit, Long> {
     public void cancelPendingCashSale(Long creditId) { cashSaleService.cancelPendingCashSale(creditId); }
 
     public Long transformOrderToCredit(Order order) { return creditSaleService.transformOrderToCredit(order); }
+    public Long transformOrderToCredit(Order order, OrderSaleTrace trace) { return creditSaleService.transformOrderToCredit(order, trace); }
     public void creditUnicity(Credit credit) { creditSaleService.creditUnicity(credit); }
     public void creditUnicity(Credit credit, CreditPurpose purpose) { creditSaleService.creditUnicity(credit, purpose); }
     public void syncClientCreditFlagsAfterClose(Credit credit) { creditSaleService.syncClientCreditFlagsAfterClose(credit); }

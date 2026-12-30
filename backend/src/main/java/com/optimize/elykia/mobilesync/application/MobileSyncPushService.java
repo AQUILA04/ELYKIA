@@ -36,6 +36,8 @@ import com.optimize.elykia.sale.api.RecordRecoveryCommand;
 import com.optimize.elykia.sale.api.SaleSyncFailureRecorder;
 import com.optimize.elykia.sale.application.ClientReliquatService;
 import com.optimize.elykia.sale.application.CreditSaleService;
+import com.optimize.elykia.sale.application.OrderSaleTrace;
+import com.optimize.elykia.sale.domain.Credit;
 import com.optimize.elykia.sale.application.OrderService;
 import com.optimize.elykia.sale.domain.ClientReliquat;
 import com.optimize.elykia.sale.domain.CreditPurpose;
@@ -789,6 +791,10 @@ public class MobileSyncPushService {
         UUID clientUid = requireUuid(payload, "clientUid");
         Long clientId = requireServerId(SyncEntityType.CLIENT, clientUid, "Client parent introuvable pour distribution");
 
+        if (nonBlank(str(payload, "orderUid"), null) != null) {
+            return sellOrder(item, payload, syncConsentCode, commercialUsername, agencyId, clientId);
+        }
+
         DistributeArticleDto dto = new DistributeArticleDto();
         dto.setClientId(clientId);
         dto.setAdvance(dblOrZero(payload, "advance"));
@@ -826,6 +832,50 @@ public class MobileSyncPushService {
         long seq = uidResolver.bindSyncUid(SyncEntityType.DISTRIBUTION, created.id(), item.aggregateUid());
         SyncRecord canonical = hydratorService.hydrateSingle(SyncEntityType.DISTRIBUTION, item.aggregateUid(), seq, commercialUsername, agencyId);
         return MutationResult.applied(item.mutationId(), item.aggregateUid(), created.id(), seq, canonical, List.of(), List.of());
+    }
+
+    /**
+     * Vente d'une commande acceptée : mêmes règles que le bouton « Vendre » du web. Les lignes et les
+     * prix viennent de la commande et du stock du commercial ; le total imprimé sur le téléphone doit
+     * correspondre, sinon rien n'est enregistré.
+     */
+    private MutationResult sellOrder(
+            MutationItem item, Map<String, Object> payload, String syncConsentCode,
+            String commercialUsername, Long agencyId, Long clientId
+    ) {
+        Long orderId = requireServerId(SyncEntityType.ORDER, requireUuid(payload, "orderUid"),
+                "Commande introuvable pour la vente");
+        Order order = orderService.getById(orderId);
+        if (order.getClient() == null || !clientId.equals(order.getClient().getId())) {
+            throw new CustomValidationException("La commande n'appartient pas à ce client.");
+        }
+
+        OrderSaleTrace trace = new OrderSaleTrace(
+                nonBlank(str(payload, "reference"), item.aggregateUid().toString()),
+                dbl(payload, "confirmedAmount"),
+                item.operationConsentCode() != null ? item.operationConsentCode() : str(payload, "operationConsentCode"),
+                syncConsentCode);
+        Credit credit;
+        try {
+            credit = orderService.soldOrder(orderId, trace);
+        } catch (RuntimeException ex) {
+            throw ex;
+        } catch (Exception ex) {
+            throw new CustomValidationException(ex.getMessage());
+        }
+
+        Double printed = dbl(payload, "totalAmount");
+        if (printed != null && credit.getTotalAmount() != null && Math.abs(printed - credit.getTotalAmount()) > 0.5) {
+            throw new CustomValidationException(String.format(
+                    "Le total de la vente (%,.0f F) ne correspond pas au prix du stock (%,.0f F). "
+                            + "Synchronisez le stock du téléphone puis refaites la vente.",
+                    printed, credit.getTotalAmount()));
+        }
+
+        entityManager.flush();
+        long seq = uidResolver.bindSyncUid(SyncEntityType.DISTRIBUTION, credit.getId(), item.aggregateUid());
+        SyncRecord canonical = hydratorService.hydrateSingle(SyncEntityType.DISTRIBUTION, item.aggregateUid(), seq, commercialUsername, agencyId);
+        return MutationResult.applied(item.mutationId(), item.aggregateUid(), credit.getId(), seq, canonical, List.of(), List.of());
     }
 
     private MutationResult handleRecovery(

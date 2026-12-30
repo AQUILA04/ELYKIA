@@ -114,7 +114,7 @@ export class EntitySyncListComponent implements OnChanges {
         return `Distribution ${distribution.reference || distribution.id}`;
       case 'recovery':
         const recovery = entity as Recovery;
-        return `Recouvrement ${recovery.id}`;
+        return `Recouvrement ${recovery.reference || recovery.id}`;
       case 'tontine-member':
         const member = entity as TontineMember;
         return member.clientName ? `Membre - ${member.clientName}` : `Membre ${member.clientId}`;
