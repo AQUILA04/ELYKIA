@@ -3790,6 +3790,15 @@
     "content": "Personnel, Contrats & Paie (Module Organisation & Équipe)\nBarèmes de commissions et simulateur\nTraiter les contestations (gestionnaire)\nOuvrez Organisation & Équipe > Contestations de gains .\nChoisissez Traiter sur la demande.\nVérifiez l'ajustement proposé, écrivez la réponse au collaborateur.\n Accepter ajoute l'ajustement à la prochaine campagne de paie. Rejeter demande une réponse écrite.\n\nVous ne pouvez pas décider votre propre contestation."
   },
   {
+    "id": "personnel_paie__2_bar_mes_de_commissions_et_simulateur_d_rogatio",
+    "title": "Personnel, Contrats & Paie (Module Organisation & Équipe) — 2. Barèmes de commissions et simulateur — Dérogation de barème pour une personne",
+    "path": "/user-guide/personnel_paie.html",
+    "roles": [
+      "manager"
+    ],
+    "content": "Personnel, Contrats & Paie (Module Organisation & Équipe)\nBarèmes de commissions et simulateur\nDérogation de barème pour une personne\nOuvrez Organisation & Équipe > Barèmes de commissions .\nDans Dérogations par personne , choisissez le collaborateur.\nChoisissez l'activité, un taux ou un montant par opération, la date d'effet et le motif.\nChoisissez Ajouter la dérogation . Arrêter rend le barème du poste applicable à partir d'aujourd'hui.\n\nLa dérogation suit le contrat : après un renouvellement, saisissez-la à nouveau."
+  },
+  {
     "id": "personnel_paie__2_bar_mes_de_commissions_et_simulateur_quand_une",
     "title": "Personnel, Contrats & Paie (Module Organisation & Équipe) — 2. Barèmes de commissions et simulateur — Quand une commission est-elle acquise ?",
     "path": "/user-guide/personnel_paie.html",
@@ -3906,7 +3915,7 @@
     "content": "Chef de recouvrement — application mobile\nOnglet Retards : prioriser, contrôler et clôturer\nContrôle crédit\n\nLe formulaire rappelle la mise journalière , le montant total du crédit et le montant déjà payé.\nSaisissez l’ avance lue sur le carnet . L’avance déjà enregistrée s’affiche à côté, avec la mention Identique ou Différente .\nLes pastilles vont de 1 à 31 . Touchez le dernier jour coché sur le carnet : les jours du 1 jusqu’à ce numéro passent au vert. La somme des mises se calcule en même temps.\nLe total carnet additionne cette somme et l’avance saisie.\nAjoutez une note si besoin, puis Capturer le contrôle . Le résultat affiche CONFORME lorsque le total carnet correspond au montant payé, sinon ECART .\n\nLorsque la mise journalière n’est pas affichée, saisissez directement le montant lu sur le carnet.\n\nSi ce crédit a déjà un écart qui n’a pas encore été accepté, la carte indique Déjà contrôlé et le montant de l’écart. Le formulaire reprend le montant saisi et le bouton devient Modifier le contrôle . Lorsque l’écart a été accepté ou refusé, ou si le dernier contrôle est CONFORME , un nouveau contrôle peut être saisi."
   },
   {
-    "id": "recovery_manager_mobile__onglet_retards_prioriser_contr_ler_et_cl_turer_c_406",
+    "id": "recovery_manager_mobile__onglet_retards_prioriser_contr_ler_et_cl_turer_c_407",
     "title": "Chef de recouvrement — application mobile — Onglet Retards : prioriser, contrôler et clôturer — Clôture totale ou partielle",
     "path": "/user-guide/recovery-manager/mobile.html",
     "roles": [
@@ -3946,7 +3955,7 @@
     "content": "Le contrôle tontine reste disponible après la clôture de la session. Il ouvre un formulaire par commercial lorsque plusieurs agents ont collecté pour le membre. Dans chaque bloc (le commercial actuel est signalé), cochez les mois à contrôler. Chaque mois n’apparaît que dans le bloc du commercial qui l’a encaissé, ou, s’il est encore à zéro, dans les blocs où vous pouvez encore l’attribuer. Pour chaque mois coché, la mise du mois est affichée avec des pastilles de 1 à 31. Ce montant est celui en vigueur pour ce mois : un mois ancien conserve l’ancienne mise lorsqu’elle a changé. Pour un mois encore à zéro, Collecté par permet de choisir le commercial qui a rempli le carnet, et Mise du mois permet de saisir la mise lue sur le carnet. Chaque mois vide que vous cochez propose ces choix de son côté. Si vous laissez la mise identique, rien de plus n’est enregistré. Si vous la changez, le total des jours cochés se recalcule, et cette mise sera retenue pour ce mois à l’acceptation. Un mois déjà cotisé garde le commercial qui l’a encaissé, sans nouveau choix de commercial, mais Mise du mois reste modifiable : si le carnet indique une autre mise que celle du système (affichée en repère), saisissez-la et le message « Mise corrigée » le confirme. Les montants déjà collectés ne changent pas, seuls les jours et la part société du mois sont recalculés. Sans écart de montant, la correction est appliquée dès l’enregistrement du contrôle ; avec un écart, elle l’est à l’acceptation de l’écart. Si le carnet physique montre aussi des jours pour un autre commercial sur ce même mois, touchez + sur la ligne déjà cotisée : une ligne carnet additionnelle s’ajoute juste en dessous. Choisissez un commercial différent, puis indiquez les jours (ou le montant) lus sur le carnet. La mise reste celle du mois d’origine. Vous pouvez ajouter jusqu’à deux lignes carnet de cette façon, et retirer une ligne additionnelle avec la corbeille avant d’enregistrer. Hors ligne, après la mise à jour de l’application, utilisez Actualiser le pack pour retrouver ces montants et la liste des commerciaux. Touchez le dernier jour coché : le montant du mois se calcule automatiquement.…"
   },
   {
-    "id": "recovery_manager_mobile__onglet_terrain_carnets_cr_dit_et_tontine_contr_l_410",
+    "id": "recovery_manager_mobile__onglet_terrain_carnets_cr_dit_et_tontine_contr_l_411",
     "title": "Chef de recouvrement — application mobile — Onglet Terrain : carnets crédit et tontine — Contrôle d’un carnet tontine (suite 2)",
     "path": "/user-guide/recovery-manager/mobile.html",
     "roles": [
