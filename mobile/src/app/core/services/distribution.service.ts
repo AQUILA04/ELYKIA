@@ -25,6 +25,7 @@ import { AmountConfirmationService } from '../../features/amount-confirmation/am
 import { DistributionSyncService } from './sync/distribution-sync.service';
 import { OnlineFirstWriteCoordinator } from './online-first-write.coordinator';
 import { SyncEngineService } from '../sync-v2/sync-engine.service';
+import { PendingDistributionService } from './pending-distribution.service';
 import { FieldOperationGuardService } from './field-operation-guard.service';
 import { requireSyncEngine } from '../sync-v2/require-sync-engine';
 
@@ -67,7 +68,8 @@ export class DistributionService {
     private readonly distributionSyncService: DistributionSyncService,
     private readonly onlineFirstWriteCoordinator: OnlineFirstWriteCoordinator,
     private readonly syncEngine: SyncEngineService,
-    private readonly fieldGuard: FieldOperationGuardService
+    private readonly fieldGuard: FieldOperationGuardService,
+    private readonly pendingDistributions: PendingDistributionService
   ) {
     this.store.select(selectAuthUser).subscribe(user => {
       this.commercialUsername = user?.username;
@@ -654,115 +656,20 @@ export class DistributionService {
     if (!this.commercialUsername) {
       throw new Error('Commercial user not identified.');
     }
-    try {
-      const originalDistribution = await this.distributionRepository.findById(distributionData.id);
-
-      if (!originalDistribution) {
-        throw new Error('Distribution not found');
-      }
-
-      // Calculate new values
-      const dailyPayment = distributionData.dailyPayment || 0;
-      const paymentPeriod = distributionData.paymentPeriod || 30;
-      const startDate = new Date(distributionData.startDate || originalDistribution.startDate);
-      const endDate = new Date(distributionData.endDate || originalDistribution.endDate);
-
-      // Update the distribution
-      const updatedDistribution: Distribution = {
-        ...originalDistribution,
-        totalAmount: distributionData.totalAmount,
-        advance: distributionData.advance,
-        paidAmount: distributionData.advance, // Reset paid amount to advance
-        remainingAmount: distributionData.remainingAmount,
-        dailyPayment: dailyPayment,
-        startDate: startDate.toISOString(),
-        endDate: endDate.toISOString(),
-        isSync: false, // Mark as needing sync
-        syncDate: new Date().toISOString()
-      };
-
-      // Update distribution items
-      if (distributionData.articles && distributionData.articles.length > 0) {
-        // First, restore stock for original items
-        const originalItems = await this.distributionRepository.getItemsForDistribution(distributionData.id);
-        await this.restoreArticleStock(originalItems);
-
-        // Note: saveAll handles update/insert but doesn't delete removed items unless we handle it.
-        // DistributionRepository.saveAll deletes items if we pass the distribution with new items.
-        // So we just need to construct the new items list.
-
-        // Add new items
-        const newItems: DistributionItem[] = distributionData.articles.map((article: any, index: number) => ({
-          id: `${distributionData.id}-item-${index + 1}`,
-          distributionId: distributionData.id,
-          articleId: article.articleId,
-          quantity: article.quantity,
-          unitPrice: 0, // Will be calculated
-          totalPrice: 0, // Will be calculated
-          isSync: false,
-          isLocal: true
-        }));
-
-        // Calculate prices for new items
-        // OPTIMIZATION: Fetch only needed articles
-        const articleIds = distributionData.articles.map((a: any) => a.articleId);
-        const articles = await this.articleRepository.findByIds(articleIds);
-
-        newItems.forEach(item => {
-          const article = articles.find(a => a.id === item.articleId);
-          if (article) {
-            item.unitPrice = article.creditSalePrice;
-            item.totalPrice = article.creditSalePrice * item.quantity;
-          }
-        });
-
-        updatedDistribution.items = newItems;
-
-        // Save updated distribution and items
-        await this.distributionRepository.saveAll([updatedDistribution]);
-
-        // Update stock for new items
-        await this.updateArticleStock(distributionData.articles);
-      } else {
-          // Just save the distribution update
-          await this.distributionRepository.saveAll([updatedDistribution]);
-      }
-
-      // Update transaction
-      const transactions = await this.dbService.getTransactions(this.commercialUsername);
-      const transactionIndex = transactions.findIndex(t => t.referenceId === originalDistribution.reference);
-      if (transactionIndex !== -1) {
-        transactions[transactionIndex] = {
-          ...transactions[transactionIndex],
-          amount: distributionData.totalAmount,
-          details: `Distribution modifiée de ${distributionData.articles?.length || 0} article(s) à ${distributionData.client?.fullName || 'client inconnu'}`,
-          isSync: false
-        };
-        // Note: saveTransactions method needs to be implemented in DatabaseService
-        // For now, we'll skip updating the transaction
-        // await this.dbService.saveTransactions(transactions);
-      }
-
-      return updatedDistribution;
-    } catch (error) {
-      console.error('Failed to update distribution locally:', error);
-      throw error;
+    await this.fieldGuard.assertClientWritable(distributionData.clientId, 'CREDIT');
+    await this.pendingDistributions.update(distributionData.id, this.commercialUsername, {
+      clientId: distributionData.clientId,
+      articles: distributionData.articles ?? [],
+      advance: distributionData.advance,
+      dailyPayment: distributionData.dailyPayment || 0,
+      startDate: distributionData.startDate,
+      endDate: distributionData.endDate
+    });
+    const updated = await this.distributionRepository.findById(distributionData.id);
+    if (!updated) {
+      throw new Error('Distribution not found');
     }
-  }
-
-  private async restoreArticleStock(items: DistributionItem[]): Promise<void> {
-    try {
-      // Restore CommercialStockItems
-      if (this.commercialUsername) {
-        for (const item of items) {
-          await this.commercialStockRepository.updateStockQuantity(item.articleId, this.commercialUsername, item.quantity);
-        }
-      }
-
-      // Le catalogue ne porte plus la quantité vendable.
-    } catch (error) {
-      console.error('Failed to restore article stock:', error);
-    }
+    return updated;
   }
 
   /**
@@ -834,46 +741,16 @@ export class DistributionService {
 
   // Delete distribution locally
   deleteDistribution(distributionId: string): Observable<boolean> {
-    return from(this.deleteDistributionLocally(distributionId)).pipe(
-      catchError(error => {
-        console.error('Failed to delete distribution:', error);
-        return of(false);
-      })
-    );
+    return from(this.deleteDistributionLocally(distributionId));
   }
 
+  /** Seule une distribution pas encore envoyée se supprime ; le motif d'un refus est rendu à l'écran. */
   private async deleteDistributionLocally(distributionId: string): Promise<boolean> {
     if (!this.commercialUsername) {
       throw new Error('Commercial user not identified.');
     }
-    try {
-      console.log(`Starting deletion of distribution: ${distributionId}`);
-
-      // 1. Get distribution
-      const distributionToDelete = await this.distributionRepository.findById(distributionId);
-
-      if (!distributionToDelete) {
-        throw new Error('Distribution not found');
-      }
-
-      // 2. Get distribution items to restore stock
-      const itemsToRestore = await this.distributionRepository.getItemsForDistribution(distributionId);
-
-      // 3. Restore stock for all articles in the distribution
-      if (itemsToRestore.length > 0) {
-        console.log(`Restoring stock for ${itemsToRestore.length} items`);
-        await this.restoreArticleStock(itemsToRestore);
-      }
-
-      // 4. Delete distribution and items using Repository
-      await this.distributionRepository.deleteDistribution(distributionId);
-
-      console.log(`Successfully deleted distribution ${distributionId} and restored stock`);
-      return true;
-    } catch (error) {
-      console.error('Failed to delete distribution locally:', error);
-      return false;
-    }
+    await this.pendingDistributions.remove(distributionId, this.commercialUsername);
+    return true;
   }
 
   async deleteDistributions(distributionIds: string[]): Promise<void> {

@@ -60,7 +60,6 @@
           <div class="elyk-progress" aria-hidden="true">
             <div class="elyk-progress__bar" [style.width.%]="tontineProgress()"></div>
           </div>
-          <p class="glance__hint">Solde disponible : {{ fmt(member.availableContribution) }}</p>
         </article>
 
         <article class="glance__payrow" *ngIf="dashboard()!.nextPaymentAmount > 0">

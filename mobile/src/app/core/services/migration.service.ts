@@ -230,6 +230,12 @@ export class MigrationService {
       case 60:
         await this.migrateToV60(db);
         break;
+      case 61:
+        await this.migrateToV61(db);
+        break;
+      case 66:
+        await this.migrateToV66(db);
+        break;
       default:
         console.log(`No migration needed for version ${version}`);
     }
@@ -1288,6 +1294,7 @@ export class MigrationService {
         adjustmentsTotal REAL NOT NULL DEFAULT 0,
         netVariable REAL NOT NULL DEFAULT 0,
         status TEXT NOT NULL DEFAULT 'PROVISIONAL',
+        pendingAmount REAL NOT NULL DEFAULT 0,
         syncedAt TEXT
       );
       CREATE TABLE IF NOT EXISTS payroll_deduction_preview_copy (
@@ -1396,12 +1403,40 @@ export class MigrationService {
     await this.addColumnIfNotExists(db, 'tontine_collections', 'cancelRequestPending', 'INTEGER DEFAULT 0');
   }
 
+  /** v61 : part de commission qui attend le versement à la caisse. */
+  private async migrateToV61(db: SQLiteDBConnection): Promise<void> {
+    const columns = await db.query(`PRAGMA table_info(payroll_daily_earning_copy)`);
+    if (!(columns.values ?? []).some((c: { name?: string }) => c.name === 'pendingAmount')) {
+      await db.execute(`ALTER TABLE payroll_daily_earning_copy ADD COLUMN pendingAmount REAL NOT NULL DEFAULT 0;`);
+    }
+  }
+
   private async migrateToV60(db: SQLiteDBConnection): Promise<void> {
     await this.addColumnIfNotExists(db, 'tontine_sessions', 'membershipFeeStaff', 'REAL DEFAULT 0');
     await this.addColumnIfNotExists(db, 'tontine_sessions', 'membershipFeeCustomerSpace', 'REAL DEFAULT 0');
     await this.addColumnIfNotExists(db, 'tontine_members', 'membershipFeeAmount', 'REAL DEFAULT 0');
     await this.addColumnIfNotExists(db, 'tontine_members', 'membershipFeeSource', 'TEXT');
     await this.addColumnIfNotExists(db, 'finance_day_sheet_local', 'tontineMembershipFeeAmount', 'REAL NOT NULL DEFAULT 0');
+  }
+
+  /**
+   * v66 (G11) : les substituts sont désignés par les `sync_uid` des articles. L'ancienne table,
+   * jamais remplie, est recréée ; les articles sont relus une fois pour recevoir leurs liens.
+   */
+  private async migrateToV66(db: SQLiteDBConnection): Promise<void> {
+    await db.execute(`
+      DROP TABLE IF EXISTS article_substitutes;
+      CREATE TABLE article_substitutes (
+        articleId TEXT NOT NULL,
+        substituteArticleId TEXT NOT NULL,
+        sortOrder INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY (articleId, substituteArticleId)
+      );
+      CREATE INDEX IF NOT EXISTS idx_article_substitutes_article
+        ON article_substitutes (articleId, sortOrder);
+      CREATE TABLE IF NOT EXISTS sync_entity_refresh (entityType TEXT PRIMARY KEY);
+      INSERT OR IGNORE INTO sync_entity_refresh (entityType) VALUES ('ARTICLE');
+    `);
   }
 
   private async migrateToV55(db: SQLiteDBConnection): Promise<void> {

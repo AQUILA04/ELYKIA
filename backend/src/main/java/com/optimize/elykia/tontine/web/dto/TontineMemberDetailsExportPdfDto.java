@@ -18,8 +18,6 @@ public class TontineMemberDetailsExportPdfDto {
     private String generationDate;
     private double dailyStake;
     private double totalContribution;
-    private double societyShare;
-    private double availableContribution;
     private int validatedMonths;
     private int currentMonthDays;
     private List<TontineCollectionExportRowDto> collections;
@@ -31,7 +29,6 @@ public class TontineMemberDetailsExportPdfDto {
     public static class TontineCollectionExportRowDto {
         private String collectionDate;
         private double amount;
-        private double societyShareAmount;
         private String commercialUsername;
         private String reference;
     }

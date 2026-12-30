@@ -63,11 +63,14 @@
       </div>
 
       <div class="form-field">
-        <label class="field-label" for="member-amount">Montant de la mise</label>
+        <label class="field-label" for="member-amount">Mise par jour</label>
         <div class="amount-input-wrap">
           <input id="member-amount" type="number" class="amount-input" formControlName="amount" placeholder="Saisir le montant" data-testid="e2e-tontine-member-amount">
           <span class="amount-suffix">FCFA</span>
         </div>
+        @if (form.get('amount')?.hasError('minStake')) {
+          <mat-error>La mise est d’au moins 100 FCFA par jour.</mat-error>
+        }
       </div>
 
       @if (showUpdateScope) {

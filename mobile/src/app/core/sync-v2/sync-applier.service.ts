@@ -11,6 +11,7 @@ import {
 } from './sync-v2.models';
 import { SyncOutboxRepository } from './sync-outbox.repository';
 import { generateUuidV7 } from './uid.util';
+import { SyncedSubstituteLink, replaceLocalSubstituteStatements } from '../services/article-substitute.service';
 
 const ENTITY_TABLE_MAP: Partial<Record<SyncEntityType, string>> = {
   PARAMETER: 'parameters',
@@ -222,7 +223,10 @@ export class SyncApplierService {
           values: [p['key'], p['value'] ?? null, p['description'] ?? null, now]
         }];
 
-      case 'ARTICLE':
+      case 'ARTICLE': {
+        const substitutes = Array.isArray(p['substitutes'])
+          ? replaceLocalSubstituteStatements(record.uid, p['substitutes'] as SyncedSubstituteLink[])
+          : [];
         return [buildGuardedUpsert({
           table: 'articles',
           columns: [
@@ -240,7 +244,8 @@ export class SyncApplierService {
             1, now, record.serverSeq, 'SYNCED'
           ],
           forceAcceptServerAck: forceAck
-        })];
+        }), ...substitutes];
+      }
 
       case 'LOCALITY':
         return [buildGuardedUpsert({
@@ -259,7 +264,13 @@ export class SyncApplierService {
         })];
 
       case 'COMMERCIAL_STOCK':
-        return [buildGuardedUpsert({
+        // Un rafraîchissement en ligne écrit des positions sans `uid` : la position reçue les remplace,
+        // sinon le même article compterait deux fois.
+        return [{
+          statement: `DELETE FROM commercial_stock_items
+            WHERE uid IS NULL AND articleId = ? AND commercialUsername = ? AND COALESCE(activityType, 'CREDIT') = ?`,
+          values: [p['articleUid'], p['commercialUsername'] ?? '', p['activityType'] ?? 'CREDIT']
+        }, buildGuardedUpsert({
           table: 'commercial_stock_items',
           pkColumn: 'uid',
           columns: [

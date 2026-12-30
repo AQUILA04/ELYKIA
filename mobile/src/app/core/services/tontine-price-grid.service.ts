@@ -63,11 +63,7 @@ export class TontinePriceGridService {
   }
 
   async unitPriceFor(articleId: string | number): Promise<number | null> {
-    const id = Number(articleId);
-    if (!Number.isFinite(id)) {
-      return null;
-    }
-    const row = await this.findLocal(id);
+    const row = await this.rowFor(articleId);
     if (row && Number(row.unitPrice) > 0) {
       return Number(row.unitPrice);
     }
@@ -75,8 +71,19 @@ export class TontinePriceGridService {
   }
 
   async rowFor(articleId: string | number): Promise<TontineArticlePriceRow | null> {
-    const id = Number(articleId);
-    return Number.isFinite(id) ? this.findLocal(id) : null;
+    const id = await this.serverArticleId(articleId);
+    return id === null ? null : this.findLocal(id);
+  }
+
+  /** La grille est indexée par identifiant serveur ; le téléphone désigne l'article par son `sync_uid`. */
+  private async serverArticleId(articleId: string | number): Promise<number | null> {
+    const numeric = Number(articleId);
+    if (Number.isFinite(numeric)) {
+      return numeric;
+    }
+    const local = await this.databaseService.query('SELECT serverId FROM articles WHERE id = ? LIMIT 1', [String(articleId)]);
+    const serverId = Number(local?.values?.[0]?.serverId);
+    return serverId > 0 ? serverId : null;
   }
 
   private asPriceRows(payload: unknown): TontineArticlePriceRow[] | null {

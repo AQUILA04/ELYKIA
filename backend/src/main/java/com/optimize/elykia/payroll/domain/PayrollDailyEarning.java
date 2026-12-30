@@ -67,6 +67,11 @@ public class PayrollDailyEarning {
     @OneToMany(mappedBy = "dailyEarning", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
     private List<PayrollDailyEarningLine> lines = new ArrayList<>();
 
+    public BigDecimal getPendingAmount() {
+        return lines.stream().map(PayrollDailyEarningLine::getPendingAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
     public void addLine(PayrollDailyEarningLine line) {
         line.setDailyEarning(this);
         this.lines.add(line);

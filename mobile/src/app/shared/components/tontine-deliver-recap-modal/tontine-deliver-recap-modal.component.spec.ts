@@ -147,6 +147,29 @@ describe('TontineDeliverRecapModalComponent', () => {
     expect(modalCtrl.dismiss).toHaveBeenCalledWith(expect.objectContaining({ action: 'confirm' }));
   });
 
+  it('replaces a missing line by its substitute at the substitute price, sold by the unit', async () => {
+    const component = create([item({ stockAvailable: 0, salePackMode: 'PACK', packCount: 1, unitsPerPack: 2 })], 60000);
+    const substitute = { articleId: 'a9', name: 'Riz B', commercialName: 'Riz B', sellingPrice: 16000,
+      availableQuantity: 4, originalServerId: 7 } as any;
+
+    component.applySubstitute(component.lines[0], substitute);
+
+    expect(component.lines[0]).toEqual(expect.objectContaining({
+      articleId: 'a9', unitPrice: 16000, totalPrice: 32000, salePackMode: 'UNIT', substitutedFromArticleId: 7,
+    }));
+    expect(component.lines[0].packCount).toBeUndefined();
+    expect(component.missingStock.length).toBe(0);
+    expect(component.reduced).toBe(true);
+  });
+
+  it('never creates a second line of an article already in the order', () => {
+    const component = create([item({ stockAvailable: 0 }), item({ id: 'i2', articleId: 'a2' })], 60000);
+
+    component.applySubstitute(component.lines[0], { articleId: 'a2', availableQuantity: 4 } as any);
+
+    expect(component.lines[0].articleId).toBe('a1');
+  });
+
   it('ignores the stock when it is unknown', () => {
     const component = create([item({ stockAvailable: null })], 40000);
 
