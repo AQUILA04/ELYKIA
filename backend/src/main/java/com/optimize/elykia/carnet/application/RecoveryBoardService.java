@@ -16,6 +16,7 @@ import com.optimize.elykia.sale.domain.LateType;
 import com.optimize.elykia.sale.infrastructure.persistence.CreditFieldControlRepository;
 import com.optimize.elykia.carnet.infrastructure.persistence.RecoveryFieldDayPlanRepository;
 import com.optimize.elykia.carnet.infrastructure.persistence.RecoveryManagerOperationRepository;
+import com.optimize.common.securities.security.agency.AgencyContext;
 import com.optimize.elykia.sale.application.CreditLateService;
 import com.optimize.elykia.carnet.application.CarnetEcartDecisionService;
 import lombok.RequiredArgsConstructor;
@@ -104,7 +105,7 @@ public class RecoveryBoardService {
         double latePortfolioDue = delai.stream().mapToDouble(late -> safe(late.getTotalAmountRemaining())).sum();
 
         double monthCollected = sum(operationRepository.sumAmountCollected(
-                monthStart, month.atEndOfMonth(), manager, commercial));
+                monthStart, month.atEndOfMonth(), manager, commercial, AgencyContext.getCurrentAgencyId()));
         RecoveryBoardDto.MonthRate monthRate = RecoveryBoardDto.MonthRate.builder()
                 .year(month.getYear())
                 .month(month.getMonthValue())
@@ -193,10 +194,11 @@ public class RecoveryBoardService {
     }
 
     private RecoveryBoardDto.MonthComparison comparison(MonthWindow window, String manager, String commercial) {
+        Long agencyId = AgencyContext.getCurrentAgencyId();
         double current = sum(operationRepository.sumAmountCollected(
-                window.currentStart(), window.currentEnd(), manager, commercial));
+                window.currentStart(), window.currentEnd(), manager, commercial, agencyId));
         double previous = sum(operationRepository.sumAmountCollected(
-                window.previousStart(), window.previousEnd(), manager, commercial));
+                window.previousStart(), window.previousEnd(), manager, commercial, agencyId));
         return RecoveryBoardDto.MonthComparison.builder()
                 .currentStart(window.currentStart())
                 .currentEnd(window.currentEnd())
@@ -231,7 +233,7 @@ public class RecoveryBoardService {
     private List<RecoveryBoardDto.DayPoint> trend(LocalDate end, String manager, String commercial) {
         LocalDate start = end.minusDays(TREND_DAYS - 1L);
         Map<LocalDate, Object[]> byDay = new HashMap<>();
-        for (Object[] row : operationRepository.sumByDay(start, end, manager, commercial)) {
+        for (Object[] row : operationRepository.sumByDay(start, end, manager, commercial, AgencyContext.getCurrentAgencyId())) {
             if (row != null && row.length >= 3 && row[0] instanceof LocalDate date) {
                 byDay.put(date, row);
             }
@@ -324,17 +326,18 @@ public class RecoveryBoardService {
                 names.put(user.getUsername(), displayName(user));
             }
         }
-        Map<String, double[]> period = byManager(operationRepository.summarizeByRecoveryManager(startDate, endDate, commercial));
+        Long agencyId = AgencyContext.getCurrentAgencyId();
+        Map<String, double[]> period = byManager(operationRepository.summarizeByRecoveryManager(startDate, endDate, commercial, agencyId));
         Map<String, double[]> monthOps = byManager(operationRepository.summarizeByRecoveryManager(
-                monthStart, YearMonth.from(endDate).atEndOfMonth(), commercial));
+                monthStart, YearMonth.from(endDate).atEndOfMonth(), commercial, agencyId));
         Map<String, double[]> current = byManager(operationRepository.summarizeByRecoveryManager(
-                window.currentStart(), window.currentEnd(), commercial));
+                window.currentStart(), window.currentEnd(), commercial, agencyId));
         Map<String, double[]> previous = byManager(operationRepository.summarizeByRecoveryManager(
-                window.previousStart(), window.previousEnd(), commercial));
+                window.previousStart(), window.previousEnd(), commercial, agencyId));
         period.keySet().forEach(username -> names.putIfAbsent(username, null));
 
         Map<String, LocalDate> lastDates = new HashMap<>();
-        for (Object[] row : operationRepository.findLastOperationDateByRecoveryManager(effectiveEnd)) {
+        for (Object[] row : operationRepository.findLastOperationDateByRecoveryManager(effectiveEnd, agencyId)) {
             if (row != null && row.length >= 2 && row[0] instanceof String username && row[1] instanceof LocalDate date) {
                 lastDates.put(username.toLowerCase(Locale.ROOT), date);
             }

@@ -19,6 +19,7 @@ import com.optimize.elykia.sale.domain.CreditStatus;
 import com.optimize.elykia.carnet.event.RecoveryManagerCollectionEvent;
 import com.optimize.elykia.carnet.infrastructure.persistence.RecoveryManagerOperationRepository;
 import com.optimize.elykia.sale.application.CreditLateService;
+import com.optimize.common.securities.security.agency.AgencyContext;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
@@ -70,6 +71,10 @@ public class RecoveryManagerService {
             if (StringUtils.hasText(item.getReference())) {
                 Optional<RecoveryManagerOperation> existing = operationRepository.findByReference(item.getReference().trim());
                 if (existing.isPresent()) {
+                    if (!visibleInCurrentAgency(existing.get().getAgencyId())) {
+                        failures.add(buildFailureResult(item.getCreditId(), "Crédit introuvable dans cette agence"));
+                        return;
+                    }
                     successes.add(buildSuccessFromExisting(existing.get()));
                     return;
                 }
@@ -93,6 +98,10 @@ public class RecoveryManagerService {
     }
 
     private Optional<CreditCloseResultDto> validateCredit(Credit credit, CreditCloseItemDto item) {
+        if (!visibleInCurrentAgency(credit.getAgencyId())) {
+            return Optional.of(buildFailureResult(item.getCreditId(), credit.getReference(),
+                    "Crédit introuvable dans cette agence"));
+        }
         if (!CreditStatus.INPROGRESS.equals(credit.getStatus())) {
             return Optional.of(buildFailureResult(item.getCreditId(), credit.getReference(),
                     "Le crédit n'est pas en cours (INPROGRESS)"));
@@ -213,7 +222,7 @@ public class RecoveryManagerService {
         RecoveryManagerOperation operation = new RecoveryManagerOperation();
         Long agencyId = credit.getAgencyId() != null
                 ? credit.getAgencyId()
-                : com.optimize.common.securities.security.agency.AgencyContext.getCurrentAgencyId();
+                : AgencyContext.getCurrentAgencyId();
         operation.setAgencyId(agencyId);
         operation.setRecoveryManagerUsername(recoveryManagerUsername);
         operation.setCommercialUsername(credit.getCollector());
@@ -299,16 +308,19 @@ public class RecoveryManagerService {
 
     public Page<RecoveryManagerOperation> getOperations(LocalDate startDate, LocalDate endDate,
                                                          String recoveryManagerUsername, String commercialUsername, Pageable pageable) {
-        return operationRepository.findByFilters(startDate, endDate, recoveryManagerUsername, commercialUsername, pageable);
+        return operationRepository.findByFilters(
+                startDate, endDate, recoveryManagerUsername, commercialUsername,
+                AgencyContext.getCurrentAgencyId(), pageable);
     }
 
     public RecoveryManagerReportSummaryDto getReportSummary(LocalDate startDate, LocalDate endDate,
                                                              String recoveryManagerUsername, String commercialUsername) {
-        Double totalCollected = operationRepository.sumAmountCollected(startDate, endDate, recoveryManagerUsername, commercialUsername);
-        Integer totalOps = operationRepository.countOperations(startDate, endDate, recoveryManagerUsername, commercialUsername);
-        Integer commercialsCount = operationRepository.countDistinctCommercials(startDate, endDate, recoveryManagerUsername, commercialUsername);
+        Long agencyId = AgencyContext.getCurrentAgencyId();
+        Double totalCollected = operationRepository.sumAmountCollected(startDate, endDate, recoveryManagerUsername, commercialUsername, agencyId);
+        Integer totalOps = operationRepository.countOperations(startDate, endDate, recoveryManagerUsername, commercialUsername, agencyId);
+        Integer commercialsCount = operationRepository.countDistinctCommercials(startDate, endDate, recoveryManagerUsername, commercialUsername, agencyId);
 
-        List<Object[]> remittanceData = operationRepository.findRemittanceByCommercial(startDate, endDate, recoveryManagerUsername, commercialUsername);
+        List<Object[]> remittanceData = operationRepository.findRemittanceByCommercial(startDate, endDate, recoveryManagerUsername, commercialUsername, agencyId);
         List<CommercialRemittanceDto> remittances = remittanceData.stream()
                 .map(row -> CommercialRemittanceDto.builder()
                         .commercialUsername((String) row[0])
@@ -335,10 +347,11 @@ public class RecoveryManagerService {
         LocalDate startDate = yearMonth.atDay(1);
         LocalDate endDate = yearMonth.atEndOfMonth();
 
+        Long agencyId = AgencyContext.getCurrentAgencyId();
         Double collected = operationRepository.sumAmountCollected(
-                startDate, endDate, recoveryManagerUsername, null);
+                startDate, endDate, recoveryManagerUsername, null, agencyId);
         Integer opsCount = operationRepository.countOperations(
-                startDate, endDate, recoveryManagerUsername, null);
+                startDate, endDate, recoveryManagerUsername, null, agencyId);
 
         CreditLateSummaryDTO lateSummary = creditLateService.getSummary(null, null, null);
         double latePortfolioDue = lateSummary.getTotalAmountRemainingDelai();
@@ -361,6 +374,11 @@ public class RecoveryManagerService {
 
     private static double roundRate(double rate) {
         return Math.round(rate * 100.0) / 100.0;
+    }
+
+    private boolean visibleInCurrentAgency(Long entityAgencyId) {
+        Long current = AgencyContext.getCurrentAgencyId();
+        return current == null || (entityAgencyId != null && current.equals(entityAgencyId));
     }
 
     private String generateReference() {

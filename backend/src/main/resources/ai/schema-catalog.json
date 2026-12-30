@@ -6753,7 +6753,7 @@
         {
           "name": "nature",
           "type": "varchar",
-          "description": "Nature : versement, remise, banque, ajustement"
+          "description": "Nature : versement, remise chef de recouvrement, remise, banque, ajustement"
         },
         {
           "name": "source_type",

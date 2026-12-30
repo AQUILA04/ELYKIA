@@ -146,7 +146,7 @@ public class TontineRmEnrolmentService {
                 .orElseThrow(() -> new ResourceNotFoundException("Membre de tontine introuvable."));
         Long agencyId = AgencyContext.getCurrentAgencyId();
         Long memberAgency = member.getTontineSession().getAgencyId();
-        if (agencyId != null && memberAgency != null && !agencyId.equals(memberAgency)) {
+        if (agencyId != null && (memberAgency == null || !agencyId.equals(memberAgency))) {
             throw new CustomValidationException("Ce membre n'appartient pas à votre agence.");
         }
         return member;

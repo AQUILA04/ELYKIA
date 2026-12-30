@@ -45,12 +45,12 @@ class RecoveryManagerReportPdfServiceTest {
         RecoveryManagerReportPdfService service = new RecoveryManagerReportPdfService(operationRepository, templateEngine);
         LocalDate startDate = LocalDate.of(2026, 8, 1);
         LocalDate endDate = LocalDate.of(2026, 8, 31);
-        when(operationRepository.sumAmountCollected(startDate, endDate, "manager.a", "commercial.a")).thenReturn(18_500.0);
-        when(operationRepository.countOperations(startDate, endDate, "manager.a", "commercial.a")).thenReturn(4);
-        when(operationRepository.countDistinctCommercials(startDate, endDate, "manager.a", "commercial.a")).thenReturn(1);
-        when(operationRepository.findRemittanceByCommercial(startDate, endDate, "manager.a", "commercial.a"))
+        when(operationRepository.sumAmountCollected(startDate, endDate, "manager.a", "commercial.a", null)).thenReturn(18_500.0);
+        when(operationRepository.countOperations(startDate, endDate, "manager.a", "commercial.a", null)).thenReturn(4);
+        when(operationRepository.countDistinctCommercials(startDate, endDate, "manager.a", "commercial.a", null)).thenReturn(1);
+        when(operationRepository.findRemittanceByCommercial(startDate, endDate, "manager.a", "commercial.a", null))
                 .thenReturn(List.<Object[]>of(new Object[] {"commercial.a", 4L, 18_500.0}));
-        when(operationRepository.findByFilters(eq(startDate), eq(endDate), eq("manager.a"), eq("commercial.a"), any(Pageable.class)))
+        when(operationRepository.findByFilters(eq(startDate), eq(endDate), eq("manager.a"), eq("commercial.a"), eq(null), any(Pageable.class)))
                 .thenReturn(operationsPage);
         when(operationsPage.getContent()).thenReturn(List.of(operation));
         when(operation.getOperationDate()).thenReturn(LocalDate.of(2026, 8, 15));
@@ -100,11 +100,11 @@ class RecoveryManagerReportPdfServiceTest {
         // Given
         RecoveryManagerReportPdfService service = new RecoveryManagerReportPdfService(operationRepository, templateEngine);
         LocalDate date = LocalDate.of(2026, 8, 5);
-        when(operationRepository.sumAmountCollected(date, date, null, null)).thenReturn(null);
-        when(operationRepository.countOperations(date, date, null, null)).thenReturn(null);
-        when(operationRepository.countDistinctCommercials(date, date, null, null)).thenReturn(null);
-        when(operationRepository.findRemittanceByCommercial(date, date, null, null)).thenReturn(List.of());
-        when(operationRepository.findByFilters(eq(date), eq(date), eq(null), eq(null), any(Pageable.class)))
+        when(operationRepository.sumAmountCollected(date, date, null, null, null)).thenReturn(null);
+        when(operationRepository.countOperations(date, date, null, null, null)).thenReturn(null);
+        when(operationRepository.countDistinctCommercials(date, date, null, null, null)).thenReturn(null);
+        when(operationRepository.findRemittanceByCommercial(date, date, null, null, null)).thenReturn(List.of());
+        when(operationRepository.findByFilters(eq(date), eq(date), eq(null), eq(null), eq(null), any(Pageable.class)))
                 .thenReturn(operationsPage);
         when(operationsPage.getContent()).thenReturn(List.of(operation));
         ArgumentCaptor<Context> contextCaptor = ArgumentCaptor.forClass(Context.class);

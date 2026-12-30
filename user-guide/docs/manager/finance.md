@@ -80,7 +80,7 @@ Pour saisir une nouvelle dépense, cliquez sur le bouton bleu **« + Nouvelle d�
 
 1. Ouvrez **Finance & Caisse**, puis **Remises Chefs de recouvrement**.
 2. La liste montre les bordereaux soumis, avec le montant attendu, le montant déclaré et le chef.
-3. Pour un bordereau **Soumis**, saisissez le montant réellement reçu, puis cliquez sur **Valider**. En cas d'écart, indiquez la note. Pour refuser, saisissez le motif puis **Rejeter**.
+3. Pour un bordereau **Soumis**, saisissez le montant réellement reçu, puis cliquez sur **Valider**. Si ce montant diffère du montant attendu, la note est obligatoire. Pour refuser, saisissez le motif puis **Rejeter**.
 4. **Bordereau** télécharge le PDF. En bas figure la mention **vérif. reçu Elykia**.
 5. Après validation, l'argent entre en caisse agence et le commercial voit la remise sur son compte.
 

@@ -52,8 +52,8 @@ class RecoveryManagerActivityServiceTest {
         when(tontineFieldControlRepository.countEvents("chef.rm", startAt, endAt, "com01")).thenReturn(5L);
         when(tontineMemberRepository.countInProgressForSession(2026, "com01")).thenReturn(30L);
 
-        when(operationRepository.countOperationsByPartial(start, end, "chef.rm", "com01", false)).thenReturn(2);
-        when(operationRepository.countOperationsByPartial(start, end, "chef.rm", "com01", true)).thenReturn(1);
+        when(operationRepository.countOperationsByPartial(start, end, "chef.rm", "com01", false, null)).thenReturn(2);
+        when(operationRepository.countOperationsByPartial(start, end, "chef.rm", "com01", true, null)).thenReturn(1);
         when(creditRepository.countCarnetVerifiedByObserver("chef.rm", startAt, endAt, "com01")).thenReturn(3L);
         when(tontineMemberRepository.countCarnetVerifiedByObserver("chef.rm", startAt, endAt, "com01")).thenReturn(4L);
 

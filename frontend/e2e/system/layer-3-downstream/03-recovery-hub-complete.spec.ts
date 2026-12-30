@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { rawApi, signInAs, unwrapData } from '../helpers/api-helper';
+import { rawApi, signInAs, unwrapData, unwrapList } from '../helpers/api-helper';
 import { withProfilePage } from '../helpers/profile-page';
 import { BasePage } from '../pages/base.page';
 
@@ -60,6 +60,23 @@ test.describe('Layer 3 — Recovery Manager Complete Hub', () => {
       method: 'POST',
       token: rm.token,
       body: { declaredAmount: 0 },
+    });
+    expect(refused.status).toBeGreaterThanOrEqual(400);
+    expect(refused.status).toBeLessThan(500);
+  });
+
+  test('cash gap without a note is refused and treasury stays unchanged', async () => {
+    const secretary = await signInAs('secretaire');
+    const list = await rawApi('/api/v2/recovery/remittances?status=SUBMITTED&size=20', { token: secretary.token });
+    expect(list.status, list.text).toBe(200);
+    const rows = unwrapList<{ id: number; expectedAmount: number }>(list.data);
+    test.skip(rows.length === 0, 'Aucun bordereau soumis dans le jeu e2e');
+    const rem = rows[0]!;
+    const expected = Number(rem.expectedAmount);
+    const refused = await rawApi(`/api/v2/recovery/remittances/${rem.id}/validate`, {
+      method: 'POST',
+      token: secretary.token,
+      body: { receivedAmount: expected > 1 ? expected - 1 : expected + 1 },
     });
     expect(refused.status).toBeGreaterThanOrEqual(400);
     expect(refused.status).toBeLessThan(500);

@@ -17,7 +17,7 @@ Après **Vérifier** ou **Accepter après revue**, la commande peut être valid�
 
 1. Ouvrez **Finance & Caisse**, puis **Remises Chefs de recouvrement**.
 2. La liste montre les bordereaux soumis par les chefs, avec le montant attendu et le montant déclaré.
-3. Pour un bordereau en attente, saisissez le montant réellement reçu, puis cliquez sur **Valider**. Pour refuser, saisissez le motif puis **Rejeter**.
+3. Pour un bordereau en attente, saisissez le montant réellement reçu, puis cliquez sur **Valider**. Si ce montant diffère du montant attendu, indiquez une note. Pour refuser, saisissez le motif puis **Rejeter**.
 4. **Bordereau** télécharge le PDF. En bas figure la mention **vérif. reçu Elykia**.
 
 ## Inscriptions de l’espace client
