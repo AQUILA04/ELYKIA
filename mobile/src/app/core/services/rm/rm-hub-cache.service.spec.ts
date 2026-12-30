@@ -57,7 +57,7 @@ describe('RmHubCacheService', () => {
       },
     ]);
     await service.saveTontineEnrolments([
-      { memberId: 5, clientName: 'Ama', commercialUsername: 'COM001', acknowledgementStatus: 'PENDING' },
+      { memberId: 5, clientName: 'Ama', commercialUsername: 'COM001', status: 'PENDING' },
     ]);
     await service.savePendingPromises([
       {
@@ -87,7 +87,7 @@ describe('RmHubCacheService', () => {
   it('refuses to read or write SQLite when no user is logged in (no anonymous leakage)', async () => {
     currentUsername = null;
     await service.saveTontineEnrolments([
-      { memberId: 9, clientName: 'Test', commercialUsername: 'COM001', acknowledgementStatus: 'PENDING' },
+      { memberId: 9, clientName: 'Test', commercialUsername: 'COM001', status: 'PENDING' },
     ]);
     expect(memory.size).toBe(0);
     expect(await service.loadTontineEnrolments()).toBeNull();

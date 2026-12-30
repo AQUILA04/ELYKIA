@@ -82,6 +82,9 @@
         <ion-badge [color]="hasGeo(c) ? 'success' : 'medium'">
           {{ hasGeo(c) ? 'GPS' : 'Sans GPS' }}
         </ion-badge>
+        <ion-button size="small" fill="outline" (click)="openEnrolment($event, c)" data-testid="e2e-rm-client-enrol">
+          Tontine
+        </ion-button>
         <ion-icon name="create-outline" color="primary"></ion-icon>
       </div>
     </article>

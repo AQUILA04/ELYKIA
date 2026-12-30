@@ -157,7 +157,18 @@ Ouvrez **Plus**, puis **Espace RM Complet**. Quatre onglets sont disponibles :
 1. **Visite / PTP** : consignez une visite, un appel, un message WhatsApp ou SMS, et une promesse de paiement (montant et date). Hors ligne, la saisie reste sur le téléphone et part à la prochaine synchronisation.
 2. **Caisse** : consultez le solde encaissé en main, ventilé par commercial, puis soumettez le bordereau de remise à la caisse agence. Hors ligne, le bordereau reste en attente d'envoi.
 3. **Écarts** : suivez vos contrôles en écart (en attente, acceptés, rejetés avec le motif du commercial).
-4. **Tontine** : inscrivez un client et suivez la prise en charge par le commercial.
+4. **Tontine** : suivez la prise en charge par le commercial (l’inscription se fait depuis **Clients**, voir ci-dessous).
 
 Après un encaissement, le reçu PDF est enregistré sur le téléphone. En bas figure la mention **vérif. reçu Elykia**.
 
+
+## Inscrire un client à la tontine
+
+1. Ouvrez **Clients**, puis **Tontine** sur la fiche du client.
+2. Saisissez la mise par jour et la fréquence.
+3. Si la collecte est clôturée, saisissez un mois du carnet (obligatoire).
+4. Confirmez le droit d'entrée s'il est demandé, puis **Inscrire**.
+
+Sans réseau, l'inscription reste sur le téléphone : synchronisez depuis **Plus**. Si le serveur la refuse, le motif s'affiche et vous pouvez **Abandonner**. L'inscription se fait en formule libre ; le commercial ajoute ensuite les packs. Le commercial du client doit la prendre en charge, sauf si l'acceptation directe est activée.
+
+<!-- CAPTURE À INSÉRER : inscription tontine du chef de recouvrement -->

@@ -8,6 +8,7 @@ import { RmClientEditSheetComponent } from '../../features/rm/client-edit/rm-cli
 import { RmCollectorAssignSheetComponent } from '../../features/rm/collector-assign/rm-collector-assign-sheet.component';
 import { ClientPhotoUrlService } from '../../core/services/client/client-photo-url.service';
 import { RmDossierSyncBadgeService } from '../../core/services/rm/rm-dossier-sync-badge.service';
+import { RmEnrolmentSheetComponent } from '../../features/rm/enrolment/rm-enrolment-sheet.component';
 
 @Component({
   selector: 'app-rm-clients',
@@ -161,6 +162,16 @@ export class RmClientsPage implements OnInit, OnDestroy {
   async openEdit(client: RmPackClient): Promise<void> {
     const modal = await this.modalCtrl.create({
       component: RmClientEditSheetComponent,
+      componentProps: { client },
+      cssClass: 'rm-close-modal'
+    });
+    await modal.present();
+  }
+
+  async openEnrolment(event: Event, client: RmPackClient): Promise<void> {
+    event.stopPropagation();
+    const modal = await this.modalCtrl.create({
+      component: RmEnrolmentSheetComponent,
       componentProps: { client },
       cssClass: 'rm-close-modal'
     });

@@ -11,12 +11,20 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ## Backend
 
-### [2.58.4] - 2026-12-30
+### [2.58.5] - 2026-12-30
 
 #### Corrigé
 - Un écart entre le montant reçu et le montant attendu d'un bordereau de remise exige une note avant toute écriture de caisse.
 - Les totaux, le rapport PDF et le tableau de bord du recouvrement restent dans l'agence de travail. Une pièce sans agence n'est plus lisible dès qu'une agence est choisie.
 - La clôture d'un crédit d'une autre agence est refusée, sans encaissement.
+
+### [2.58.4] - 2026-12-30
+
+#### Ajouté
+- Pack hors ligne du chef de recouvrement : édition tontine en cours, collecte clôturée ou non, droit d’entrée.
+
+#### Corrigé
+- Une inscription du chef renvoyée après une réponse perdue retrouve le membre au lieu d’être refusée.
 
 ### [2.58.3] - 2026-12-30
 
@@ -239,9 +247,14 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ## Mobile
 
-### [3.16.4] - 2026-12-30
+### [3.16.5] - 2026-12-30
+
+#### Corrigé
+- **Espace RM Complet > Tontine —** le formulaire qui n’envoyait ni droit d’entrée ni carnet est remplacé par l’inscription depuis **Clients** ; la liste affiche le statut et le motif de refus.
 
 #### Ajouté
+- **V2-R1 —** le chef de recouvrement inscrit un client à la tontine depuis **Clients**, y compris hors ligne ; le commercial prend en charge ou refuse depuis **Tontine > Prises en charge**.
+
 - SQLite `v71` : tables locales des visites, promesses, bordereaux de remise et inscriptions tontine du chef, filtrées par l'utilisateur connecté.
 
 #### Corrigé

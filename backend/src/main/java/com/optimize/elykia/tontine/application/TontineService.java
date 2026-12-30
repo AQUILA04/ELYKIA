@@ -456,6 +456,20 @@ public class TontineService extends GenericService<TontineMember, Long> {
         return response;
     }
 
+    /** Inscription déjà enregistrée par l'appelant avec la même mise : un envoi rejoué ne crée pas de doublon. */
+    public Optional<TontineMemberRespDto> findOwnEnrolment(TontineMemberDto dto) {
+        User current = userService.getCurrentUser();
+        if (current == null || dto.getSessionId() == null) {
+            return Optional.empty();
+        }
+        return getRepository()
+                .findByTontineSession_IdAndClient_IdAndState(dto.getSessionId(), dto.getClientId(), State.ENABLED)
+                .filter(member -> current.getUsername().equals(member.getEnrolledBy()))
+                .filter(member -> dto.getAmount() != null && member.getAmount() != null
+                        && TontineMoney.of(dto.getAmount()).compareTo(member.getAmount()) == 0)
+                .map(TontineMemberRespDto::fromTontineMember);
+    }
+
     public TontineMemberRespDto registerMember(TontineMemberDto dto) {
         return registerMember(dto, TontineMemberRegistrationSource.STAFF);
     }

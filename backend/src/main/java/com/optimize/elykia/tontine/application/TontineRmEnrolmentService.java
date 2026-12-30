@@ -44,6 +44,10 @@ public class TontineRmEnrolmentService {
     private final Clock clock;
 
     public TontineMemberRespDto enrol(RmEnrolmentDtos.EnrolRequest request) {
+        var replay = tontineService.findOwnEnrolment(request.member());
+        if (replay.isPresent()) {
+            return replay.get();
+        }
         TontineSession session = request.member().getSessionId() == null ? null
                 : sessionRepository.findById(request.member().getSessionId())
                         .orElseThrow(() -> new ResourceNotFoundException("Session non trouvée"));

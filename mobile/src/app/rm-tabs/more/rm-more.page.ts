@@ -29,6 +29,7 @@ import { RmFieldControlOp } from '../../core/services/rm/rm-field-control.models
 import { RmTontineFieldControlOp } from '../../core/services/rm/rm-tontine-field-control.models';
 import { RmCarnetVerificationOp } from '../../core/services/rm/rm-carnet-verification.models';
 import { RmCreditCarnetVerificationOp } from '../../core/services/rm/rm-credit-carnet-verification.models';
+import { RmEnrolmentOp, RmEnrolmentQueueService, RmEnrolmentService } from '../../core/services/rm/rm-enrolment';
 import { RmCollectorAssignOp } from '../../core/services/rm/rm-collector-assign.models';
 import { RmDailyJournalService } from '../../core/services/rm/rm-daily-journal.service';
 import { DataInitializationService } from '../../core/services/data-initialization.service';
@@ -55,6 +56,7 @@ export class RmMorePage implements OnInit, OnDestroy {
   pendingCarnetVerifications: RmCarnetVerificationOp[] = [];
   pendingCreditCarnetVerifications: RmCreditCarnetVerificationOp[] = [];
   pendingAssigns: RmCollectorAssignOp[] = [];
+  pendingEnrolments: RmEnrolmentOp[] = [];
   appVersion = environment.version;
   pendingErrorCount = 0;
   updateInProgress = false;
@@ -78,6 +80,8 @@ export class RmMorePage implements OnInit, OnDestroy {
     private readonly creditCarnetSync: RmCreditCarnetVerificationSyncService,
     private readonly assignQueue: RmCollectorAssignQueueService,
     private readonly assignSync: RmCollectorAssignSyncService,
+    private readonly enrolmentQueue: RmEnrolmentQueueService,
+    private readonly enrolments: RmEnrolmentService,
     private readonly dailyJournal: RmDailyJournalService,
     private readonly store: Store,
     private readonly router: Router,
@@ -118,6 +122,9 @@ export class RmMorePage implements OnInit, OnDestroy {
       }),
       this.assignQueue.ops$.subscribe(ops => {
         this.pendingAssigns = ops.filter(o => !o.isSync);
+      }),
+      this.enrolmentQueue.ops$.subscribe(ops => {
+        this.pendingEnrolments = ops.filter(o => !o.isSync);
       })
     );
     void this.refreshErrorCount();
@@ -134,7 +141,8 @@ export class RmMorePage implements OnInit, OnDestroy {
       + this.pendingTontineControls.length
       + this.pendingCarnetVerifications.length
       + this.pendingCreditCarnetVerifications.length
-      + this.pendingAssigns.length;
+      + this.pendingAssigns.length
+      + this.pendingEnrolments.length;
   }
 
   async refreshPack(): Promise<void> {
@@ -152,12 +160,18 @@ export class RmMorePage implements OnInit, OnDestroy {
     }
   }
 
+  async discardEnrolment(op: RmEnrolmentOp): Promise<void> {
+    await this.enrolmentQueue.discard(op.localId);
+  }
+
   async syncPending(): Promise<void> {
     const loading = await this.loadingCtrl.create({ message: 'Synchronisation…', spinner: 'crescent' });
     await loading.present();
     let failed = 0;
     try {
       const assigns = await this.assignSync.syncPending();
+      // Avant les contrôles de carnet : une inscription crée le membre qu'ils visent.
+      const enrolled = await this.enrolments.syncPending();
       const contacts = await this.contactSync.syncPending();
       const controls = await this.fieldControlSync.syncPending();
       const tontineControls = await this.tontineFieldControlSync.syncPending();
@@ -165,10 +179,11 @@ export class RmMorePage implements OnInit, OnDestroy {
       const creditCarnets = await this.creditCarnetSync.syncPending();
       const closes = await this.closeSync.syncPending();
       const synced = assigns.synced + contacts.synced + controls.synced + tontineControls.synced
-        + carnets.synced + creditCarnets.synced + closes.synced;
+        + carnets.synced + creditCarnets.synced + closes.synced + enrolled.synced;
       failed = assigns.failed + contacts.failed + controls.failed + tontineControls.failed
-        + carnets.failed + creditCarnets.failed + closes.failed;
-      const firstError = assigns.errors[0]
+        + carnets.failed + creditCarnets.failed + closes.failed + enrolled.failed;
+      const firstError = enrolled.errors[0]
+        || assigns.errors[0]
         || contacts.errors[0]
         || controls.errors[0]
         || tontineControls.errors[0]

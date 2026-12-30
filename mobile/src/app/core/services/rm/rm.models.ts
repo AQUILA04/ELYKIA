@@ -195,6 +195,10 @@ export interface RmOfflinePack {
    * marque le membre comme vérifié lorsque la valeur est vraie.
    */
   tontineAutoVerifyOnFieldControl?: boolean;
+  /** Édition annuelle au moment du téléchargement (V2-R1). Absents des packs anciens. */
+  tontineSessionId?: number;
+  tontineCollectionClosed?: boolean;
+  tontineStaffFee?: number;
 }
 
 /** Taux de recouvrement mensuel chef (retards délai app, stock live). */
