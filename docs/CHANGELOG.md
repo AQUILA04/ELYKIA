@@ -11,6 +11,11 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ## Backend
 
+### [2.57.91] - 2026-12-30
+
+#### Corrigé
+- Commande de pack saisie à la main : le total, le reste à payer et le reliquat suivent le prix du pack porté par les lignes, et non la grille de prix (saisie, seconde commande fusionnée, modification). Les unités au-delà du pack restent au prix de la grille.
+
 ### [2.57.86] - 2026-12-30
 
 #### Ajouté
