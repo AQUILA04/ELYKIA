@@ -28,7 +28,8 @@ public class TontineSettings {
     public static final int DEFAULT_CATCHUP_MAX_DAYS = 7;
     public static final int DEFAULT_DORMANT_DAYS = 15;
     public static final int DEFAULT_COLLECTION_MAX_FACTOR = 5;
-    public static final int DEFAULT_PACK_MIN_DAILY_STAKE = 200;
+    public static final int DEFAULT_PACK_MIN_DAILY_STAKE =
+            com.optimize.elykia.tontine.domain.TontineStakeRules.MIN_DAILY_STAKE;
     public static final int DEFAULT_PACK_MIN_MARGIN_PERCENT = 10;
     public static final int DEFAULT_PACK_SELECTION_DEADLINE_DAYS = 30;
 
@@ -59,7 +60,10 @@ public class TontineSettings {
     }
 
     public java.math.BigDecimal packMinDailyStake() {
-        return java.math.BigDecimal.valueOf(readPositiveInt(PACK_MIN_DAILY_STAKE, DEFAULT_PACK_MIN_DAILY_STAKE));
+        // Le paramètre peut relever le minimum d'un pack, jamais le descendre sous le minimum commun.
+        return java.math.BigDecimal.valueOf(Math.max(
+                com.optimize.elykia.tontine.domain.TontineStakeRules.MIN_DAILY_STAKE,
+                readPositiveInt(PACK_MIN_DAILY_STAKE, DEFAULT_PACK_MIN_DAILY_STAKE)));
     }
 
     public int packMinMarginPercent() {

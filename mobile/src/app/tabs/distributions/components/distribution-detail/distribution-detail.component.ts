@@ -224,8 +224,8 @@ export class DistributionDetailComponent implements OnInit {
 
       // Show more specific error message
       let errorMessage = 'Erreur lors de la suppression de la distribution.';
-      if (error instanceof Error && error.message && error.message.includes('syncHash')) {
-        errorMessage = 'Erreur de base de données. La distribution a été partiellement supprimée.';
+      if (error instanceof Error && error.message) {
+        errorMessage = error.message;
       }
 
       await this.showErrorToast(errorMessage);

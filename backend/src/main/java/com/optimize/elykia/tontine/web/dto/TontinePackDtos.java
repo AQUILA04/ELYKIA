@@ -106,8 +106,50 @@ public final class TontinePackDtos {
             LocalDateTime publishedAt,
             String publishedBy,
             String closeReason,
-            List<PackItemView> items
+            List<PackItemView> items,
+            Long catalogPackId,
+            Long catalogPackVersionId,
+            LocalDate enrollmentStartDate,
+            LocalDate enrollmentEndDate,
+            BigDecimal proposedDailyStake
     ) {
+    }
+
+    /** Conditions d'une offre d'édition. La composition vient du pack du catalogue. */
+    public record SaveOfferRequest(
+            Long tontineSessionId,
+            Long catalogPackId,
+            BigDecimal packPrice,
+            BigDecimal associatedDailyStake,
+            Boolean scopeAllAgencies,
+            Set<Long> agencyIds,
+            Integer quota,
+            LocalDate enrollmentStartDate,
+            LocalDate enrollmentEndDate
+    ) {
+    }
+
+    public record OfferPreviewLine(String articleName, int quantity, BigDecimal unitPrice, BigDecimal lineAmount) {
+    }
+
+    public record OfferPreview(
+            Long catalogPackId,
+            String code,
+            String name,
+            int versionNumber,
+            BigDecimal retailValue,
+            BigDecimal proposedDailyStake,
+            List<OfferPreviewLine> lines
+    ) {
+    }
+
+    public record CarryOverRequest(Long sourceSessionId, Long targetSessionId) {
+    }
+
+    public record CarryOverSkipped(String code, String name, String reason) {
+    }
+
+    public record CarryOverResult(List<PackView> created, List<CarryOverSkipped> skipped) {
     }
 
     public record PackHistoryView(

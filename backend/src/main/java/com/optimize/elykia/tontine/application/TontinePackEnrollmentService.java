@@ -16,6 +16,7 @@ import org.springframework.util.StringUtils;
 
 import java.math.BigDecimal;
 import java.time.Clock;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
@@ -53,7 +54,9 @@ public class TontinePackEnrollmentService {
         TontinePack pack = packRepository.findByIdForUpdate(packId)
                 .orElseThrow(() -> new ResourceNotFoundException("Pack tontine introuvable : " + packId));
 
-        validatePackForMember(member, pack);
+        validatePackForMember(member, pack, member.getRegistrationDate() != null
+                ? member.getRegistrationDate().toLocalDate()
+                : LocalDate.now(clock));
 
         LocalDateTime now = LocalDateTime.now(clock);
         pack.setEnrolledCount(pack.getEnrolledCount() + 1);
@@ -128,7 +131,7 @@ public class TontinePackEnrollmentService {
             if (newPackId != null) {
                 TontinePack targetPack = packRepository.findById(newPackId)
                         .orElseThrow(() -> new ResourceNotFoundException("Pack cible introuvable : " + newPackId));
-                validatePackForMember(member, targetPack);
+                validatePackForMember(member, targetPack, now.toLocalDate());
             }
             history.setStatus(TontinePackChangeStatus.PENDING_APPROVAL);
         }
@@ -213,7 +216,7 @@ public class TontinePackEnrollmentService {
             if (newPack == null) {
                 throw new ResourceNotFoundException("Pack cible introuvable : " + newPackId);
             }
-            validatePackForMember(member, newPack);
+            validatePackForMember(member, newPack, now.toLocalDate());
         }
 
         if (oldPack != null) {
@@ -276,10 +279,14 @@ public class TontinePackEnrollmentService {
         }
     }
 
-    private void validatePackForMember(TontineMember member, TontinePack pack) {
+    private void validatePackForMember(TontineMember member, TontinePack pack, LocalDate enrollmentDate) {
         if (pack.getStatus() != TontinePackStatus.PUBLISHED) {
             throw new CustomValidationException(
                     "Le pack « " + pack.getName() + " » n'est pas ouvert aux adhésions.");
+        }
+        if (!pack.isOpenOn(enrollmentDate)) {
+            throw new CustomValidationException(
+                    "Le pack « " + pack.getName() + " » n'est pas ouvert aux adhésions à cette date.");
         }
         if (member.getTontineSession() != null
                 && !pack.getTontineSessionId().equals(member.getTontineSession().getId())) {
@@ -293,13 +300,9 @@ public class TontinePackEnrollmentService {
             throw new CustomValidationException("Le quota d'inscriptions pour le pack « " + pack.getName() + " » est atteint (RG-05).");
         }
         BigDecimal minDaily = settings.packMinDailyStake();
+        // La mise du membre est déjà une mise par jour : le rythme de versement ne la divise pas.
         BigDecimal memberStake = member.getAmount() != null ? member.getAmount() : BigDecimal.ZERO;
-        BigDecimal dailyEquivalent = member.getFrequency() == TontineMemberFrequency.WEEKLY
-                ? memberStake.divide(BigDecimal.valueOf(7), 2, java.math.RoundingMode.HALF_UP)
-                : member.getFrequency() == TontineMemberFrequency.MONTHLY
-                ? memberStake.divide(BigDecimal.valueOf(30), 2, java.math.RoundingMode.HALF_UP)
-                : memberStake;
-        if (dailyEquivalent.compareTo(minDaily) < 0) {
+        if (memberStake.compareTo(minDaily) < 0) {
             throw new CustomValidationException(
                     "La mise journalière minimale pour adhérer à un pack est de " + minDaily.intValue() + " FCFA (RG-10).");
         }

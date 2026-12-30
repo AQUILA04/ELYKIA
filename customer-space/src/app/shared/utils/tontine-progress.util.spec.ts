@@ -27,7 +27,6 @@ describe('tontine-progress.util', () => {
       deliveryStatus: 'SESSION_INPROGRESS',
       dailyStake: 200,
       totalContribution: 40_000,
-      availableContribution: 40_000,
       validatedMonths: 2,
       currentMonthDays: 0,
       registrationDate: '2026-01-10',

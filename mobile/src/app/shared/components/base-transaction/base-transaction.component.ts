@@ -402,7 +402,7 @@ export class BaseTransactionComponent implements OnInit, OnDestroy, OnChanges {
     if ((article.stockQuantity ?? 0) > 0) {
       return;
     }
-    this.substitutesByArticle[article.id] = await this.localSubstitutes.findCreditAvailableSubstitutes(Number(article.id));
+    this.substitutesByArticle[article.id] = await this.localSubstitutes.findCreditAvailableSubstitutes(article.id);
   }
 
   applySubstitute(original: Article, substitute: LocalArticleSubstitute): void {
@@ -418,7 +418,9 @@ export class BaseTransactionComponent implements OnInit, OnDestroy, OnChanges {
       }];
       this.availableArticles$.next(this.availableArticles);
     }
-    this.substitutedFromByArticle[replacementId] = Number(original.id);
+    if (substitute.originalServerId != null) {
+      this.substitutedFromByArticle[replacementId] = substitute.originalServerId;
+    }
     this.articleQuantities[replacementId] = Math.max(1, this.articleQuantities[replacementId] || 0);
     this.articleQuantities$.next({ ...this.articleQuantities });
     this.calculateTotalAmount();

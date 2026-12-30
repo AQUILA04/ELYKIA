@@ -156,7 +156,6 @@ export const MOCK_TONTINES = [
     deliveryStatus: 'SESSION_INPROGRESS',
     dailyStake: 1_000,
     totalContribution: 120_000,
-    availableContribution: 112_000,
     validatedMonths: 4,
     currentMonthDays: 10,
     registrationDate: '2026-01-10T09:00:00',

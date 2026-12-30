@@ -51,12 +51,12 @@ Lorsque une session est ouverte et que vous n’y êtes pas encore inscrit :
 
 ## Suivre vos tontines
 
-- Si vous êtes déjà inscrit, **Faire une cotisation** ouvre la déclaration de versement. Une carte rappelle le cumul versé, le solde disponible, la mise journalière et la fin prévue. La jauge suit votre pack (montant disponible par rapport au prix du pack) ou, en formule libre, les mois déjà validés sur la durée de la session.
+- Si vous êtes déjà inscrit, **Faire une cotisation** ouvre la déclaration de versement. Une carte rappelle le cumul versé, la mise journalière et la fin prévue. La jauge suit votre pack ou, en formule libre, les mois déjà validés sur la durée de la session.
 - Chaque ligne de tontine porte le nom de sa session et son statut, par exemple **Prête** lorsque la commande est prête à être remise. **Voir le détail** ouvre le **Détail tontine**.
 
 ### Détail tontine
 
-1. Consultez le total contribué, le disponible et votre mise journalière.
+1. Consultez le total contribué et votre mise journalière.
 2. La barre de progression suit le pack choisi, ou les mois de la session si vous êtes en formule libre.
 3. Appuyez sur **Déclarer un paiement** pour déclarer un transfert Mobile Money.
 4. Appuyez sur **Voir la timeline** pour l’historique des cotisations.
@@ -64,7 +64,7 @@ Lorsque une session est ouverte et que vous n’y êtes pas encore inscrit :
 
 ### Déclarer une cotisation
 
-1. L’écran **Cotisation tontine** rappelle le cumul versé, le solde disponible et la mise journalière. **1 mise** remplit le montant avec votre mise journalière.
+1. L’écran **Cotisation tontine** rappelle le cumul versé et la mise journalière. **1 mise** remplit le montant avec votre mise journalière.
 2. Lisez le numéro indiqué pour envoyer votre transfert (commercial ou agence).
 3. Ajoutez le **justificatif du transfert** (capture ou reçu PDF). Pour une capture, si une fenêtre **Autorisation requise** s’affiche, appuyez sur **Autoriser**. Si vous aviez déjà refusé, appuyez sur **Ouvrir les paramètres**, activez l’appareil photo ou les photos pour l'application, puis recommencez. La référence peut se remplir automatiquement : vérifiez-la.
 4. Renseignez le **numéro d’envoi**, le **montant**, la **référence du transfert**.
@@ -81,6 +81,6 @@ Si aucune session n’est disponible, un message vous invite à revenir plus tar
 1. Dans le menu de gauche, cliquez sur **Tontine**.
 2. Si une session est ouverte et que vous n’êtes pas encore inscrit, la carte de session s’affiche, puis **Les lots disponibles cette année** lorsqu’un pack est publié. **Ajouter ce lot** ouvre l’inscription avec ce pack déjà choisi. **Rejoindre la session** reste disponible en haut à droite.
 3. Pour rejoindre : choisissez un pack ou **Formule libre**, puis votre mise à gauche ; le **Récapitulatif** à droite rappelle la mise journalière, le montant mensuel approximatif et l’**estimation sur le nombre de mois restants** jusqu’à la fin de la session (durée réelle, par exemple 11 mois du 1er janvier au 30 novembre).
-4. Si vous êtes déjà inscrit, le bandeau rappelle le total cotisé, le solde disponible et la fin prévue. **Faire une cotisation** ouvre **Effectuer une cotisation**.
+4. Si vous êtes déjà inscrit, le bandeau rappelle le total cotisé et la fin prévue. **Faire une cotisation** ouvre **Effectuer une cotisation**.
 5. Sur **Effectuer une cotisation**, déclarez le transfert Mobile Money comme sur le téléphone. À droite, le solde tontine et les **Derniers versements** rappellent vos cotisations déjà enregistrées.
 6. Sur le détail d’une tontine, les montants s’affichent en cartes, avec la progression du pack ou des mois de session ; le **Carnet** liste uniquement vos mois d’épargne ; **Déclarer un paiement** et **Voir la timeline** sont en haut à droite.

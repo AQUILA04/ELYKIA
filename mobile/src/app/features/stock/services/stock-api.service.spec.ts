@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { StockApiService } from './stock-api.service';
 import { AuthService } from '../../../core/services/auth.service';
+import { DatabaseService } from '../../../core/services/database.service';
 import { environment } from '../../../../environments/environment';
 
 describe('StockApiService', () => {
@@ -10,6 +11,12 @@ describe('StockApiService', () => {
   let httpMock: HttpTestingController;
 
   const mockAuth = { currentUser: { username: 'commercial1' } };
+  const serverIds: Record<string, number> = { '0192f3a1-7c2e-7abc-8def-000000000001': 77 };
+  const mockDatabase = {
+    query: async (_sql: string, values: string[]) => ({
+      values: serverIds[values[0]] ? [{ serverId: serverIds[values[0]] }] : []
+    })
+  };
 
   beforeEach(() => {
     TestBed.configureTestingModule({
@@ -18,7 +25,8 @@ describe('StockApiService', () => {
         provideHttpClient(withInterceptorsFromDi()),
         provideHttpClientTesting(),
         StockApiService,
-        { provide: AuthService, useValue: mockAuth }
+        { provide: AuthService, useValue: mockAuth },
+        { provide: DatabaseService, useValue: mockDatabase }
       ]
     });
     service = TestBed.inject(StockApiService);
@@ -31,6 +39,25 @@ describe('StockApiService', () => {
 
   it('should be created', () => {
     expect(service).toBeTruthy();
+  });
+
+  it('sends the server article id, never a number read from the local uid', async () => {
+    service.createStandardRequest([{ article: { id: '0192f3a1-7c2e-7abc-8def-000000000001' }, quantity: 1 } as any]).subscribe();
+    await new Promise(resolve => setTimeout(resolve));
+
+    const req = httpMock.expectOne(`${environment.apiUrl}/api/v2/commercial-stock-requests`);
+    expect(req.request.body.items).toEqual([{ articleId: 77, quantity: 1 }]);
+    req.flush({});
+  });
+
+  it('sends nothing when an article is unknown to the server', async () => {
+    let failure = '';
+    service.createStandardRequest([{ article: { id: '0192f3a1-unknown' }, quantity: 1 } as any])
+      .subscribe({ error: (error: Error) => (failure = error.message) });
+    await new Promise(resolve => setTimeout(resolve));
+
+    expect(failure).toContain('non synchronisé');
+    httpMock.expectNone(`${environment.apiUrl}/api/v2/commercial-stock-requests`);
   });
 
   describe('getStandardRequests', () => {

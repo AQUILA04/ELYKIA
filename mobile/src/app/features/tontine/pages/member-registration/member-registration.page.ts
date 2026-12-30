@@ -1,5 +1,5 @@
 import { Component, OnInit, OnDestroy } from '@angular/core';
-import { FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { AbstractControl, FormBuilder, FormGroup, ValidationErrors, Validators } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { NavController, ModalController, AlertController, LoadingController } from '@ionic/angular';
 import { Store } from '@ngrx/store';
@@ -19,6 +19,8 @@ import { selectAuthUser } from 'src/app/store/auth/auth.selectors';
 import { loadTontineMembers } from 'src/app/store/tontine/tontine.actions';
 import { DailyConsentGuardService } from 'src/app/features/daily-consent/daily-consent-guard.service';
 import { DailyConsentStateService } from 'src/app/core/daily-consent/daily-consent-state.service';
+
+const MIN_DAILY_STAKE = 100;
 
 @Component({
     selector: 'app-member-registration',
@@ -163,10 +165,18 @@ export class MemberRegistrationPage implements OnInit, OnDestroy {
     private initializeForm() {
         this.registrationForm = this.fb.group({
             frequency: ['DAILY', Validators.required],
-            amount: [null, [Validators.required, Validators.min(0)]],
+            amount: [null, [Validators.required,
+                (control: AbstractControl) => this.validateDailyStake(control.value)]],
             notes: [''],
             updateScope: ['CURRENT_AND_FUTURE']
         });
+    }
+
+    /** 100 FCFA par jour au minimum ; une ancienne mise inchangée reste acceptée. */
+    private validateDailyStake(value: unknown): ValidationErrors | null {
+        if (value === null || value === undefined || value === '') return null;
+        if (this.isEditMode && Number(value) === this.initialAmount) return null;
+        return Number(value) >= MIN_DAILY_STAKE ? null : { minStake: true };
     }
 
     async selectClient() {
