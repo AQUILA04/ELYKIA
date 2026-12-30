@@ -12,6 +12,7 @@ import com.optimize.elykia.shared.security.CollectorAudienceSecurity;
 import com.optimize.common.entities.exception.ApplicationException;
 import com.optimize.common.entities.exception.CustomValidationException;
 import com.optimize.common.entities.service.GenericService;
+import com.optimize.common.securities.security.agency.AgencyContext;
 import com.optimize.common.securities.security.services.UserService;
 import com.optimize.elykia.client.entity.Client;
 import com.optimize.elykia.client.service.ClientService;
@@ -434,8 +435,47 @@ public class OrderService extends GenericService<Order, Long> {
         }
     }
 
+    /**
+     * Articles dont les commandes acceptées dépassent le stock magasin, lu sur les positions.
+     * Ce que ces commandes ont déjà réservé leur reste compté : une réservation n'est pas un manque.
+     */
+    @Transactional(readOnly = true)
     public List<RestockNeededDto> getRestockNeededReportData() {
-        return orderItemRepository.findRestockNeeded();
+        if (warehouseStockPort == null) {
+            throw new CustomValidationException("Le stock magasin est indisponible : réassort impossible à calculer.");
+        }
+        Long agencyId = AgencyContext.getCurrentAgencyId();
+        Map<Long, Articles> articles = new java.util.LinkedHashMap<>();
+        Map<Long, Long> ordered = new java.util.HashMap<>();
+        Map<Long, Long> reservedForThem = new java.util.HashMap<>();
+        Set<String> countedReservations = new HashSet<>();
+        for (OrderItem line : orderItemRepository.findLinesByOrderStatus(OrderStatus.ACCEPTED)) {
+            Order order = line.getOrder();
+            if (line.getArticle() == null || line.getQuantity() == null
+                    || (agencyId != null && order.getAgencyId() != null && !agencyId.equals(order.getAgencyId()))) {
+                continue;
+            }
+            Long articleId = line.getArticle().getId();
+            articles.putIfAbsent(articleId, line.getArticle());
+            ordered.merge(articleId, line.getQuantity().longValue(), Long::sum);
+            if (countedReservations.add(order.getId() + ":" + articleId)) {
+                reservedForThem.merge(articleId, (long) warehouseStockPort.getOpenReservedQuantity(
+                        com.optimize.elykia.inventory.domain.WarehouseReservationType.CUSTOMER_ORDER,
+                        order.getId(), articleId), Long::sum);
+            }
+        }
+        List<RestockNeededDto> shortages = new ArrayList<>();
+        articles.forEach((articleId, article) -> {
+            long available = (agencyId != null
+                    ? warehouseStockPort.getAvailableQuantity(agencyId, articleId)
+                    : warehouseStockPort.getTotalAvailableAcrossAgencies(articleId))
+                    + reservedForThem.getOrDefault(articleId, 0L);
+            long demand = ordered.get(articleId);
+            if (demand > available) {
+                shortages.add(new RestockNeededDto(article, demand, Math.toIntExact(available), demand - available));
+            }
+        });
+        return shortages;
     }
 
     @Transactional(readOnly = true)

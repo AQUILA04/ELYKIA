@@ -7,12 +7,14 @@ import { NgxPermissionsModule } from 'ngx-permissions';
 import { ElyDataTableComponent, ElyKpiCardComponent, ElyPageHeaderComponent, ElyPillComponent } from '@shared/ui';
 import { AlertService } from '@shared/service/alert.service';
 import { TONTINE_PAGE_STYLES } from '../../tontine-page.styles';
-import { TontinePackCreateDialogComponent } from './tontine-pack-create-dialog.component';
+import { TontinePackOfferDialogComponent } from './tontine-pack-offer-dialog.component';
+import { TontineSessionService } from '../../services/tontine-session.service';
+import { TontineSession, TontineSessionStatus } from '../../types/tontine.types';
 import { TontinePackStatus, TontinePackV2Service, TontinePackView } from '../../services/tontine-pack-v2.service';
 
 /**
- * Catalogue des Packs Tontine (`/tontine/packs`) — Lot 3.3.
- * Permet de créer un brouillon (modale), publier, fermer avec motif, dupliquer et archiver (0 hex, tokens `--ely-*`).
+ * Packs de l'édition (`/tontine/packs`) : offres construites sur les packs de Stock > Packs.
+ * Ajout et modification d'un brouillon (modale), publication, fermeture avec motif, archivage et reprise d'édition.
  */
 @Component({
   selector: 'app-tontine-packs-catalog',
@@ -33,8 +35,8 @@ import { TontinePackStatus, TontinePackV2Service, TontinePackView } from '../../
     <div class="tontine-page" data-testid="e2e-tontine-packs-catalog">
       <ely-page-header
         surtitle="TONTINE · PACKS"
-        title="Catalogue des packs"
-        subtitle="Créez, publiez, suivez le quota, dupliquez vers une nouvelle édition ou fermez les packs prédéfinis."
+        title="Packs de l'édition"
+        subtitle="Ajoutez des packs du catalogue, fixez prix, mise, agences, dates et quota, puis publiez."
         icon="inventory_2"
       >
         <div header-actions class="tp-actions">
@@ -42,10 +44,19 @@ import { TontinePackStatus, TontinePackV2Service, TontinePackView } from '../../
             *ngxPermissionsOnly="['ROLE_TONTINE_PACK_MANAGE', 'ROLE_ADMIN']"
             type="button"
             class="tp-btn tp-btn--primary"
-            (click)="openCreateDialog()"
+            (click)="openOfferDialog()"
             data-testid="e2e-tp-new-btn"
           >
-            Nouveau pack
+            Ajouter depuis le catalogue
+          </button>
+          <button
+            *ngxPermissionsOnly="['ROLE_TONTINE_PACK_MANAGE', 'ROLE_ADMIN']"
+            type="button"
+            class="tp-btn"
+            (click)="carryOverOpen.set(!carryOverOpen())"
+            data-testid="e2e-tp-carry-btn"
+          >
+            Reprendre une édition
           </button>
           <a class="tp-btn" routerLink="/tontine/packs/tracking">Suivi collecte</a>
           <a class="tp-btn" routerLink="/tontine/packs/needs">Besoins articles</a>
@@ -59,8 +70,53 @@ import { TontinePackStatus, TontinePackV2Service, TontinePackView } from '../../
         <ely-kpi-card label="Membres inscrits" [value]="'' + totalEnrolled()" icon="groups" />
       </section>
 
+      @if (carryOverOpen()) {
+        <section class="tontine-card" aria-label="Reprise d'édition">
+          <div class="tp-toolbar">
+            <label class="tp-field">
+              <span>Depuis l'édition</span>
+              <select class="tp-input" [ngModel]="carrySource()" (ngModelChange)="carrySource.set($event)">
+                <option [ngValue]="null" disabled>Choisir…</option>
+                @for (s of sessions(); track s.id) {
+                  <option [ngValue]="s.id">{{ sessionLabel(s) }}</option>
+                }
+              </select>
+            </label>
+            <label class="tp-field">
+              <span>Vers l'édition ouverte</span>
+              <select class="tp-input" [ngModel]="carryTarget()" (ngModelChange)="carryTarget.set($event)">
+                <option [ngValue]="null" disabled>Choisir…</option>
+                @for (s of openSessions(); track s.id) {
+                  <option [ngValue]="s.id">{{ sessionLabel(s) }}</option>
+                }
+              </select>
+            </label>
+            <button
+              type="button"
+              class="tp-btn tp-btn--primary"
+              [disabled]="!carrySource() || !carryTarget() || carrySource() === carryTarget()"
+              (click)="carryOver()"
+            >
+              Créer les brouillons
+            </button>
+          </div>
+          <p class="tp-muted">
+            Les offres sont reprises en brouillon, aux prix tontine du moment. L'édition d'origine ne change pas.
+          </p>
+        </section>
+      }
+
       <section class="tontine-card">
         <div class="tp-toolbar">
+          <label class="tp-field">
+            <span>Édition</span>
+            <select class="tp-input" [ngModel]="sessionFilter()" (ngModelChange)="onSessionChange($event)">
+              <option [ngValue]="null">Toutes les éditions</option>
+              @for (s of sessions(); track s.id) {
+                <option [ngValue]="s.id">{{ sessionLabel(s) }}</option>
+              }
+            </select>
+          </label>
           <label class="tp-field">
             <span>Statut</span>
             <select class="tp-input" [ngModel]="statusFilter()" (ngModelChange)="onStatusChange($event)">
@@ -88,6 +144,7 @@ import { TontinePackStatus, TontinePackV2Service, TontinePackView } from '../../
                 <th>Remise</th>
                 <th>Mise / j</th>
                 <th>Inscrits / Quota</th>
+                <th>Adhésion</th>
                 <th>Statut</th>
                 <th *ngxPermissionsOnly="['ROLE_TONTINE_PACK_MANAGE', 'ROLE_ADMIN']">Marge prévue</th>
                 <th *ngxPermissionsOnly="['ROLE_TONTINE_PACK_MANAGE', 'ROLE_ADMIN']">Actions</th>
@@ -109,6 +166,7 @@ import { TontinePackStatus, TontinePackV2Service, TontinePackView } from '../../
                   <td class="tp-mono">{{ p.discountAmount | number:'1.0-0' }} F ({{ p.discountPercent | number:'1.0-1' }} %)</td>
                   <td class="tp-mono">{{ p.associatedDailyStake | number:'1.0-0' }} F</td>
                   <td class="tp-mono">{{ p.enrolledCount }} / {{ p.quota ?? '∞' }}</td>
+                  <td>{{ windowLabel(p) }}</td>
                   <td><ely-pill [tone]="pillTone(p.status)">{{ statusLabel(p.status) }}</ely-pill></td>
                   <td *ngxPermissionsOnly="['ROLE_TONTINE_PACK_MANAGE', 'ROLE_ADMIN']" class="tp-mono">
                     {{ p.estimatedMargin != null ? (p.estimatedMargin | number:'1.0-0') + ' F' : '—' }}
@@ -117,11 +175,11 @@ import { TontinePackStatus, TontinePackV2Service, TontinePackView } from '../../
                     <div class="tp-row-actions">
                       @if (p.status === 'DRAFT') {
                         <button type="button" class="tp-btn tp-btn--primary" (click)="publish(p)">Publier</button>
+                        <button type="button" class="tp-btn" (click)="openOfferDialog(p)">Modifier</button>
                       }
                       @if (p.status === 'PUBLISHED') {
                         <button type="button" class="tp-btn" (click)="close(p)">Fermer</button>
                       }
-                      <button type="button" class="tp-btn" (click)="duplicate(p)">Dupliquer</button>
                       @if (p.enrolledCount === 0 && p.status !== 'ARCHIVED') {
                         <button type="button" class="tp-btn tp-btn--warn" (click)="archive(p)">Archiver</button>
                       }
@@ -130,7 +188,7 @@ import { TontinePackStatus, TontinePackV2Service, TontinePackView } from '../../
                 </tr>
               } @empty {
                 <tr>
-                  <td colspan="11" class="tp-muted">Aucun pack trouvé pour ce filtre.</td>
+                  <td colspan="12" class="tp-muted">Aucun pack trouvé pour ce filtre.</td>
                 </tr>
               }
             </tbody>
@@ -174,12 +232,68 @@ export class TontinePacksCatalogComponent implements OnInit {
   private readonly service = inject(TontinePackV2Service);
   private readonly alerts = inject(AlertService);
   private readonly dialog = inject(Dialog);
+  private readonly sessionService = inject(TontineSessionService);
 
   readonly packs = signal<TontinePackView[]>([]);
   readonly statusFilter = signal<TontinePackStatus | null>(null);
   readonly loading = signal(false);
+  readonly sessions = signal<TontineSession[]>([]);
+  readonly sessionFilter = signal<number | null>(null);
+  readonly carryOverOpen = signal(false);
+  readonly carrySource = signal<number | null>(null);
+  readonly carryTarget = signal<number | null>(null);
+
   ngOnInit(): void {
     this.load();
+    this.sessionService.getAllSessions().subscribe({
+      next: (res) => this.sessions.set(res.data ?? []),
+      error: () => this.alerts.showError('Impossible de charger les éditions de tontine.'),
+    });
+  }
+
+  openSessions(): TontineSession[] {
+    return this.sessions().filter((s) => s.status === TontineSessionStatus.ACTIVE);
+  }
+
+  sessionLabel(s: TontineSession): string {
+    return s.name || s.code || `Tontine ${s.year}`;
+  }
+
+  windowLabel(pack: TontinePackView): string {
+    const format = (iso: string) => iso.split('-').reverse().join('/');
+    const { enrollmentStartDate: start, enrollmentEndDate: end } = pack;
+    if (start && end) return `${format(start)} au ${format(end)}`;
+    if (start) return `à partir du ${format(start)}`;
+    if (end) return `jusqu'au ${format(end)}`;
+    return "Toute l'édition";
+  }
+
+  onSessionChange(sessionId: number | null): void {
+    this.sessionFilter.set(sessionId);
+    this.load();
+  }
+
+  carryOver(): void {
+    const source = this.carrySource();
+    const target = this.carryTarget();
+    if (!source || !target) return;
+    this.service.carryOverOffers(source, target).subscribe({
+      next: (result) => {
+        if (result.created.length) {
+          this.alerts.showSuccess(`${result.created.length} offre(s) reprise(s) en brouillon.`);
+        }
+        if (result.skipped.length) {
+          this.alerts.showWarning(
+            `Non reprises : ${result.skipped.map((s) => `${s.code} (${s.reason})`).join(' ; ')}`,
+          );
+        } else if (!result.created.length) {
+          this.alerts.showWarning("Cette édition n'a aucune offre à reprendre.");
+        }
+        this.carryOverOpen.set(false);
+        this.load();
+      },
+      error: (err) => this.alerts.showError(err?.error?.message || "La reprise de l'édition a échoué."),
+    });
   }
 
   publishedCount(): number {
@@ -190,15 +304,16 @@ export class TontinePacksCatalogComponent implements OnInit {
     return this.packs().reduce((acc, p) => acc + (p.enrolledCount || 0), 0);
   }
 
-  openCreateDialog(): void {
-    const ref = this.dialog.open<TontinePackView | undefined>(TontinePackCreateDialogComponent, {
+  openOfferDialog(offer?: TontinePackView): void {
+    const ref = this.dialog.open<TontinePackView | undefined>(TontinePackOfferDialogComponent, {
       backdropClass: 'elykia-alert-dialog-backdrop',
       panelClass: 'elykia-alert-dialog-panel',
       restoreFocus: true,
+      data: offer ?? null,
     });
-    ref.closed.subscribe((created) => {
-      if (created) {
-        this.alerts.showSuccess(`Pack « ${created.name} » créé en brouillon.`);
+    ref.closed.subscribe((saved) => {
+      if (saved) {
+        this.alerts.showSuccess(`Offre « ${saved.name} » enregistrée en brouillon.`);
         this.load();
       }
     });
@@ -211,14 +326,14 @@ export class TontinePacksCatalogComponent implements OnInit {
 
   load(): void {
     this.loading.set(true);
-    this.service.listPacks(null, this.statusFilter(), 0, 50).subscribe({
+    this.service.listPacks(this.sessionFilter(), this.statusFilter(), 0, 50).subscribe({
       next: (page) => {
         this.packs.set(page?.content ?? []);
         this.loading.set(false);
       },
       error: (err) => {
         this.loading.set(false);
-        this.alerts.showError(err?.error?.message || 'Impossible de charger le catalogue des packs.');
+        this.alerts.showError(err?.error?.message || "Impossible de charger les packs de l'édition.");
       },
     });
   }
@@ -255,16 +370,6 @@ export class TontinePacksCatalogComponent implements OnInit {
         this.load();
       },
       error: (err) => this.alerts.showError(err?.error?.message || 'Impossible de fermer ce pack.'),
-    });
-  }
-
-  duplicate(pack: TontinePackView): void {
-    this.service.duplicatePack(pack.id).subscribe({
-      next: (copy) => {
-        this.alerts.showSuccess(`Copie « ${copy.code} » créée en brouillon.`);
-        this.load();
-      },
-      error: (err) => this.alerts.showError(err?.error?.message || 'Impossible de dupliquer ce pack.'),
     });
   }
 

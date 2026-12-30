@@ -6,6 +6,7 @@ import { NgxPermissionsService } from 'ngx-permissions';
 import { AlertService } from '@shared/service/alert.service';
 import { TontinePackV2Service } from '../../services/tontine-pack-v2.service';
 import { TontinePacksCatalogComponent } from './tontine-packs-catalog.component';
+import { TontineSessionService } from '../../services/tontine-session.service';
 import { TontinePacksTrackingComponent } from './tontine-packs-tracking.component';
 import { TontinePacksNeedsComponent } from './tontine-packs-needs.component';
 import { TontinePacksDashboardComponent } from './tontine-packs-dashboard.component';
@@ -42,13 +43,17 @@ describe('Tontine Packs v2 pages', () => {
         estimatedTotalMargin: 20000, packs: [],
       })),
       publishPack: vi.fn().mockReturnValue(of({})),
-      duplicatePack: vi.fn().mockReturnValue(of({ code: 'PACK-OR_COPY' })),
+      carryOverOffers: vi.fn().mockReturnValue(of({
+        created: [{ id: 2 }],
+        skipped: [{ code: 'PACK-X', name: 'Pack X', reason: 'archivé' }],
+      })),
     };
     alerts = {
       showConfirmation: vi.fn().mockResolvedValue(true),
       showDeleteConfirmation: vi.fn().mockResolvedValue(true),
       showPrompt: vi.fn().mockResolvedValue('Fin'),
       showSuccess: vi.fn(),
+      showWarning: vi.fn(),
       showError: vi.fn(),
     };
   });
@@ -58,6 +63,7 @@ describe('Tontine Packs v2 pages', () => {
       imports: [component as never],
       providers: [
         provideRouter([]),
+        { provide: TontineSessionService, useValue: { getAllSessions: () => of({ data: [] }) } },
         { provide: TontinePackV2Service, useValue: packService },
         { provide: AlertService, useValue: alerts },
         { provide: NgxPermissionsService, useValue: { permissions$: of({}), hasPermission: () => Promise.resolve(true) } },
@@ -72,6 +78,18 @@ describe('Tontine Packs v2 pages', () => {
     expect(f.componentInstance.packs().length).toBe(1);
     expect(f.componentInstance.publishedCount()).toBe(1);
     expect(f.componentInstance.totalEnrolled()).toBe(4);
+  });
+
+  it("La reprise d'édition signale les offres non reprises", () => {
+    setup(TontinePacksCatalogComponent);
+    const f = TestBed.createComponent(TontinePacksCatalogComponent);
+    f.detectChanges();
+    f.componentInstance.carrySource.set(10);
+    f.componentInstance.carryTarget.set(11);
+    f.componentInstance.carryOver();
+    expect(packService['carryOverOffers']).toHaveBeenCalledWith(10, 11);
+    expect(alerts['showSuccess']).toHaveBeenCalledWith('1 offre(s) reprise(s) en brouillon.');
+    expect(alerts['showWarning']).toHaveBeenCalledWith('Non reprises : PACK-X (archivé)');
   });
 
   it('TontinePacksTrackingComponent charge les membres et compte les retards', () => {

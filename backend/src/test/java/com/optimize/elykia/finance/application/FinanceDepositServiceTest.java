@@ -181,6 +181,7 @@ class FinanceDepositServiceTest {
         return new FinanceDepositService(
                 deposits, allocations, cancellations, days, entries, financeDays, regularizations,
                 financeDayService, parameters, users, treasury, remittances, credits,
-                org.mockito.Mockito.mock(com.optimize.elykia.finance.infrastructure.persistence.FiscalDocumentNumbers.class));
+                org.mockito.Mockito.mock(com.optimize.elykia.finance.infrastructure.persistence.FiscalDocumentNumbers.class),
+                org.mockito.Mockito.mock(org.springframework.context.ApplicationEventPublisher.class));
     }
 }

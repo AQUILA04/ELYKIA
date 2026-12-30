@@ -1,5 +1,5 @@
 import { Component, OnDestroy, OnInit, Inject, Optional } from '@angular/core';
-import { FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { AbstractControl, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { Subscription } from 'rxjs';
 import { TontineService } from '../../../services/tontine.service';
@@ -35,7 +35,12 @@ export class AddMemberModalComponent implements OnInit, OnDestroy {
     this.form = this.fb.group({
       clientId: [{ value: data?.member?.client?.id, disabled: this.isEditMode }, Validators.required],
       frequency: [data?.member?.frequency || ''],
-      amount: [data?.member?.amount || null],
+      // 100 FCFA par jour au minimum ; une ancienne mise inchangée reste acceptée.
+      amount: [data?.member?.amount || null, (control: AbstractControl) => {
+        const value = control.value;
+        if (value === null || value === undefined || value === '' || Number(value) === this.initialAmount) return null;
+        return Number(value) >= 100 ? null : { minStake: true };
+      }],
       notes: [data?.member?.notes || ''],
       updateScope: ['FUTURE_ONLY']
     });

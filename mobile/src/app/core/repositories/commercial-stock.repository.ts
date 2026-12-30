@@ -33,13 +33,15 @@ export class CommercialStockRepository {
       const currentYear = now.getFullYear();
       const timestamp = now.toISOString();
 
-      const insertSql = `INSERT INTO commercial_stock_items (articleId, quantityRemaining, quantityTaken, quantitySold, quantityReturned, commercialUsername, month, year, updatedAt, unitPrice, activityType) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
+      const insertSql = `INSERT INTO commercial_stock_items (articleId, quantityRemaining, quantityTaken, quantitySold, quantityReturned, commercialUsername, month, year, updatedAt, unitPrice, activityType) VALUES (COALESCE((SELECT id FROM articles WHERE serverId = ? LIMIT 1), ?), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
 
       for (const item of items) {
         batch.push({
           statement: insertSql,
           values: [
-            String(item.articleId), // Ensure articleId is string for TEXT column
+            // L'API désigne l'article par son identifiant serveur ; le téléphone par son `sync_uid`.
+            String(item.articleId),
+            String(item.articleId),
             item.quantityRemaining,
             item.quantityTaken || 0,
             item.quantitySold || 0,
@@ -191,10 +193,12 @@ export class CommercialStockRepository {
   async getUnsyncedSalesByArticle(username: string): Promise<Map<string, number>> {
     const salesMap = new Map<string, number>();
     try {
+      // Clé : identifiant serveur de l'article, celui que porte l'API des positions.
       const result = await this.db.query(
-        `SELECT di.articleId, SUM(di.quantity) as totalQty
+        `SELECT COALESCE(a.serverId, di.articleId) as articleId, SUM(di.quantity) as totalQty
          FROM distribution_items di
          JOIN distributions d ON di.distributionId = d.id
+         LEFT JOIN articles a ON a.id = di.articleId
          WHERE d.commercialId = ? AND d.isLocal = 1 AND d.isSync = 0
          GROUP BY di.articleId`,
         [username]

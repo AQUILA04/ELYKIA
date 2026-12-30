@@ -18,8 +18,29 @@ Le module **Organisation & Équipe** regroupe la gestion complète de l'annuaire
 ## 2. Barèmes de commissions et simulateur
 
 - **Barèmes versionnés (`/equipe/remuneration/scales`)** : paramétrage par poste métier (avec priorité d'un barème d'agence sur un barème global), date d'effet, taux en pourcentage ou forfait par opération, seuil minimal et plafond.
-- **Simulateur** : permet d'estimer la commission sans écriture en base à partir de volumes de recouvrement crédit et de collecte tontine.
+- **Simulateur** : permet d'estimer la commission sans écriture en base à partir de volumes de vente à crédit, de recouvrement crédit et de collecte tontine.
 - **Gains quotidiens & contestations** : le gain du jour est calculé à partir des ventes validées et des mises enregistrées. Il n'y a plus de saisie manuelle des volumes. La clôture de la journée de caisse fige le gain du jour. La validation de campagne fige le mois, y compris un gain resté provisoire. Rouvrir la journée remet le gain en provisoire seulement s'il n'est pas déjà pris dans une campagne validée. Un collaborateur peut contester un gain depuis son espace personnel.
+
+### Quand une commission est-elle acquise ?
+
+| Activité | Acquise |
+| --- | --- |
+| Vente à crédit validée | dès la validation, même sans mise |
+| Mise de crédit ou de tontine encaissée | **en attente**, puis acquise quand le versement est reçu à la caisse |
+| Vente non validée | aucune commission |
+
+- Une commission au pourcentage est arrondie **au franc inférieur**.
+- La part en attente est affichée sur **Ma rémunération** (web et mobile). Une campagne ne paie que la part acquise ; le reste est payé par la première campagne qui suit le versement, même s'il date d'un mois précédent.
+- Un versement annulé remet la commission en attente. Si elle était déjà payée, la campagne suivante la reprend.
+- Une annulation ou une mise arrivée après le gel de la journée ajoute une **ligne de correction** ; le bulletin déjà validé ne change pas. **Ne saisissez pas d'ajustement manuel pour une annulation** : la correction est automatique, un ajustement la compterait deux fois.
+- Une reprise plus forte que la paie du mois donne un net à 0 et le reste est retenu le mois suivant.
+
+### Commission du chef de recouvrement
+
+- Un encaissement fait par le chef de recouvrement compte pour **le chef**, pas pour le commercial : personne n'est payé deux fois sur la même somme.
+- Crédit dont l'échéance est dépassée : seul le taux « recouvrement de crédit échu » s'applique (20 000 à 2 % donnent 400, et non 400 + 200). Sans ce taux au barème, ou s'il est à zéro, le taux de recouvrement ordinaire s'applique.
+- La commission est acquise quand le commercial verse la somme à la caisse.
+- Un barème porte un seul taux par activité.
 
 ## 3. Campagnes de paie, retenues et solde de tout compte
 

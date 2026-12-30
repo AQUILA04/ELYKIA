@@ -53,4 +53,15 @@ describe('TontinePriceGridService', () => {
     await expect(service.refreshFromServerIfOnline()).rejects.toThrow('illisible');
     expect(databaseService.executeSet).not.toHaveBeenCalled();
   });
+
+  it('finds the grid price of an article known locally by its sync_uid', async () => {
+    const { service, databaseService } = create();
+    databaseService.query.mockImplementation(async (sql: string) =>
+      sql.includes('FROM articles')
+        ? { values: [{ serverId: 7 }] }
+        : { values: [{ articleId: 7, unitPrice: 1500 }] });
+
+    await expect(service.unitPriceFor('0f8b2c1e-aaaa-bbbb-cccc-1234567890ab')).resolves.toBe(1500);
+    expect(databaseService.query).toHaveBeenLastCalledWith(expect.stringContaining('tontine_article_prices'), [7]);
+  });
 });

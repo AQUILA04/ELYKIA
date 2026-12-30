@@ -36,6 +36,13 @@ describe('payroll offline estimator', () => {
     expect(estimated).toBe(6200);
   });
 
+  it('rounds a percentage commission down to the franc, like the server', () => {
+    expect(estimateCommissionLikeServer(
+      [{ scaleCode: 'COM-V1', activityType: 'CREDIT_RECOVERY', calcMode: 'PERCENTAGE', ratePercent: 1, flatAmount: 0, minThreshold: 0, maxCap: null }],
+      { CREDIT_RECOVERY: 1999 },
+    )).toBe(19);
+  });
+
   it('returns zero when the volume stays under the threshold', () => {
     expect(estimateCommissionLikeServer(
       [{

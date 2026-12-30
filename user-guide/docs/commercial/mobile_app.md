@@ -165,6 +165,8 @@ Une fois la cliente enregistrée, vous pouvez lui remettre des articles à créd
 ### C. Droit à l'erreur (Corriger ou annuler une vente)
 Vous vous êtes trompé d'article ou de quantité ? Pas de panique :
 * Tant que la vente porte le badge **Local** (non synchronisée), ouvrez la vente et touchez **Modifier** pour corriger, ou touchez la corbeille rouge **Supprimer**.
+* En modifiant, chaque article déjà vendu garde son prix. Le **Stock disponible** affiché compte ce que vous avez sur vous, plus ce que cette vente contient déjà.
+* La correction n'est plus possible si la vente est déjà partie au serveur ou en cours d'envoi, ou si un recouvrement est enregistré dessus. L'application vous indique le motif.
 * En cas de suppression, la dette de la cliente est effacée et **les articles retournent automatiquement dans votre stock sur le téléphone** !
 
 ---
@@ -346,6 +348,7 @@ Pendant la campagne, la membre peut déjà choisir ses articles. La remise en ma
   * le **Plafond de la commande**, le **Solde net cotisé**, le **Montant de la commande**, puis le **Reste à payer** ou le **Reliquat à restituer**.
 * **Si le solde ne couvre pas la commande** : touchez **Compléter le solde** pour encaisser le montant manquant (sans plafond). Après l'enregistrement de la cotisation, le récapitulatif se rouvre avec le nouveau solde. Vous pouvez aussi **réduire la commande** directement dans le récapitulatif avec le bouton **−** de chaque article.
 * **Ajouter un article de mon stock** : à la livraison, seuls les articles de votre stock tontine peuvent être ajoutés. Le bouton **+** et l'ajout s'arrêtent quand votre stock ne couvre plus une unité de plus. Une commande modifiée dans le récapitulatif est enregistrée avant la remise, ou avant d'aller **Compléter le solde**.
+* **Article épuisé** : quand votre stock tontine ne couvre plus un article, ses substituts de la même catégorie sont proposés sous son nom, dans la fenêtre d'ajout et avec **Voir les substituts** dans le récapitulatif de livraison. Seuls les substituts présents dans votre stock tontine sont listés. Le substitut garde son propre prix et se compte à l'unité. La liste vient de la dernière synchronisation : elle reste disponible sans réseau.
 * **Confirmer la livraison** s'active quand le solde couvre la commande, que la commande reste sous le plafond et que votre stock tontine suffit pour chaque article. Si un article manque, réduisez-le ou faites d'abord une demande de stock tontine au magasin. Une commande réduite est enregistrée avec les nouvelles quantités au moment de la livraison.
 * Après la confirmation, le **bon de remise** s'affiche : **Total cotisé (net)**, **Total utilisé** et **Total restant**. Il est enregistré en PDF à l'ouverture. Touchez **Imprimer** pour sortir le ticket ; sans imprimante, le PDF reste sur la tablette et un message l'indique. Le stock tontine n'est décompté qu'à ce moment-là.
 * **Messages d'erreur** : une fenêtre **Opération impossible** (ou **Commande refusée**, **Livraison refusée**) donne la raison en clair, par exemple le plafond et le dépassement. Quand le serveur refuse une saisie, rien n'est enregistré, même hors ligne : corrigez puis recommencez.

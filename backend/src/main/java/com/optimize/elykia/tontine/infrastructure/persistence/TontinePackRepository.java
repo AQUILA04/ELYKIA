@@ -19,7 +19,8 @@ public interface TontinePackRepository extends JpaRepository<TontinePack, Long> 
     @Query("SELECT p FROM TontinePack p WHERE p.id = :id")
     Optional<TontinePack> findByIdForUpdate(@Param("id") Long id);
 
-    boolean existsByTontineSessionIdAndCodeIgnoreCase(Long tontineSessionId, String code);
+    boolean existsByTontineSessionIdAndCodeIgnoreCaseAndStatusNot(
+            Long tontineSessionId, String code, TontinePackStatus status);
 
     boolean existsByCatalogPackId(Long catalogPackId);
 
@@ -27,7 +28,8 @@ public interface TontinePackRepository extends JpaRepository<TontinePack, Long> 
 
     long countByCatalogPackId(Long catalogPackId);
 
-    boolean existsByTontineSessionIdAndCatalogPackId(Long tontineSessionId, Long catalogPackId);
+    boolean existsByTontineSessionIdAndCatalogPackIdAndStatusNot(
+            Long tontineSessionId, Long catalogPackId, TontinePackStatus status);
 
     List<TontinePack> findByTontineSessionIdOrderByPackPriceAsc(Long tontineSessionId);
 

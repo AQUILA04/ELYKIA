@@ -4,14 +4,38 @@ Les **Packs Tontine** permettent de proposer aux clients, dès l’adhésion à 
 
 ---
 
-## 1. Catalogue des packs (`/tontine/packs`)
+## 1. Packs de l'édition (`/tontine/packs`)
 
-1. Depuis le module **Tontine**, ouvrez **Packs prédéfinis → Catalogue des packs**.
-2. Chaque pack regroupe au moins **2 articles distincts** valorisés sur la grille tarifaire tontine, avec un prix pack inférieur ou égal à la valeur au détail et une mise journalière associée (plancher 200 FCFA/j).
-3. Une fois **publié**, un pack est figé pour l’édition en cours afin de garantir les conditions aux membres déjà inscrits. Pour créer une variante ou préparer l’édition suivante, utilisez **Dupliquer**.
-4. Lorsqu’un quota est atteint, le pack se ferme automatiquement aux nouvelles adhésions. Un gestionnaire peut également le **Fermer** manuellement avec un motif.
-5. Les coûts et marges prévisionnelles restent réservés au gestionnaire.
-6. Les packs réutilisables se préparent dans **Stock & Logistique → Packs**. Les offres déjà présentes dans une édition ont été reprises et restent liées à ces packs.
+Un pack se compose une seule fois, dans **Stock & Logistique → Packs**. Sur une édition de tontine, on l'ajoute comme **offre**, avec ses propres conditions.
+
+<!-- CAPTURE À INSÉRER : écran « Packs de l'édition » avec les colonnes Mise, Inscrits / Quota, Adhésion et Statut. -->
+
+### Ajouter une offre
+
+1. Depuis le module **Tontine**, ouvrez **Packs de l'édition**.
+2. Cliquez sur **Ajouter depuis le catalogue**.
+3. Choisissez l'édition et un pack **actif** autorisé pour la tontine. Sa composition s'affiche avec les prix tontine du moment ; elle ne se ressaisit pas.
+4. Saisissez le prix du pack. La mise journalière est proposée à partir de ce prix (31 jours sur 10 mois, hors part société), arrondie à la centaine supérieure. Vous pouvez la relever par pas de 100, pas la baisser sous la proposition.
+5. Indiquez au besoin les agences, les dates d'adhésion (dans celles de l'édition) et le quota.
+6. Cliquez sur **Enregistrer le brouillon**, puis sur **Publier**.
+
+Une édition ne propose pas deux fois le même pack. Une offre **publiée** est figée : si le pack du catalogue change ensuite, l'offre garde sa composition.
+
+### Fermer ou archiver
+
+- Lorsqu'un quota est atteint, l'offre se ferme automatiquement aux nouvelles adhésions. Un gestionnaire peut aussi la **Fermer** avec un motif.
+- **Archiver** retire une offre sans inscrit. Le même pack peut alors être ajouté de nouveau.
+- Hors de ses dates d'adhésion, une offre publiée n'est plus proposée.
+
+### Reprendre les offres d'une édition précédente
+
+1. Cliquez sur **Reprendre une édition**.
+2. Choisissez l'édition d'origine puis l'édition ouverte de destination.
+3. Cliquez sur **Créer les brouillons**.
+
+Les offres sont reprises en brouillon, aux prix tontine du moment, sans dates d'adhésion. Un prix qui dépasse la nouvelle valeur au détail est ramené à cette valeur. Les offres non reprises sont listées avec leur motif. L'édition d'origine ne change pas. Relisez chaque brouillon avant de le publier.
+
+Les coûts et les marges prévisionnelles restent réservés au gestionnaire.
 
 ---
 

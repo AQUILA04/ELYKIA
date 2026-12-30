@@ -5,6 +5,7 @@ import com.optimize.common.entities.exception.CustomValidationException;
 import com.optimize.common.entities.exception.ResourceNotFoundException;
 import com.optimize.elykia.inventory.domain.Articles;
 import com.optimize.elykia.inventory.infrastructure.persistence.ArticlesRepository;
+import com.optimize.elykia.inventory.domain.PackOperation;
 import com.optimize.elykia.tontine.domain.*;
 import com.optimize.elykia.tontine.infrastructure.persistence.*;
 import com.optimize.elykia.tontine.web.dto.TontinePackDtos;
@@ -205,6 +206,17 @@ public class TontinePackTrackingAndDeliveryService {
     /**
      * Tableau de bord analytique & comparaison Packs vs formule libre (RG-44 à RG-46), cloisonné par agence si applicable.
      */
+    /** Bilan filtré par opération (RG-80) : aucune vente crédit ou comptant n'existe, leur bilan est vide. */
+    public TontinePackDtos.PackDashboardView buildDashboard(
+            Long sessionId, Long agencyId, boolean includeFinancials, PackOperation operation) {
+        if (operation != null && operation != PackOperation.TONTINE) {
+            return new TontinePackDtos.PackDashboardView(
+                    null, 0, 0, 0, 0, 0, 0, 0,
+                    TontineMoney.ZERO, TontineMoney.ZERO, includeFinancials ? TontineMoney.ZERO : null, List.of());
+        }
+        return buildDashboard(sessionId, agencyId, includeFinancials);
+    }
+
     public TontinePackDtos.PackDashboardView buildDashboard(Long sessionId, Long agencyId, boolean includeFinancials) {
         Long resolvedSession = resolveSessionId(sessionId);
         if (resolvedSession == null) {

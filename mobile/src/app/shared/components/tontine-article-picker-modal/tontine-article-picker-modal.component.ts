@@ -22,6 +22,7 @@ import { TontineStock } from '../../../models/tontine.model';
 import { Article } from '../../../models/article.model';
 import { OnlineListRefreshService } from '../../../core/services/online-list-refresh.service';
 import { warehouseStockLabel } from '../../../core/utils/warehouse-stock.util';
+import { LocalArticleSubstitute, LocalArticleSubstituteService } from '../../../core/services/article-substitute.service';
 import { IfUnitPriceDirective } from '../../directives/if-unit-price.directive';
 
 /** Commande : stock tontine ou catalogue. Livraison : stock tontine du commercial uniquement. */
@@ -35,6 +36,8 @@ export interface TontineArticlePick {
   unitPrice: number;
   /** Stock tontine disponible chez le commercial (null : article du catalogue hors stock). */
   stockAvailable: number | null;
+  /** Identifiant serveur de l'article en rupture que celui-ci remplace. */
+  substitutedFromArticleId?: number | null;
 }
 
 interface PickerRow extends TontineArticlePick {
@@ -43,6 +46,8 @@ interface PickerRow extends TontineArticlePick {
   /** Stock du magasin (catalogue seulement) ; null hors catalogue. */
   warehouseStock?: number | null;
   warehouseStockAt?: string | null;
+  /** Substituts en stock tontine, proposés quand l'article est épuisé. */
+  substitutes?: LocalArticleSubstitute[];
 }
 
 const PAGE_SIZE = 40;
@@ -73,7 +78,8 @@ export class TontineArticlePickerModalComponent implements OnInit {
     private readonly modalCtrl: ModalController,
     private readonly stockRepo: TontineStockRepository,
     private readonly articleRepo: ArticleRepository,
-    private readonly onlineRefresh: OnlineListRefreshService
+    private readonly onlineRefresh: OnlineListRefreshService,
+    private readonly localSubstitutes: LocalArticleSubstituteService
   ) {}
 
   warehouseLabel(row: PickerRow): string {
@@ -122,8 +128,19 @@ export class TontineArticlePickerModalComponent implements OnInit {
     if (this.isBlocked(row)) {
       return;
     }
-    const { inOrder, warehouseStock, warehouseStockAt, ...pick } = row;
+    const { inOrder, warehouseStock, warehouseStockAt, substitutes, ...pick } = row;
     void this.modalCtrl.dismiss(pick, 'pick');
+  }
+
+  pickSubstitute(row: PickerRow, substitute: LocalArticleSubstitute): void {
+    const stock = this.stocks.find(item => String(item.articleId) === substitute.articleId);
+    void this.modalCtrl.dismiss({
+      articleId: substitute.articleId,
+      articleName: substitute.commercialName || substitute.name,
+      unitPrice: Number(substitute.sellingPrice || stock?.unitPrice) || 0,
+      stockAvailable: substitute.availableQuantity,
+      substitutedFromArticleId: substitute.originalServerId
+    } as TontineArticlePick, 'pick');
   }
 
   close(): void {
@@ -152,7 +169,7 @@ export class TontineArticlePickerModalComponent implements OnInit {
     try {
       this.rows = this.source === 'catalogue' && this.canUseCatalogue
         ? await this.catalogueRows()
-        : this.stockRows();
+        : await this.withSubstitutes(this.stockRows());
     } finally {
       this.loading = false;
     }
@@ -161,7 +178,6 @@ export class TontineArticlePickerModalComponent implements OnInit {
   private stockRows(): PickerRow[] {
     const needle = this.query.toLowerCase();
     return this.stocks
-      .filter(stock => this.mode !== 'deliver' || (stock.availableQuantity ?? 0) > 0)
       .filter(stock => !needle || (stock.articleName || '').toLowerCase().includes(needle))
       .map(stock => ({
         articleId: String(stock.articleId),
@@ -170,6 +186,23 @@ export class TontineArticlePickerModalComponent implements OnInit {
         stockAvailable: stock.availableQuantity ?? 0,
         inOrder: this.quantitiesInOrder[String(stock.articleId)] ?? 0
       }));
+  }
+
+  /**
+   * Un article épuisé propose ses substituts. En livraison, il n'est listé que s'il en a :
+   * sans substitut, il n'y a rien à remettre.
+   */
+  private async withSubstitutes(rows: PickerRow[]): Promise<PickerRow[]> {
+    for (const row of rows) {
+      if ((row.stockAvailable ?? 0) > row.inOrder) {
+        continue;
+      }
+      const found = await this.localSubstitutes.findTontineAvailableSubstitutes(row.articleId);
+      row.substitutes = found.filter(sub => sub.availableQuantity > (this.quantitiesInOrder[sub.articleId] ?? 0));
+    }
+    return this.mode === 'deliver'
+      ? rows.filter(row => (row.stockAvailable ?? 0) > 0 || !!row.substitutes?.length)
+      : rows;
   }
 
   private async catalogueRows(): Promise<PickerRow[]> {
