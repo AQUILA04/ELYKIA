@@ -16,6 +16,11 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 #### Ajouté
 - **V2-R1 —** inscription par le chef de recouvrement, pendant la collecte et après sa clôture (contrôle de carnet obligatoire), prise en charge par le commercial, réattribution ou annulation par le gestionnaire, réglage « Acceptation directe » (Flyway `V171`). Commande, remise et solde sans livraison sont bloqués tant que l'inscription attend.
 
+### [2.57.82] - 2026-12-30
+
+#### Corrigé
+- Une vente refusée par la synchronisation v2 du mobile (`POST /api/v2/mobile/sync/push`) entre dans l'historique « À traiter > Échecs ». Seuls les anciens points d'entrée l'alimentaient.
+
 ### [2.57.79] - 2026-12-30
 
 #### Ajouté
