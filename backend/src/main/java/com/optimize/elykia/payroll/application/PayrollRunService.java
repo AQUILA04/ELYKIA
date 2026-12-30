@@ -83,6 +83,7 @@ public class PayrollRunService {
     private final PayrollMonthReadinessService monthReadiness;
     private final PayrollSalaryExpenseService salaryExpense;
     private final CommissionScaleService commissionScaleService;
+    private final DailyEarningsVolumeService earningsVolumes;
 
     public List<PayrollRun> listRuns(Long agencyId) {
         Long scopedAgency = staffDirectoryService.resolveAgencyScope(agencyId);
@@ -370,7 +371,9 @@ public class PayrollRunService {
                 advances.stream().map(MyAdvanceView::of).toList(),
                 loans.stream().map(MyLoanView::of).toList(),
                 visiblePayslips.stream().map(MyPayslipView::of).toList(),
-                myScaleRules(me, activeContract)
+                myScaleRules(me, activeContract),
+                LocalDate.now(clock),
+                earningsVolumes.volumesForDay(me, LocalDate.now(clock))
         );
     }
 
@@ -732,7 +735,9 @@ public class PayrollRunService {
             List<MyAdvanceView> advances,
             List<MyLoanView> loans,
             List<MyPayslipView> payslips,
-            List<MyScaleRuleView> scaleRules
+            List<MyScaleRuleView> scaleRules,
+            LocalDate volumesDate,
+            List<DailyEarningsVolumeService.ActivityVolume> dayVolumes
     ) {}
 
     public record MyScaleRuleView(

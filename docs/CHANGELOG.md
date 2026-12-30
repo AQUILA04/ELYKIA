@@ -159,6 +159,13 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Modifié
 - **Sécurité OAuth2 par défaut** : `deploy/docker-compose.{prod,test}.yml`, `.env.contabo.{prod,test}.example`, `.github/workflows/e2e.yml` et `qa-full-system.yml` activent par défaut `SECURITY_AUTH_MODE=HYBRID` + `SECURITY_OAUTH2_PROVIDER=EMBEDDED`.
 
+## Backend — [2.57.77] — 2026-12-29
+
+### Fixed
+
+- Demande d’avance self-service idempotente (`clientRequestId`, migration `V170`) : un renvoi du téléphone rend la même avance.
+- **Ma rémunération** reçoit les volumes du jour par activité, base de l’estimation hors ligne.
+
 ## Backend — [2.57.74] — 2026-12-29
 
 ### Changed
@@ -792,6 +799,13 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Changed
 
 - **Lot 1 — Tontine dès janvier** : `MemberDetailsComponent` étendu à 11 mois (`Janvier` → `Novembre`, `TONTINE_JS_MONTHS = 0..10`) et libellés du contrôle carnet alignés sur janvier–novembre.
+
+## Mobile — [3.15.74] — 2026-12-29
+
+### Fixed
+
+- Une demande d’avance n’est plus envoyée deux fois (réponse perdue, rafraîchissement raté, double toucher).
+- L’estimation hors ligne du gain du jour ajoute les opérations non envoyées à ce qui était déjà synchronisé, au lieu de le remplacer (SQLite v69). Guide utilisateur régénéré.
 
 ## Mobile — [3.15.72] — 2026-12-29
 

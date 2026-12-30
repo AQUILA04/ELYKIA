@@ -5,6 +5,7 @@ import { Directory, Filesystem } from '@capacitor/filesystem';
 import { environment } from '../../../environments/environment';
 import { AuthService } from './auth.service';
 import {
+  LocalAdvanceRequest,
   PayrollActiveScaleRuleCopy,
   PayrollDailyEarningCopy,
   PayrollMirrorRepository,
@@ -29,6 +30,8 @@ interface MyRemunerationPayload {
     pendingAmount?: number;
     status: string;
   }>;
+  volumesDate?: string | null;
+  dayVolumes?: Array<{ activityType: string; amount: number; operationCount: number }>;
   payslips: Array<{
     id: number;
     payrollMonth: string;
@@ -134,6 +137,7 @@ export class RemunerationMirrorService {
         fullName: view.fullName,
         baseSalary: Number(view.baseSalary) || 0,
         variableEarningsMtd: Number(view.variableEarningsMtd) || 0,
+        dayVolumes: toDayVolumesJson(view),
       },
       daily,
       payslips,
@@ -173,30 +177,45 @@ export class RemunerationMirrorService {
     if (!reason?.trim()) {
       throw new Error('Le motif de l\'avance est obligatoire.');
     }
-    const localId = `adv-${username}-${month}-${Date.now()}`;
+    const cleanReason = reason.trim();
+    // Une demande identique encore en attente garde sa clé : la ressaisir ne la double pas.
+    const pending = (await this.mirror.listPendingLocalAdvances(username)).find(
+      req => req.payrollMonth === month && req.amount === amount && req.reason === cleanReason);
+    const localId = pending?.localId ?? `adv-${createRequestKey()}`;
+    const request: LocalAdvanceRequest = {
+      localId,
+      commercialUsername: username,
+      payrollMonth: month,
+      amount,
+      reason: cleanReason,
+      syncStatus: 'PENDING',
+      createdAt: pending?.createdAt ?? new Date().toISOString(),
+    };
+    // Gardée avant l'envoi : une réponse perdue la fait repartir avec la même clé.
+    await this.mirror.queueLocalAdvanceRequest(request);
     try {
-      await firstValueFrom(this.http.post(`${this.payrollApi}/my-remuneration/advances`, {
-        payrollMonth: month,
-        amount,
-        reason: reason.trim(),
-      }));
-      await this.pull(month);
-      return 'SENT';
+      await this.postAdvance(request);
     } catch (error) {
       if (isRefusal(error)) {
-        throw new Error(toUserErrorMessage(error, 'Le serveur a refusé la demande d\'avance.'));
+        const message = toUserErrorMessage(error, 'Le serveur a refusé la demande d\'avance.');
+        await this.mirror.markAdvanceError(localId, username, message);
+        throw new Error(message);
       }
-      await this.mirror.queueLocalAdvanceRequest({
-        localId,
-        commercialUsername: username,
-        payrollMonth: month,
-        amount,
-        reason: reason.trim(),
-        syncStatus: 'PENDING',
-        createdAt: new Date().toISOString(),
-      });
       return 'QUEUED';
     }
+    await this.mirror.markAdvanceSynced(localId, username);
+    // La demande est enregistrée : un rafraîchissement raté ne doit pas la remettre en file.
+    await this.pull(month).catch(() => undefined);
+    return 'SENT';
+  }
+
+  private async postAdvance(req: LocalAdvanceRequest): Promise<void> {
+    await firstValueFrom(this.http.post(`${this.payrollApi}/my-remuneration/advances`, {
+      payrollMonth: req.payrollMonth,
+      amount: req.amount,
+      reason: req.reason,
+      clientRequestId: req.localId,
+    }));
   }
 
   async openPayslipPdf(payslipId: number): Promise<string> {
@@ -232,11 +251,7 @@ export class RemunerationMirrorService {
     const pending = await this.mirror.listPendingLocalAdvances(username);
     for (const req of pending) {
       try {
-        await firstValueFrom(this.http.post(`${this.payrollApi}/my-remuneration/advances`, {
-          payrollMonth: req.payrollMonth,
-          amount: req.amount,
-          reason: req.reason,
-        }));
+        await this.postAdvance(req);
         await this.mirror.markAdvanceSynced(req.localId, username);
       } catch (error) {
         if (isRefusal(error)) {
@@ -247,6 +262,28 @@ export class RemunerationMirrorService {
       }
     }
   }
+}
+
+function toDayVolumesJson(view: MyRemunerationPayload): string | null {
+  if (!view.volumesDate) {
+    return null;
+  }
+  const volumes: Record<string, number> = {};
+  const counts: Record<string, number> = {};
+  for (const item of view.dayVolumes ?? []) {
+    volumes[item.activityType] = Number(item.amount) || 0;
+    counts[item.activityType] = Number(item.operationCount) || 0;
+  }
+  return JSON.stringify({ date: String(view.volumesDate).slice(0, 10), volumes, counts });
+}
+
+/** Clé d'idempotence d'une demande, stable tant qu'elle n'est pas partie. */
+function createRequestKey(): string {
+  if (typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  return Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
 }
 
 function isRefusal(error: unknown): boolean {

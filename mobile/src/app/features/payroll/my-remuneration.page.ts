@@ -14,8 +14,20 @@ import {
 } from '../../core/repositories/payroll-mirror.repository';
 import { FeedbackService } from '../../core/services/feedback.service';
 import { lomeBusinessDate, lomePayrollMonth } from '../../core/utils/lome-business-date.util';
+import { combineDayVolumes, DayVolumes } from '../../core/utils/payroll-offline-estimator';
 import { ExportLocationService } from '../../core/services/export-location.service';
 import { Directory } from '@capacitor/filesystem';
+
+/** Volumes du serveur, seulement s'ils sont bien ceux du jour affiché. */
+function serverDayVolumes(json: string | null | undefined, today: string): DayVolumes {
+  if (json) {
+    const parsed = JSON.parse(json) as DayVolumes & { date: string };
+    if (parsed.date === today) {
+      return parsed;
+    }
+  }
+  return { volumes: {}, counts: {} };
+}
 
 @Component({
   selector: 'app-my-remuneration',
@@ -91,7 +103,7 @@ import { Directory } from '@capacitor/filesystem';
       <label>Motif
         <input type="text" [(ngModel)]="advanceReason" />
       </label>
-      <ion-button expand="block" (click)="requestAdvance()">Soumettre la demande</ion-button>
+      <ion-button expand="block" [disabled]="submittingAdvance" (click)="requestAdvance()">Soumettre la demande</ion-button>
       <ion-button fill="clear" (click)="refresh()">Actualiser</ion-button>
     </ion-content>
   `,
@@ -107,6 +119,7 @@ export class MyRemunerationPage implements OnInit {
   offlineEstimate = false;
   advanceAmount = 25000;
   advanceReason = '';
+  submittingAdvance = false;
 
   constructor(
     private readonly auth: AuthService,
@@ -141,6 +154,10 @@ export class MyRemunerationPage implements OnInit {
   }
 
   async requestAdvance(): Promise<void> {
+    if (this.submittingAdvance) {
+      return;
+    }
+    this.submittingAdvance = true;
     try {
       const result = await this.remuneration.requestAdvance(this.advanceAmount, this.advanceReason);
       await this.feedback.success(result === 'SENT'
@@ -150,6 +167,8 @@ export class MyRemunerationPage implements OnInit {
       await this.loadLocal();
     } catch (error) {
       await this.feedback.error(error, { fallback: 'Demande d\'avance refusée.' });
+    } finally {
+      this.submittingAdvance = false;
     }
   }
 
@@ -185,7 +204,13 @@ export class MyRemunerationPage implements OnInit {
       const local = await this.mirror.localUnsyncedVolumes(username, today);
       if (local.hasUnsynced) {
         const rules = await this.mirror.listScaleRules(username);
-        const estimated = this.mirror.estimateOfflineCommission(rules, local.volumes, local.counts);
+        const day = combineDayVolumes(
+          serverDayVolumes(this.summary?.dayVolumes, today),
+          local,
+          await this.mirror.localDayVolumes(username, today),
+        );
+        const estimated = this.mirror.estimateOfflineCommission(rules, day.volumes, day.counts)
+          + (todayRow?.adjustmentsTotal ?? 0);
         this.offlineEstimate = true;
         this.displayedToday = estimated;
         const syncedToday = todayRow?.netVariable ?? 0;

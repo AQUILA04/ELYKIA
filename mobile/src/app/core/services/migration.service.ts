@@ -236,6 +236,9 @@ export class MigrationService {
       case 66:
         await this.migrateToV66(db);
         break;
+      case 69:
+        await this.migrateToV69(db);
+        break;
       default:
         console.log(`No migration needed for version ${version}`);
     }
@@ -1401,6 +1404,11 @@ export class MigrationService {
       );
     `);
     await this.addColumnIfNotExists(db, 'tontine_collections', 'cancelRequestPending', 'INTEGER DEFAULT 0');
+  }
+
+  /** v69 : volumes du jour connus du serveur, base de l'estimation hors ligne. */
+  private async migrateToV69(db: SQLiteDBConnection): Promise<void> {
+    await this.addColumnIfNotExists(db, 'payroll_remuneration_summary_copy', 'dayVolumes', 'TEXT');
   }
 
   /** v61 : part de commission qui attend le versement à la caisse. */

@@ -79,7 +79,7 @@ public class PayrollV2Controller {
     @PreAuthorize(SELF)
     public ResponseEntity<PayrollRunService.MyAdvanceView> requestMyAdvance(@RequestBody MyAdvanceRequest body) {
         return ResponseEntity.ok(PayrollRunService.MyAdvanceView.of(deductionService.requestMyAdvance(
-                body.payrollMonth(), body.amount(), body.reason())));
+                body.payrollMonth(), body.amount(), body.reason(), body.clientRequestId())));
     }
 
     @GetMapping("/my-remuneration/disputes")
@@ -392,7 +392,7 @@ public class PayrollV2Controller {
         return ResponseEntity.ok(exitSettlementService.markPaid(id, body != null ? body.paymentMode() : null));
     }
 
-    public record MyAdvanceRequest(String payrollMonth, BigDecimal amount, String reason) {}
+    public record MyAdvanceRequest(String payrollMonth, BigDecimal amount, String reason, String clientRequestId) {}
     public record CreateAdvanceRequest(Long staffMemberId, String payrollMonth, BigDecimal amount, String reason) {}
     public record OpenDisputeRequest(Long dailyEarningId, String reason, BigDecimal expectedAmount) {}
     public record ResolveDisputeRequest(boolean approved, String resolutionNote, BigDecimal adjustmentAmount) {}

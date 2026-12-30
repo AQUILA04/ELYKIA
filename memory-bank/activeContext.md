@@ -8,6 +8,8 @@ Arrêt au **2026-12-29** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de
 
 ## Travail en cours
 
+- **À revoir (V2-K3, choix par défaut du 2026-12-30)** : montée de pack due = (nouvelle mise − ancienne) × jours calendaires écoulés ; annuler le versement ne ramène pas à l’ancien pack ; aucun écran avant G7.
+- **Recette G4 — paie mobile (2026-12-29, Backend `2.57.77`, Mobile `3.15.74`, SQLite v69, Flyway V170)** : branche `migration/g4-recette-paie-mobile`, partie de `migration/v2-p1-commissions`. PR #430 a été fusionnée dans la branche g13 après la fusion de #429 : ses commits n’étaient pas dans `migration-develop`.
 - **V2-K3 (Backend `2.57.76`, Flyway `V162`)** : montée de pack = statut `PENDING_REGULARIZATION` puis versement de (nouvelle mise − ancienne) × jours écoulés ; la mise du membre suit le pack. Écran de changement de pack prévu avec G7 E06.
 - **V2-K2 (Backend `2.57.75`, Frontend `3.37.74`, Mobile `3.15.73`, Flyway `V161`)** : `tontine_member_pack`, `tontine_collection_pack_allocation`, `GET/POST /api/v2/tontine/packs/members/{id}/packs`. Écrans web et mobile livrés (`member-packs.ts` mobile, colonnes ajoutées au démarrage, push `tontinePackUids` / `coveredPackUids`). Ajouter un pack après adhésion n’a pas encore d’écran (prévu avec G7 E06).
 - **L4-02 — agence de travail obligatoire (2026-12-29, Backend `2.57.74`, Frontend `3.37.73`)** : branche `migration/l4-02-agence-de-travail`, empilée sur G1a-18. Décision utilisateur « Refuser ». Le refus est dans `AgencyScopeFilter` (liste des exceptions : `AgencyWriteRoutes`). L’application mobile n’envoie pas `X-Agency-Id` : un profil global ne peut plus y écrire. Les E2E envoient l’en-tête (non rejoués).

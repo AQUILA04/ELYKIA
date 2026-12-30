@@ -22,6 +22,8 @@ public interface PayrollSalaryAdvanceRepository extends JpaRepository<PayrollSal
 
     List<PayrollSalaryAdvance> findByStaffMemberIdOrderByIdDesc(Long staffMemberId);
 
+    Optional<PayrollSalaryAdvance> findByStaffMemberIdAndClientRequestId(Long staffMemberId, String clientRequestId);
+
     /** Avances encore à retenir jusqu'au mois donné inclus (reports des mois précédents compris). */
     List<PayrollSalaryAdvance> findByStaffMemberIdAndPayrollMonthLessThanEqualAndStatusInOrderByPayrollMonthAscIdAsc(
             Long staffMemberId, String payrollMonth, List<PayrollAdvanceStatus> statuses);
