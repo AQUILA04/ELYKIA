@@ -27,6 +27,10 @@ const routes: Routes = [
         loadChildren: () => import('./more/rm-more.module').then(m => m.RmMorePageModule)
       },
       {
+        path: 'hub',
+        loadComponent: () => import('../features/rm/rm-hub/rm-hub.page').then(m => m.RmHubPage)
+      },
+      {
         path: '',
         redirectTo: 'dashboard',
         pathMatch: 'full'

@@ -760,16 +760,44 @@
         "revue client rejeté"
       ],
       "columns": [
-        { "name": "id", "type": "bigint" },
-        { "name": "client_id", "type": "bigint", "description": "Client concerné" },
-        { "name": "actor", "type": "varchar", "description": "Auteur de la décision" },
-        { "name": "changed_at", "type": "timestamp" },
-        { "name": "previous_status", "type": "varchar" },
-        { "name": "new_status", "type": "varchar" },
-        { "name": "reason", "type": "varchar", "description": "Motif de rejet ou de revue" }
+        {
+          "name": "id",
+          "type": "bigint"
+        },
+        {
+          "name": "client_id",
+          "type": "bigint",
+          "description": "Client concerné"
+        },
+        {
+          "name": "actor",
+          "type": "varchar",
+          "description": "Auteur de la décision"
+        },
+        {
+          "name": "changed_at",
+          "type": "timestamp"
+        },
+        {
+          "name": "previous_status",
+          "type": "varchar"
+        },
+        {
+          "name": "new_status",
+          "type": "varchar"
+        },
+        {
+          "name": "reason",
+          "type": "varchar",
+          "description": "Motif de rejet ou de revue"
+        }
       ],
       "relations": [
-        { "column": "client_id", "refTable": "client", "refColumn": "id" }
+        {
+          "column": "client_id",
+          "refTable": "client",
+          "refColumn": "id"
+        }
       ]
     },
     {
@@ -1190,13 +1218,19 @@
           "name": "membership_fee_staff",
           "type": "numeric",
           "description": "Droit d'entrée des inscriptions internes. 0 = adhésion gratuite pour cette source",
-          "synonyms": ["droit d'entrée staff", "montant d'adhésion interne"]
+          "synonyms": [
+            "droit d'entrée staff",
+            "montant d'adhésion interne"
+          ]
         },
         {
           "name": "membership_fee_customer_space",
           "type": "numeric",
           "description": "Droit d'entrée des demandes espace client. 0 = adhésion gratuite pour cette source",
-          "synonyms": ["droit d'entrée espace client", "montant d'adhésion client"]
+          "synonyms": [
+            "droit d'entrée espace client",
+            "montant d'adhésion client"
+          ]
         }
       ]
     },
@@ -1207,7 +1241,46 @@
         "adhérent tontine",
         "membre tontine"
       ],
-      "columns": [{"name": "enrolled_by", "type": "varchar", "description": "Utilisateur qui a inscrit le membre"}, {"name": "enrolment_origin", "type": "varchar", "description": "Inscription du chef de recouvrement : CONTROL (contrôle de carnet) ou OTHER"}, {"name": "late_enrolment", "type": "boolean", "description": "Inscrit après la clôture de la collecte"}, {"name": "acknowledgement_status", "type": "varchar", "description": "Prise en charge : NOT_REQUIRED, PENDING, ACKNOWLEDGED, REJECTED", "synonyms": ["prise en charge"]}, {"name": "acknowledged_by", "type": "varchar"}, {"name": "acknowledged_at", "type": "timestamp"}, {"name": "rejected_reason", "type": "varchar"}, {"name": "reassigned_by", "type": "varchar"}, 
+      "columns": [
+        {
+          "name": "enrolled_by",
+          "type": "varchar",
+          "description": "Utilisateur qui a inscrit le membre"
+        },
+        {
+          "name": "enrolment_origin",
+          "type": "varchar",
+          "description": "Inscription du chef de recouvrement : CONTROL (contrôle de carnet) ou OTHER"
+        },
+        {
+          "name": "late_enrolment",
+          "type": "boolean",
+          "description": "Inscrit après la clôture de la collecte"
+        },
+        {
+          "name": "acknowledgement_status",
+          "type": "varchar",
+          "description": "Prise en charge : NOT_REQUIRED, PENDING, ACKNOWLEDGED, REJECTED",
+          "synonyms": [
+            "prise en charge"
+          ]
+        },
+        {
+          "name": "acknowledged_by",
+          "type": "varchar"
+        },
+        {
+          "name": "acknowledged_at",
+          "type": "timestamp"
+        },
+        {
+          "name": "rejected_reason",
+          "type": "varchar"
+        },
+        {
+          "name": "reassigned_by",
+          "type": "varchar"
+        },
         {
           "name": "id",
           "type": "bigint"
@@ -1283,7 +1356,10 @@
           "name": "membership_fee_amount",
           "type": "numeric",
           "description": "Droit d'entrée figé à l'inscription. Hors solde cotisé et hors part société",
-          "synonyms": ["droit d'entrée", "montant d'adhésion tontine"]
+          "synonyms": [
+            "droit d'entrée",
+            "montant d'adhésion tontine"
+          ]
         },
         {
           "name": "membership_fee_source",
@@ -7923,78 +7999,217 @@
     {
       "name": "catalog_pack",
       "description": "Catalogue commun des packs (Stock > Packs), sans prix de vente (V145).",
-      "synonyms": ["pack catalogue", "packs stock"],
+      "synonyms": [
+        "pack catalogue",
+        "packs stock"
+      ],
       "columns": [
-        { "name": "id", "type": "BIGINT", "description": "Identifiant" },
-        { "name": "code", "type": "VARCHAR", "description": "Code unique du pack" },
-        { "name": "name", "type": "VARCHAR", "description": "Nom du pack" },
-        { "name": "category", "type": "VARCHAR", "description": "Catégorie" },
-        { "name": "status", "type": "VARCHAR", "description": "DRAFT, ACTIVE, ARCHIVED" },
-        { "name": "current_version_id", "type": "BIGINT", "description": "Version courante" }
+        {
+          "name": "id",
+          "type": "BIGINT",
+          "description": "Identifiant"
+        },
+        {
+          "name": "code",
+          "type": "VARCHAR",
+          "description": "Code unique du pack"
+        },
+        {
+          "name": "name",
+          "type": "VARCHAR",
+          "description": "Nom du pack"
+        },
+        {
+          "name": "category",
+          "type": "VARCHAR",
+          "description": "Catégorie"
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR",
+          "description": "DRAFT, ACTIVE, ARCHIVED"
+        },
+        {
+          "name": "current_version_id",
+          "type": "BIGINT",
+          "description": "Version courante"
+        }
       ]
     },
     {
       "name": "catalog_pack_version",
       "description": "Versions d'un pack du catalogue commun (V145).",
       "columns": [
-        { "name": "id", "type": "BIGINT", "description": "Identifiant" },
-        { "name": "catalog_pack_id", "type": "BIGINT", "description": "Pack catalogue" },
-        { "name": "version_number", "type": "INTEGER", "description": "Numéro de version" }
+        {
+          "name": "id",
+          "type": "BIGINT",
+          "description": "Identifiant"
+        },
+        {
+          "name": "catalog_pack_id",
+          "type": "BIGINT",
+          "description": "Pack catalogue"
+        },
+        {
+          "name": "version_number",
+          "type": "INTEGER",
+          "description": "Numéro de version"
+        }
       ]
     },
     {
       "name": "catalog_pack_item",
       "description": "Composition d'une version de pack catalogue (V145).",
       "columns": [
-        { "name": "id", "type": "BIGINT", "description": "Identifiant" },
-        { "name": "version_id", "type": "BIGINT", "description": "Version" },
-        { "name": "article_id", "type": "BIGINT", "description": "Article" },
-        { "name": "quantity", "type": "INTEGER", "description": "Quantité" }
+        {
+          "name": "id",
+          "type": "BIGINT",
+          "description": "Identifiant"
+        },
+        {
+          "name": "version_id",
+          "type": "BIGINT",
+          "description": "Version"
+        },
+        {
+          "name": "article_id",
+          "type": "BIGINT",
+          "description": "Article"
+        },
+        {
+          "name": "quantity",
+          "type": "INTEGER",
+          "description": "Quantité"
+        }
       ]
     },
     {
       "name": "tontine_member_pack",
       "description": "Packs suivis par un membre tontine (V153). Ligne active : ended_at vide.",
       "columns": [
-        { "name": "id", "type": "BIGINT", "description": "Identifiant" },
-        { "name": "tontine_member_id", "type": "BIGINT", "description": "Membre" },
-        { "name": "pack_id", "type": "BIGINT", "description": "Offre d'édition (tontine_pack)" },
-        { "name": "daily_stake", "type": "NUMERIC", "description": "Mise par jour de ce pack" },
-        { "name": "start_date", "type": "DATE", "description": "Début du pack" },
-        { "name": "ended_at", "type": "TIMESTAMP", "description": "Fin du suivi" }
+        {
+          "name": "id",
+          "type": "BIGINT",
+          "description": "Identifiant"
+        },
+        {
+          "name": "tontine_member_id",
+          "type": "BIGINT",
+          "description": "Membre"
+        },
+        {
+          "name": "pack_id",
+          "type": "BIGINT",
+          "description": "Offre d'édition (tontine_pack)"
+        },
+        {
+          "name": "daily_stake",
+          "type": "NUMERIC",
+          "description": "Mise par jour de ce pack"
+        },
+        {
+          "name": "start_date",
+          "type": "DATE",
+          "description": "Début du pack"
+        },
+        {
+          "name": "ended_at",
+          "type": "TIMESTAMP",
+          "description": "Fin du suivi"
+        }
       ]
     },
     {
       "name": "tontine_collection_pack_allocation",
       "description": "Part d'une cotisation affectée à un pack (V153). Joindre tontine_collection et exclure les cotisations annulées.",
       "columns": [
-        { "name": "id", "type": "BIGINT", "description": "Identifiant" },
-        { "name": "collection_id", "type": "BIGINT", "description": "Cotisation" },
-        { "name": "member_pack_id", "type": "BIGINT", "description": "Pack du membre" },
-        { "name": "amount", "type": "NUMERIC", "description": "Montant affecté" }
+        {
+          "name": "id",
+          "type": "BIGINT",
+          "description": "Identifiant"
+        },
+        {
+          "name": "collection_id",
+          "type": "BIGINT",
+          "description": "Cotisation"
+        },
+        {
+          "name": "member_pack_id",
+          "type": "BIGINT",
+          "description": "Pack du membre"
+        },
+        {
+          "name": "amount",
+          "type": "NUMERIC",
+          "description": "Montant affecté"
+        }
       ]
     },
     {
       "name": "pack_offer",
       "description": "Offres crédit ou comptant en brouillon (V151). Aucune vente : ne pas compter dans un chiffre d'affaires.",
       "columns": [
-        { "name": "id", "type": "BIGINT", "description": "Identifiant" },
-        { "name": "catalog_pack_id", "type": "BIGINT", "description": "Pack catalogue" },
-        { "name": "catalog_pack_version_id", "type": "BIGINT", "description": "Version du pack" },
-        { "name": "operation", "type": "VARCHAR", "description": "CREDIT ou CASH" },
-        { "name": "agency_id", "type": "BIGINT", "description": "Agence (vide : toutes)" },
-        { "name": "period_start", "type": "DATE", "description": "Début de période" },
-        { "name": "period_end", "type": "DATE", "description": "Fin de période" },
-        { "name": "pack_price", "type": "NUMERIC", "description": "Prix du pack" },
-        { "name": "status", "type": "VARCHAR", "description": "DRAFT seulement" }
+        {
+          "name": "id",
+          "type": "BIGINT",
+          "description": "Identifiant"
+        },
+        {
+          "name": "catalog_pack_id",
+          "type": "BIGINT",
+          "description": "Pack catalogue"
+        },
+        {
+          "name": "catalog_pack_version_id",
+          "type": "BIGINT",
+          "description": "Version du pack"
+        },
+        {
+          "name": "operation",
+          "type": "VARCHAR",
+          "description": "CREDIT ou CASH"
+        },
+        {
+          "name": "agency_id",
+          "type": "BIGINT",
+          "description": "Agence (vide : toutes)"
+        },
+        {
+          "name": "period_start",
+          "type": "DATE",
+          "description": "Début de période"
+        },
+        {
+          "name": "period_end",
+          "type": "DATE",
+          "description": "Fin de période"
+        },
+        {
+          "name": "pack_price",
+          "type": "NUMERIC",
+          "description": "Prix du pack"
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR",
+          "description": "DRAFT seulement"
+        }
       ]
     },
     {
       "name": "catalog_pack_usage",
       "description": "Usages autorisés d'un pack catalogue : TONTINE, CREDIT, CASH (V145).",
       "columns": [
-        { "name": "catalog_pack_id", "type": "BIGINT", "description": "Pack catalogue" },
-        { "name": "usage", "type": "VARCHAR", "description": "TONTINE, CREDIT ou CASH" }
+        {
+          "name": "catalog_pack_id",
+          "type": "BIGINT",
+          "description": "Pack catalogue"
+        },
+        {
+          "name": "usage",
+          "type": "VARCHAR",
+          "description": "TONTINE, CREDIT ou CASH"
+        }
       ]
     },
     {
@@ -8089,8 +8304,16 @@
       "name": "tontine_member_pack_history",
       "description": "Historique des changements de pack d un membre (V113).",
       "columns": [
-        { "name": "regularization_amount", "type": "NUMERIC", "description": "Versement dû pour une montée de pack" },
-        { "name": "regularization_collection_id", "type": "BIGINT", "description": "Cotisation de régularisation" },
+        {
+          "name": "regularization_amount",
+          "type": "NUMERIC",
+          "description": "Versement dû pour une montée de pack"
+        },
+        {
+          "name": "regularization_collection_id",
+          "type": "BIGINT",
+          "description": "Cotisation de régularisation"
+        },
         {
           "name": "id",
           "type": "BIGINT",
@@ -8424,6 +8647,278 @@
           "name": "reversed_by",
           "type": "varchar(120)",
           "description": "Auteur de l extourne"
+        }
+      ]
+    },
+    {
+      "name": "recovery_manager_operation",
+      "description": "Encaissements terrain du Chef de recouvrement, avec reçu authentifié et rattachement éventuel à un bordereau de remise",
+      "synonyms": ["encaissement chef de recouvrement", "reçu RM", "opération recouvrement terrain"],
+      "columns": [
+        { "name": "id", "type": "bigint", "description": "Identifiant" },
+        { "name": "agency_id", "type": "bigint", "description": "Agence" },
+        { "name": "recovery_manager_username", "type": "varchar(255)", "description": "Chef de recouvrement" },
+        { "name": "commercial_username", "type": "varchar(255)", "description": "Commercial du crédit" },
+        { "name": "credit_id", "type": "bigint", "description": "Crédit encaissé" },
+        { "name": "credit_reference", "type": "varchar(255)", "description": "Référence du crédit" },
+        { "name": "client_name", "type": "varchar(255)", "description": "Nom du client" },
+        { "name": "amount_collected", "type": "double precision", "description": "Montant encaissé" },
+        { "name": "operation_date", "type": "date", "description": "Date d'encaissement" },
+        { "name": "is_partial", "type": "boolean", "description": "Encaissement partiel" },
+        { "name": "reference", "type": "varchar(255)", "description": "Référence de l'opération" },
+        { "name": "receipt_number", "type": "varchar(40)", "description": "Numéro de reçu" },
+        { "name": "authenticity_code", "type": "varchar(20)", "description": "Code d'authenticité du reçu" },
+        { "name": "status", "type": "varchar(20)", "description": "Statut (ACTIVE, CANCELLED)" },
+        { "name": "remittance_id", "type": "bigint", "description": "Bordereau de remise associé" },
+        { "name": "credit_timeline_id", "type": "bigint", "description": "Écriture de recouvrement du crédit" }
+      ],
+      "relations": [
+        { "column": "credit_id", "refTable": "credit", "refColumn": "id" },
+        { "column": "remittance_id", "refTable": "recovery_manager_remittance", "refColumn": "id" }
+      ]
+    },
+    {
+      "name": "recovery_field_visit",
+      "description": "Journal des visites et contacts terrain du Chef de recouvrement (V173)",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "description": "Identifiant"
+        },
+        {
+          "name": "agency_id",
+          "type": "bigint",
+          "description": "Agence"
+        },
+        {
+          "name": "credit_id",
+          "type": "bigint",
+          "description": "Crédit concerné"
+        },
+        {
+          "name": "client_id",
+          "type": "bigint",
+          "description": "Client concerné"
+        },
+        {
+          "name": "recovery_manager_username",
+          "type": "varchar(100)",
+          "description": "Chef de recouvrement"
+        },
+        {
+          "name": "commercial_username",
+          "type": "varchar(100)",
+          "description": "Commercial du crédit"
+        },
+        {
+          "name": "visit_date",
+          "type": "date",
+          "description": "Date de visite"
+        },
+        {
+          "name": "channel",
+          "type": "varchar(24)",
+          "description": "Canal (FIELD_VISIT, PHONE_CALL, WHATSAPP, SMS)"
+        },
+        {
+          "name": "outcome",
+          "type": "varchar(32)",
+          "description": "Issue (PAID, PROMISE_TO_PAY, ABSENT, REFUSAL, UNREACHABLE, DISPUTE, MOVED, OTHER)"
+        },
+        {
+          "name": "note",
+          "type": "text",
+          "description": "Compte-rendu"
+        }
+      ]
+    },
+    {
+      "name": "recovery_payment_promise",
+      "description": "Promesses de paiement (PTP) consignées par le Chef de recouvrement (V173)",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "description": "Identifiant"
+        },
+        {
+          "name": "agency_id",
+          "type": "bigint",
+          "description": "Agence"
+        },
+        {
+          "name": "credit_id",
+          "type": "bigint",
+          "description": "Crédit concerné"
+        },
+        {
+          "name": "recovery_manager_username",
+          "type": "varchar(100)",
+          "description": "Chef de recouvrement"
+        },
+        {
+          "name": "commercial_username",
+          "type": "varchar(100)",
+          "description": "Commercial"
+        },
+        {
+          "name": "promised_amount",
+          "type": "numeric(15,2)",
+          "description": "Montant promis en FCFA"
+        },
+        {
+          "name": "due_date",
+          "type": "date",
+          "description": "Date d'échéance de la promesse"
+        },
+        {
+          "name": "status",
+          "type": "varchar(24)",
+          "description": "Statut (PENDING, KEPT, PARTIALLY_KEPT, BROKEN, CANCELLED)"
+        },
+        {
+          "name": "amount_realized",
+          "type": "numeric(15,2)",
+          "description": "Montant encaissé réalisé"
+        }
+      ]
+    },
+    {
+      "name": "recovery_case_status",
+      "description": "Stade de recouvrement et escalade contentieuse par crédit (V173)",
+      "columns": [
+        {
+          "name": "credit_id",
+          "type": "bigint",
+          "description": "Identifiant crédit (PK)"
+        },
+        {
+          "name": "agency_id",
+          "type": "bigint",
+          "description": "Agence"
+        },
+        {
+          "name": "commercial_username",
+          "type": "varchar(100)",
+          "description": "Commercial"
+        },
+        {
+          "name": "stage",
+          "type": "varchar(32)",
+          "description": "Stade (NORMAL, WATCHLIST, PROMISE_ACTIVE, UNREACHABLE, DISPUTED, LITIGATION, WRITE_OFF_PROPOSED)"
+        },
+        {
+          "name": "assigned_rm_username",
+          "type": "varchar(100)",
+          "description": "Chef de recouvrement assigné"
+        },
+        {
+          "name": "escalated_by",
+          "type": "varchar(100)",
+          "description": "Auteur de l'escalade"
+        },
+        {
+          "name": "manager_decided_by",
+          "type": "varchar(100)",
+          "description": "Gestionnaire ayant arbitré"
+        }
+      ]
+    },
+    {
+      "name": "recovery_manager_remittance",
+      "description": "Bordereaux de remise d'espèces du Chef de recouvrement à la caisse agence (V174)",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "description": "Identifiant"
+        },
+        {
+          "name": "agency_id",
+          "type": "bigint",
+          "description": "Agence"
+        },
+        {
+          "name": "reference",
+          "type": "varchar(50)",
+          "description": "Référence bordereau"
+        },
+        {
+          "name": "authenticity_code",
+          "type": "varchar(20)",
+          "description": "Code d'authenticité ELY-XXXX-XXXX"
+        },
+        {
+          "name": "recovery_manager_username",
+          "type": "varchar(100)",
+          "description": "Chef de recouvrement"
+        },
+        {
+          "name": "business_date",
+          "type": "date",
+          "description": "Date comptable"
+        },
+        {
+          "name": "expected_amount",
+          "type": "numeric(15,2)",
+          "description": "Montant attendu"
+        },
+        {
+          "name": "declared_amount",
+          "type": "numeric(15,2)",
+          "description": "Montant déclaré"
+        },
+        {
+          "name": "received_amount",
+          "type": "numeric(15,2)",
+          "description": "Montant validé en caisse"
+        },
+        {
+          "name": "gap_amount",
+          "type": "numeric(15,2)",
+          "description": "Écart de remise"
+        },
+        {
+          "name": "status",
+          "type": "varchar(24)",
+          "description": "Statut (SUBMITTED, VALIDATED, REJECTED)"
+        }
+      ]
+    },
+    {
+      "name": "recovery_operation_cancel_request",
+      "description": "Demandes d'annulation encadrée d'une opération d'encaissement RM (V174)",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "description": "Identifiant"
+        },
+        {
+          "name": "agency_id",
+          "type": "bigint",
+          "description": "Agence"
+        },
+        {
+          "name": "operation_id",
+          "type": "bigint",
+          "description": "Opération RM concernée"
+        },
+        {
+          "name": "amount_collected",
+          "type": "numeric(15,2)",
+          "description": "Montant concerné"
+        },
+        {
+          "name": "requested_by",
+          "type": "varchar(100)",
+          "description": "Demandeur"
+        },
+        {
+          "name": "status",
+          "type": "varchar(24)",
+          "description": "Statut (PENDING, APPROVED, REJECTED)"
         }
       ]
     }

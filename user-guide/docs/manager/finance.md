@@ -76,6 +76,14 @@ Pour saisir une nouvelle dépense, cliquez sur le bouton bleu **« + Nouvelle d�
 
 ---
 
+## Remises des chefs de recouvrement
+
+1. Ouvrez **Finance & Caisse**, puis **Remises Chefs de recouvrement**.
+2. La liste montre les bordereaux soumis, avec le montant attendu, le montant déclaré et le chef.
+3. Pour un bordereau **Soumis**, saisissez le montant réellement reçu, puis cliquez sur **Valider**. En cas d'écart, indiquez la note. Pour refuser, saisissez le motif puis **Rejeter**.
+4. **Bordereau** télécharge le PDF. En bas figure la mention **vérif. reçu Elykia**.
+5. Après validation, l'argent entre en caisse agence et le commercial voit la remise sur son compte.
+
 ## 4. Remise de trésorerie au gestionnaire
 
 Pour y accéder, ouvrez **Rapport Journalier**, puis le bouton **Remise au gestionnaire** en haut du cockpit. L'écran **Remise au gestionnaire** s'ouvre (adresse `/report/daily/remittance`). La même remise reste disponible dans **Versements & rapprochement**, bouton **Remise secrétaire → gérant**, et dans l'ancienne présentation, onglet **Remise**.

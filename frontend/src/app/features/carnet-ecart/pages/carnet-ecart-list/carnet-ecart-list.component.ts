@@ -62,6 +62,40 @@ export class CarnetEcartListComponent implements OnInit, OnDestroy {
     }
   }
 
+  /** Le chef de recouvrement constate et escalade, il ne tranche pas (accepter/rejeter réservé au gestionnaire). */
+  get isRecoveryManager(): boolean {
+    return this.userService.hasProfile(UserProfile.RECOVERY_MANAGER) && !this.canFilterCommercial;
+  }
+
+  canEscalate(item: CarnetEcartItem): boolean {
+    return this.isRecoveryManager && item.status === 'REJECTED' && !item.escalated && !!item.decisionId;
+  }
+
+  askEscalate(item: CarnetEcartItem): void {
+    if (!this.canEscalate(item) || !item.decisionId) {
+      return;
+    }
+    const decisionId = item.decisionId;
+    const note = window.prompt('Motif de l\'escalade vers le gestionnaire (obligatoire) :', item.rejectionNote ? `Rejet : ${item.rejectionNote}` : '')?.trim();
+    if (!note) {
+      return;
+    }
+    this.acting = true;
+    this.errorMessage = '';
+    this.resultMessage = '';
+    this.carnetEcartService.escalate(decisionId, note).subscribe({
+      next: (outcome) => {
+        this.acting = false;
+        this.resultMessage = outcome?.message || 'Écart escaladé au gestionnaire.';
+        this.load();
+      },
+      error: (err: { error?: { message?: string } }) => {
+        this.acting = false;
+        this.errorMessage = err?.error?.message || 'L\'escalade n\'a pas abouti.';
+      }
+    });
+  }
+
   get canFilterCommercial(): boolean {
     return this.userService.hasProfile(UserProfile.GESTIONNAIRE)
       || this.userService.hasProfile(UserProfile.ADMIN)

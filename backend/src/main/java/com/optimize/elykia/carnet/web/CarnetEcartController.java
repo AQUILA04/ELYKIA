@@ -24,12 +24,12 @@ import java.util.List;
 @RequestMapping("/api/v1/carnet-ecarts")
 @CrossOrigin
 @RequiredArgsConstructor
-@PreAuthorize("hasAnyRole('PROMOTER','GESTIONNAIRE','ADMIN','SUPER_ADMIN','ROOT')")
 public class CarnetEcartController {
 
     private final CarnetEcartDecisionService decisionService;
 
     @GetMapping
+    @PreAuthorize("hasAnyRole('PROMOTER','RECOVERY_MANAGER','GESTIONNAIRE','ADMIN','SUPER_ADMIN','ROOT') or @recoveryReportAccess.canWork()")
     public ResponseEntity<List<CarnetEcartItemDto>> list(
             @RequestParam(required = false, defaultValue = "PENDING") String queue,
             @RequestParam(required = false) CarnetEcartDomain domain,
@@ -38,14 +38,26 @@ public class CarnetEcartController {
     }
 
     @PostMapping("/accept")
+    @PreAuthorize("hasAnyRole('PROMOTER','GESTIONNAIRE','ADMIN','SUPER_ADMIN','ROOT')")
     public ResponseEntity<CarnetEcartBulkResultDto> accept(@RequestBody CarnetEcartKeysRequest request) {
         return ResponseEntity.ok(decisionService.accept(request != null ? request.getKeys() : null));
     }
 
     @PostMapping("/reject")
+    @PreAuthorize("hasAnyRole('PROMOTER','GESTIONNAIRE','ADMIN','SUPER_ADMIN','ROOT')")
     public ResponseEntity<CarnetEcartBulkResultDto> reject(@RequestBody CarnetEcartKeysRequest request) {
         return ResponseEntity.ok(decisionService.reject(
                 request != null ? request.getKeys() : null,
+                request != null ? request.getNote() : null));
+    }
+
+    @PostMapping("/{decisionId}/escalate")
+    @PreAuthorize("hasAnyRole('RECOVERY_MANAGER','GESTIONNAIRE','ADMIN','SUPER_ADMIN','ROOT') or @recoveryReportAccess.canWork()")
+    public ResponseEntity<CarnetEcartOutcomeDto> escalate(
+            @PathVariable Long decisionId,
+            @RequestBody(required = false) CarnetEcartKeysRequest request) {
+        return ResponseEntity.ok(decisionService.escalate(
+                decisionId,
                 request != null ? request.getNote() : null));
     }
 

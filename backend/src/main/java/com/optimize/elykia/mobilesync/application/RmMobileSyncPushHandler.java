@@ -71,6 +71,10 @@ public class RmMobileSyncPushHandler {
     public static final String RM_CREDIT_CARNET_VERIFICATION = "RM_CREDIT_CARNET_VERIFICATION";
     public static final String RM_SOCIETY_SHARE = "RM_SOCIETY_SHARE";
     public static final String RM_CLOSE_CREDIT = "RM_CLOSE_CREDIT";
+    public static final String RM_FIELD_VISIT = "RM_FIELD_VISIT";
+    public static final String RM_PAYMENT_PROMISE = "RM_PAYMENT_PROMISE";
+    public static final String RM_CASH_REMITTANCE = "RM_CASH_REMITTANCE";
+    public static final String RM_TONTINE_ENROL = "RM_TONTINE_ENROL";
 
     private static final Set<String> SUPPORTED_TYPES = Set.of(
             RM_COLLECTOR_ASSIGN,
@@ -80,7 +84,11 @@ public class RmMobileSyncPushHandler {
             RM_TONTINE_CARNET_VERIFICATION,
             RM_CREDIT_CARNET_VERIFICATION,
             RM_SOCIETY_SHARE,
-            RM_CLOSE_CREDIT
+            RM_CLOSE_CREDIT,
+            RM_FIELD_VISIT,
+            RM_PAYMENT_PROMISE,
+            RM_CASH_REMITTANCE,
+            RM_TONTINE_ENROL
     );
 
     private static final TypeReference<Map<String, Object>> MAP_TYPE = new TypeReference<>() {};
@@ -98,6 +106,9 @@ public class RmMobileSyncPushHandler {
     private final CreditCarnetVerificationService creditCarnetVerificationService;
     private final TontineSocietyShareAdjustmentService societyShareAdjustmentService;
     private final RecoveryManagerService recoveryManagerService;
+    private final com.optimize.elykia.carnet.application.RecoveryVisitAndPromiseService recoveryVisitAndPromiseService;
+    private final com.optimize.elykia.carnet.application.RecoveryManagerRemittanceService recoveryManagerRemittanceService;
+    private final com.optimize.elykia.tontine.application.TontineRmEnrolmentService tontineRmEnrolmentService;
 
     public boolean supports(String aggregateType) {
         if (aggregateType == null || aggregateType.isBlank()) {
@@ -117,6 +128,10 @@ public class RmMobileSyncPushHandler {
             case RM_CREDIT_CARNET_VERIFICATION -> handleCreditCarnetVerification(item, payload);
             case RM_SOCIETY_SHARE -> handleSocietyShare(item, payload);
             case RM_CLOSE_CREDIT -> handleCloseCredit(item, payload, username);
+            case RM_FIELD_VISIT -> handleFieldVisit(item, payload, username);
+            case RM_PAYMENT_PROMISE -> handlePaymentPromise(item, payload, username);
+            case RM_CASH_REMITTANCE -> handleCashRemittance(item, payload);
+            case RM_TONTINE_ENROL -> handleTontineEnrol(item, payload);
             default -> throw new CustomValidationException("Type de mutation RM non supporté : " + type);
         };
     }
@@ -306,6 +321,7 @@ public class RmMobileSyncPushHandler {
         closeItem.setAmount(requireDouble(payload, "amount"));
         closeItem.setIsPartial(Boolean.TRUE.equals(bool(payload, "isPartial")));
         closeItem.setReference(str(payload, "reference"));
+        closeItem.setAuthenticityCode(str(payload, "authenticityCode"));
 
         CloseCreditsRequestDto dto = new CloseCreditsRequestDto();
         dto.setItems(List.of(closeItem));
@@ -332,8 +348,119 @@ public class RmMobileSyncPushHandler {
             CreditCloseResultDto success = response.getSuccesses().get(0);
             responsePayload.put("creditReference", success.getCreditReference());
             responsePayload.put("clientName", success.getClientName());
+            if (success.getOperation() != null) {
+                responsePayload.put("operationId", success.getOperation().getId());
+                responsePayload.put("receiptNumber", success.getOperation().getReceiptNumber());
+                responsePayload.put("authenticityCode", success.getOperation().getAuthenticityCode());
+            }
         }
         return applied(item, RM_CLOSE_CREDIT, creditId, seq, responsePayload);
+    }
+
+    private MutationResult handleFieldVisit(MutationItem item, Map<String, Object> payload, String username) {
+        requireAnyAuthority(UserPermissionConstant.RECOVERY_MANAGER, UserPermissionConstant.ADMIN);
+        Long creditId = longVal(payload, "creditId");
+        if (creditId == null) {
+            throw new CustomValidationException("creditId est obligatoire pour une visite terrain RM.");
+        }
+        String channelRaw = payload.get("channel") != null ? payload.get("channel").toString().trim() : "FIELD_VISIT";
+        String outcomeRaw = payload.get("outcome") != null ? payload.get("outcome").toString().trim() : "OTHER";
+        LocalDate visitDate = payload.get("visitDate") != null && !payload.get("visitDate").toString().isBlank()
+                ? LocalDate.parse(payload.get("visitDate").toString().trim().substring(0, 10))
+                : null;
+        java.math.BigDecimal promisedAmount = dbl(payload, "promisedAmount") != null
+                ? java.math.BigDecimal.valueOf(dbl(payload, "promisedAmount"))
+                : null;
+        LocalDate promiseDueDate = payload.get("promiseDueDate") != null && !payload.get("promiseDueDate").toString().isBlank()
+                ? LocalDate.parse(payload.get("promiseDueDate").toString().trim().substring(0, 10))
+                : null;
+        var req = new com.optimize.elykia.carnet.web.dto.RecoveryCrmDtos.CreateVisitRequest(
+                item.aggregateUid(),
+                creditId,
+                visitDate,
+                com.optimize.elykia.carnet.domain.RecoveryVisitChannel.valueOf(channelRaw.toUpperCase(Locale.ROOT)),
+                com.optimize.elykia.carnet.domain.RecoveryVisitOutcome.valueOf(outcomeRaw.toUpperCase(Locale.ROOT)),
+                payload.get("note") != null ? payload.get("note").toString() : null,
+                dbl(payload, "latitude"),
+                dbl(payload, "longitude"),
+                payload.get("photoObjectKey") != null ? payload.get("photoObjectKey").toString() : null,
+                promisedAmount,
+                promiseDueDate
+        );
+        var saved = recoveryVisitAndPromiseService.recordVisit(req, username);
+        Map<String, Object> responsePayload = new LinkedHashMap<>();
+        responsePayload.put("visitId", saved.id());
+        responsePayload.put("creditId", saved.creditId());
+        responsePayload.put("outcome", saved.outcome().name());
+        responsePayload.put("createdPromiseId", saved.createdPromiseId());
+        return applied(item, RM_FIELD_VISIT, saved.id(), 0L, responsePayload);
+    }
+
+    private MutationResult handlePaymentPromise(MutationItem item, Map<String, Object> payload, String username) {
+        requireAnyAuthority(UserPermissionConstant.RECOVERY_MANAGER, UserPermissionConstant.ADMIN);
+        Long creditId = longVal(payload, "creditId");
+        Double amount = requireDouble(payload, "promisedAmount");
+        if (creditId == null || payload.get("dueDate") == null) {
+            throw new CustomValidationException("creditId et dueDate sont obligatoires pour une promesse de paiement.");
+        }
+        LocalDate dueDate = LocalDate.parse(payload.get("dueDate").toString().trim().substring(0, 10));
+        var req = new com.optimize.elykia.carnet.web.dto.RecoveryCrmDtos.CreatePromiseRequest(
+                item.aggregateUid(),
+                creditId,
+                longVal(payload, "visitId"),
+                java.math.BigDecimal.valueOf(amount),
+                dueDate,
+                payload.get("note") != null ? payload.get("note").toString() : null
+        );
+        var saved = recoveryVisitAndPromiseService.createPromise(req, username);
+        Map<String, Object> responsePayload = new LinkedHashMap<>();
+        responsePayload.put("promiseId", saved.id());
+        responsePayload.put("creditId", saved.creditId());
+        responsePayload.put("status", saved.status().name());
+        return applied(item, RM_PAYMENT_PROMISE, saved.id(), 0L, responsePayload);
+    }
+
+    private MutationResult handleCashRemittance(MutationItem item, Map<String, Object> payload) {
+        requireAnyAuthority(UserPermissionConstant.RECOVERY_MANAGER, UserPermissionConstant.ADMIN);
+        Double declared = requireDouble(payload, "declaredAmount");
+        var request = new com.optimize.elykia.carnet.web.dto.RecoveryRemittanceDtos.SubmitRemittanceRequest(
+                java.math.BigDecimal.valueOf(declared),
+                payload.get("ticketingJson") != null ? payload.get("ticketingJson").toString() : null,
+                payload.get("note") != null ? payload.get("note").toString() : null);
+        var saved = recoveryManagerRemittanceService.submitRemittance(request);
+        Map<String, Object> responsePayload = new LinkedHashMap<>();
+        responsePayload.put("remittanceId", saved.id());
+        responsePayload.put("reference", saved.reference());
+        responsePayload.put("authenticityCode", saved.authenticityCode());
+        responsePayload.put("status", saved.status().name());
+        return applied(item, RM_CASH_REMITTANCE, saved.id(), 0L, responsePayload);
+    }
+
+    private MutationResult handleTontineEnrol(MutationItem item, Map<String, Object> payload) {
+        requireAnyAuthority("ROLE_TONTINE_RM_ENROL", UserPermissionConstant.ADMIN);
+        Long clientId = longVal(payload, "clientId");
+        Double dailyStake = requireDouble(payload, "dailyStake");
+        if (clientId == null) {
+            throw new CustomValidationException("clientId est obligatoire pour une inscription tontine RM.");
+        }
+        com.optimize.elykia.tontine.web.dto.TontineMemberDto member = new com.optimize.elykia.tontine.web.dto.TontineMemberDto();
+        member.setClientId(clientId);
+        member.setAmount(dailyStake);
+        if (payload.get("note") != null) {
+            member.setNotes(payload.get("note").toString());
+        }
+        if (payload.get("sessionId") != null) {
+            member.setSessionId(longVal(payload, "sessionId"));
+        }
+        if (payload.get("packOfferId") != null) {
+            member.setTontinePackId(longVal(payload, "packOfferId"));
+        }
+        var saved = tontineRmEnrolmentService.enrol(
+                new com.optimize.elykia.tontine.web.dto.RmEnrolmentDtos.EnrolRequest(member, null));
+        Map<String, Object> responsePayload = new LinkedHashMap<>();
+        responsePayload.put("memberId", saved.id());
+        responsePayload.put("clientId", clientId);
+        return applied(item, RM_TONTINE_ENROL, saved.id(), 0L, responsePayload);
     }
 
     private MutationResult applied(

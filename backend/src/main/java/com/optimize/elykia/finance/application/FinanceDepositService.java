@@ -262,6 +262,10 @@ public class FinanceDepositService {
         if (deposit.getStatus() == FinanceDepositStatus.CANCELLED) {
             return detailOf(deposit);
         }
+        if (deposit.getIdempotencyKey() != null && deposit.getIdempotencyKey().startsWith("rm-remittance:")) {
+            throw new CustomValidationException(
+                    "Ce versement vient d'une remise du chef de recouvrement : il ne s'annule pas depuis la caisse commerciale.");
+        }
         Integer window = cancellationWindowDays(user);
         long elapsed = ChronoUnit.DAYS.between(deposit.getBusinessDate(), LocalDate.now());
         if (window != null && elapsed > window) {

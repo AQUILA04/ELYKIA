@@ -457,6 +457,7 @@ export interface DeclareRemittancePayload extends SubmitRemittancePayload {
 export const MOVEMENT_LABEL: Record<string, string> = {
   COMMERCIAL_DEPOSIT: 'Versement commercial',
   DEPOSIT_REVERSAL: 'Annulation de versement',
+  RM_CASH_REMITTANCE: 'Remise chef de recouvrement',
   SESSION_REMITTANCE: 'Remise de caisse',
   MANAGER_REMITTANCE: 'Remise au coffre',
   BANK_DEPOSIT: 'Versement banque',

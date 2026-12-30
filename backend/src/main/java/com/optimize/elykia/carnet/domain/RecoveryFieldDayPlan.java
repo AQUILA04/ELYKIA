@@ -19,6 +19,9 @@ public class RecoveryFieldDayPlan extends BaseEntity<String> {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Column(name = "agency_id")
+    private Long agencyId;
+
     @Column(name = "recovery_manager_username", nullable = false)
     private String recoveryManagerUsername;
 

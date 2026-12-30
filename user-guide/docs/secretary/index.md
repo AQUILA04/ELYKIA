@@ -13,6 +13,13 @@ Ce guide décrit les écrans du secrétariat dans l’application web.
 
 Après **Vérifier** ou **Accepter après revue**, la commande peut être validée et la vente peut être enregistrée pour ce client. Un client rejeté ne peut plus créer de commande tant que le dossier n’a pas été revu.
 
+## Remises des chefs de recouvrement
+
+1. Ouvrez **Finance & Caisse**, puis **Remises Chefs de recouvrement**.
+2. La liste montre les bordereaux soumis par les chefs, avec le montant attendu et le montant déclaré.
+3. Pour un bordereau en attente, saisissez le montant réellement reçu, puis cliquez sur **Valider**. Pour refuser, saisissez le motif puis **Rejeter**.
+4. **Bordereau** télécharge le PDF. En bas figure la mention **vérif. reçu Elykia**.
+
 ## Inscriptions de l’espace client
 
 1. Ouvrez **Services en ligne**, puis **Inscriptions**.

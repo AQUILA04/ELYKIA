@@ -154,6 +154,23 @@ class FinanceDepositServiceTest {
         verify(cancellations, never()).save(any());
     }
 
+    @Test
+    void cancellingADepositBornFromAnRmRemittanceIsRejectedBeforeTreasuryMoves() {
+        AgencyContext.setCurrentAgencyId(1L);
+        when(users.getCurrentUser()).thenReturn(user);
+        when(user.getPermissions()).thenReturn(Set.of(new UserPermission(UserPermissionConstant.FINANCE_DEPOSIT_CANCEL, true)));
+        FinanceDeposit deposit = received(LocalDate.now());
+        deposit.setIdempotencyKey("rm-remittance:55:COM005");
+        when(deposits.findById(3L)).thenReturn(Optional.of(deposit));
+
+        CustomValidationException error = assertThrows(CustomValidationException.class,
+                () -> service().cancel(3L, new com.optimize.elykia.finance.web.dto.CancelDepositRequest("erreur de saisie")));
+
+        assertTrue(error.getMessage().contains("chef de recouvrement"));
+        verify(treasury, never()).reverseDeposit(any());
+        verify(cancellations, never()).save(any());
+    }
+
     private FinanceDeposit received(LocalDate date) {
         FinanceDeposit deposit = new FinanceDeposit();
         deposit.setId(3L);

@@ -617,6 +617,65 @@
     </div>
   }
 </div>
+@if (!isCollector && (recoveryCase || recoveryVisits.length > 0 || recoveryPromises.length > 0 || isRecoveryManager)) {
+  <div class="cd-full-card a6">
+    <div class="section-title" style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
+      <span>Suivi recouvrement (visites, promesses &amp; contentieux)</span>
+      <span style="display:flex;gap:8px;align-items:center;">
+        @if (recoveryCase) {
+          <span class="badge">{{ recoveryCase.stage }}</span>
+        }
+        <a class="btn-detail" [routerLink]="['/recovery/promises']" [queryParams]="{ creditId: creditId }">
+          Enregistrer visite / promesse
+        </a>
+        <a class="btn-detail" routerLink="/recovery/cases">Dossiers</a>
+      </span>
+    </div>
+    @if (recoveryCase?.escalationReason || recoveryCase?.managerDecision) {
+      <div style="margin-bottom: 12px; font-size: 13px;">
+        @if (recoveryCase?.escalationReason) {
+          <div><strong>Motif d'escalade :</strong> {{ recoveryCase?.escalationReason }}</div>
+        }
+        @if (recoveryCase?.managerDecision) {
+          <div><strong>Décision gestionnaire :</strong> {{ recoveryCase?.managerDecision }}</div>
+        }
+      </div>
+    }
+    @if (recoveryPromises.length > 0) {
+      <div style="margin-bottom: 14px;">
+        <strong>Promesses de paiement ({{ recoveryPromises.length }})</strong>
+        <ul style="margin: 6px 0 0 18px; padding: 0;">
+          @for (p of recoveryPromises; track p.id) {
+            <li>
+              Échéance {{ p.dueDate }} — <strong>{{ p.promisedAmount | number:'1.0-0' }} FCFA</strong>
+              ({{ p.status }})
+              @if (p.note) { — {{ p.note }} }
+            </li>
+          }
+        </ul>
+      </div>
+    }
+    @if (recoveryVisits.length > 0) {
+      <div>
+        <strong>Journal des visites &amp; relances ({{ recoveryVisits.length }})</strong>
+        <ul style="margin: 6px 0 0 18px; padding: 0;">
+          @for (v of recoveryVisits; track v.id) {
+            <li>
+              {{ v.visitDate }} · {{ v.channel }} · <strong>{{ v.outcome }}</strong>
+              ({{ v.recoveryManagerUsername }})
+              @if (v.note) { — {{ v.note }} }
+            </li>
+          }
+        </ul>
+      </div>
+    }
+    @if (!recoveryCase && recoveryVisits.length === 0 && recoveryPromises.length === 0) {
+      <div style="text-align: center; color: var(--text-muted); padding: 12px;">
+        Aucune visite ni promesse de recouvrement enregistrée sur ce crédit.
+      </div>
+    }
+  </div>
+}
 </div>
 }<!-- /page-wrapper -->
 

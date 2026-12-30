@@ -35,6 +35,10 @@ export class CarnetEcartService {
     return this.http.post<CarnetEcartBulkResult>(`${this.apiUrl}/reject`, { keys, note });
   }
 
+  escalate(decisionId: number, note: string): Observable<CarnetEcartOutcome> {
+    return this.http.post<CarnetEcartOutcome>(`${this.apiUrl}/${decisionId}/escalate`, { note });
+  }
+
   revert(decisionId: number): Observable<CarnetEcartOutcome> {
     return this.http.post<CarnetEcartOutcome>(`${this.apiUrl}/${decisionId}/revert`, {});
   }

@@ -106,7 +106,7 @@ La vérification administrative du carnet est une action distincte du contrôle 
 
 ## Piloter le recouvrement terrain
 
-Ouvrez **Rapport Journalier** : un Chef de recouvrement arrive directement sur l’écran **Recouvrement terrain** (adresse `/report/daily/recovery`) ; un gestionnaire y accède par le bouton **Recouvrement terrain** du cockpit, sur la même période. L’écran est réservé au Chef de recouvrement et au gestionnaire.
+Ouvrez **Rapport Journalier** : un Chef de recouvrement arrive directement sur l’écran **Recouvrement terrain** ; un gestionnaire y accède par le bouton **Recouvrement terrain** du cockpit, sur la même période.
 
 * **Période** : **Aujourd’hui**, **Semaine**, **Mois**, ou **Dates** puis **Appliquer**. **Commercial** : vide pour toute l’équipe, ou un commercial. Les filtres restent dans l’adresse de la page.
 * Le Chef de recouvrement ne voit que ses propres chiffres. Le gestionnaire arrive sur **Tous les chefs** et peut choisir un **Chef de recouvrement** dans la liste (voir plus bas).
@@ -168,7 +168,28 @@ Sans chef choisi, la liste **Chef de recouvrement** affiche **Tous les chefs**. 
 
 La ligne **Équipe** totalise les chefs ; sa couverture compte une seule fois un dossier contrôlé par deux chefs. Un point d’attention signale aussi un chef **sans opération depuis 5 jours** ou plus. Le nom d’un chef ouvre sa vue ; choisissez **Tous les chefs** dans la liste pour revenir. L’activité terrain, le détail des opérations et l’export PDF ne s’affichent que pour un chef choisi.
 
-Utilisez l’export uniquement après contrôle de la période et des filtres. Un montant de recouvrement terrain n’est pas automatiquement une remise au gestionnaire : la remise suit son propre circuit de trésorerie.
+Utilisez l’export uniquement après contrôle de la période et des filtres. Un montant de recouvrement terrain fait désormais l'objet d'un **bordereau de remise RM** dédié vers la caisse agence.
+
+## Recouvrement terrain
+
+Dans le module **Ventes & Recouvrement**, ouvrez **Recouvrement terrain**. Les écrans suivants sont disponibles :
+
+| Écran | Utilisation |
+|---|---|
+| **Cockpit Recouvrement** | Balance âgée des retards (1 à 7 jours, 8 à 30, 31 à 60, 61 à 90, plus de 90), dossiers en **pré-recouvrement** (relance avant échéance, sans encaissement), et matrice de risque par commercial et par localité. |
+| **Tournées & Plans du jour** | Préparer ou clôturer la tournée du jour depuis le bureau, synchronisée avec l'application mobile, et consulter l'historique (visites, clôtures, encaissé). |
+| **Promesses & Relances** | Consigner une visite, un appel ou un message WhatsApp/SMS, créer une promesse de paiement et suivre les promesses en cours, tenues ou non tenues. |
+| **Dossiers & Contentieux** | Classer un dossier (à surveiller, injoignable, contesté, contentieux, proposition de passage en perte), l'escalader au gestionnaire et lire la décision. |
+| **Caisse & Remises RM** | Consulter le cash en main ventilé par commercial, soumettre un bordereau de remise à la caisse agence, télécharger les reçus clients et le bordereau PDF, et suivre les demandes d'annulation. En bas du reçu figure la mention **vérif. reçu Elykia**. |
+| **Écarts de carnet** | Consulter les écarts issus de vos propres contrôles (en attente, acceptés, rejetés avec le motif du commercial) et escalader un écart rejeté au gestionnaire. |
+
+Pour remettre les espèces :
+
+1. Ouvrez **Caisse & Remises RM**.
+2. Vérifiez le cash en main et la ventilation par commercial.
+3. Saisissez le montant déclaré, puis cliquez sur **Soumettre le bordereau**.
+4. La caisse agence valide ou rejette le bordereau. Après validation, le commercial voit la remise sur son compte.
+
 
 
 \newpage
@@ -311,13 +332,15 @@ L’onglet **Plus** est le point de contrôle de la journée. Il présente le pl
 | **Actualiser le pack** | Lorsque le périmètre ou les informations téléchargées doivent être renouvelés. |
 | **Changer le plan du jour** | Lorsque les commerciaux ou les localités à traiter changent. L'écran du plan s'ouvre à nouveau pour préparer un nouveau pack. |
 | **Sauvegarder les données** | Pour enregistrer tout de suite une copie du plan, du pack et des opérations encore sur le téléphone. |
+| **Ma rémunération** | Pour consulter vos gains, vos bulletins validés et demander une avance. |
+| **Mon dossier** | Pour relire votre identité et votre contrat actif. |
 | **Mettre à jour l’application** | Pour relancer vous-même la vérification et l’installation. |
 
-Traitez les erreurs affichées avant de recommencer une opération. Une opération placée dans la file est déjà enregistrée localement ; la ressaisie créerait un risque de doublon. La synchronisation priorise les données de contact et les contrôles avant les clôtures, afin de conserver la cohérence du compte rendu terrain.
+Traitez les erreurs affichées avant de recommencer une opération. Une opération placée dans la file est déjà enregistrée localement avec un identifiant unique d’idempotence : même en cas de coupure réseau pendant l’envoi, le serveur reconnaît l’opération et évite tout doublon. La synchronisation envoie toutes les opérations en un lot ordonné (transferts de commerciaux, contacts, contrôles crédit et tontine, vérifications de carnets, part société, puis clôtures) afin de conserver la cohérence du compte rendu terrain.
 
 1. Ouvrez l’onglet **Plus**.
 2. Touchez **Erreurs de synchronisation**. La liste ne reprend que les opérations de votre tournée.
-3. Touchez une ligne pour lire le message, la date et les informations de l’opération.
+3. Touchez une ligne pour lire le message, la date et les informations de l’opération, ou utilisez **Réessayer** après correction pour relancer immédiatement la synchronisation.
 
 Sur **Retards**, **Terrain** et **Clients**, la même erreur est signalée par l’icône d’avertissement sur la ligne concernée. Touchez l’icône pour arriver directement sur ce détail.
 
@@ -326,6 +349,18 @@ Sur **Retards**, **Terrain** et **Clients**, la même erreur est signalée par l
 Si le téléphone a perdu les données de la journée, l’écran de connexion propose **Restaurer une sauvegarde**. La restauration remet le plan du jour, le pack et les opérations encore en attente, tels qu’ils étaient dans la dernière copie enregistrée. Pour garder une copie à jour avant une période à risque, ouvrez **Plus** puis **Sauvegarder les données**. Dès que le réseau revient, **Actualiser le pack** remet le périmètre à jour.
 
 À la fin de **Synchroniser**, l’application enregistre le rapport du jour en PDF sur le téléphone, avec ou sans réseau, que les opérations soient toutes transmises ou qu’une partie ait échoué. Le document reprend les opérations faites dans la journée : le type, le dossier, l’heure et le statut **Sync**, **Local** ou **Échec**. Chaque synchronisation enregistre un nouveau PDF. **Télécharger le rapport du jour** en enregistre un autre.
+
+## Espace RM Complet
+
+Ouvrez **Plus**, puis **Espace RM Complet**. Quatre onglets sont disponibles :
+
+1. **Visite / PTP** : consignez une visite, un appel, un message WhatsApp ou SMS, et une promesse de paiement (montant et date). Hors ligne, la saisie reste sur le téléphone et part à la prochaine synchronisation.
+2. **Caisse** : consultez le solde encaissé en main, ventilé par commercial, puis soumettez le bordereau de remise à la caisse agence. Hors ligne, le bordereau reste en attente d'envoi.
+3. **Écarts** : suivez vos contrôles en écart (en attente, acceptés, rejetés avec le motif du commercial).
+4. **Tontine** : inscrivez un client et suivez la prise en charge par le commercial.
+
+Après un encaissement, le reçu PDF est enregistré sur le téléphone. En bas figure la mention **vérif. reçu Elykia**.
+
 
 
 \newpage
