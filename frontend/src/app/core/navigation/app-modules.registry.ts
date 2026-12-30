@@ -933,6 +933,13 @@ export const APP_MODULES: readonly AppModule[] = [
             permissions: ['ROLE_PAYROLL_SETTINGS', 'ROLE_PAYROLL_AUDIT', 'ROLE_ADMIN'],
           },
           {
+            id: 'equipe.contestations-paie',
+            label: 'Contestations de gains',
+            icon: 'gavel',
+            route: '/equipe/remuneration/disputes',
+            permissions: ['ROLE_PAYROLL_VALIDATE', 'ROLE_PAYROLL_PREPARE', 'ROLE_PAYROLL_AUDIT', 'ROLE_ADMIN'],
+          },
+          {
             id: 'equipe.campagnes-paie',
             label: 'Campagnes de paie',
             icon: 'payments',

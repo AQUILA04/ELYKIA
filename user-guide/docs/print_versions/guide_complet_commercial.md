@@ -798,14 +798,14 @@ flowchart LR
    - Une fois la session clôturée, au moment de la remise en mains propres, cliquez sur **Livrer**. Le bouton est proposé pour une commande en attente comme pour une commande validée, comme sur le mobile.
    - La fenêtre **Livrer la commande** s'ouvre : articles, **Plafond de la commande** (le plus grand du solde prévisionnel et du solde net), **Solde net cotisé**, **Montant de la commande**, puis **Reste à payer** ou **Reliquat à restituer**. Une commande au-dessus du plafond ne peut pas être livrée : réduisez-la.
    - **Confirmer la livraison** n'est possible que si le solde couvre la commande. Sinon, cliquez sur **Réduire la commande** : retirez ou diminuez des articles jusqu'à ce que le total tienne dans le solde, enregistrez, puis cliquez de nouveau sur **Livrer**. Le complément de cotisation au moment de la remise se fait sur l'application mobile.
-   - Après la confirmation, **Télécharger le reçu** donne le reçu de remise : **Total cotisé (net)**, **Total utilisé** et **Total restant**.
+   - Après la confirmation, **Télécharger le reçu** donne le reçu de remise : **Solde net cotisé**, **Total utilisé** et **Total restant**.
    - Cette action déduit définitivement les articles du **stock tontine** du commercial et clôture le dossier du membre. Le commercial doit donc avoir reçu les articles via une demande de stock tontine avant la remise.
    - Tant que la commande n'est pas remise, la fiche indique **Pas encore livrée** à la place de la date de livraison.
    - La fiche conserve la preuve complète : date, commercial ayant servi le client et détail des articles livrés. La date de livraison prévue, si elle a été choisie, s'affiche aussi sous **Livraison prévue le**.
    - Après la clôture, une livraison directe suit le même plafond : le panier peut aller jusqu'au solde prévisionnel de l'année, et la remise attend que le solde disponible couvre ce panier.
 5. **Soldes de la commande** (bloc **Livraison de Fin d'Année** de la fiche et reçu PDF **Télécharger le reçu**) :
    - Avant la remise : **Solde net cotisé** (cotisations moins la part société, compléments inclus), **Montant de la commande**, puis **Reste à payer** si la commande dépasse le solde, ou **Reliquat à restituer** si elle lui est inférieure.
-   - Après la remise : **Total cotisé (net)**, **Total utilisé** et **Total restant** (0 si tout le solde a servi).
+   - Après la remise : **Solde net cotisé**, **Total utilisé** et **Total restant** (0 si tout le solde a servi).
 
 ### Consulter l'ensemble des livraisons (Menu Tontines > Livraison)
 Dans le menu latéral gauche, cliquez sur **Tontines** puis sur **Livraison**. Cet espace centralise toutes les opérations de distribution de l'agence :
@@ -1131,7 +1131,7 @@ Dans la liste de tontine, touchez le nom d'une membre pour ouvrir son carnet :
    * Touchez le bouton **Confirmer la cotisation**.
    * Une boîte de confirmation vous rappelle le montant : touchez **Oui, encaisser**.
 4. **Imprimez le reçu de cotisation** :
-   * Le reçu officiel s'affiche avec le nom de la membre, la somme du jour et le **Total cotisé à ce jour**.
+   * Le reçu officiel s'affiche avec le nom de la membre, la somme du jour et le **Solde net** de la membre.
    * Touchez le bouton bleu **Imprimer** pour donner son ticket papier à la membre.
 
 > **Après la clôture** : la cotisation habituelle n'est plus proposée sur la fiche. Pour un montant manquant au moment de la remise, utilisez **Compléter le solde** depuis la commande ou la livraison. Quand la campagne est terminée pour tout le monde, plus aucun complément n'est possible.
@@ -1184,7 +1184,7 @@ Pendant la campagne, la membre peut déjà choisir ses articles. La remise en ma
 #### Remettre les articles (après la clôture de la session)
 
 * Le panier, en livraison directe comme pour une commande déjà posée, peut aller jusqu'au **solde prévisionnel** de l'année.
-* **Livraison directe** : si vous avez les articles dans votre stock tontine et que le solde disponible couvre le panier, validez en **Livraison directe**. Les articles sortent de votre stock, le dossier passe à **Livré** et vous imprimez le bon de remise. Le bon indique le **Total cotisé (net)**, le **Total utilisé** par la livraison et le **Total restant**.
+* **Livraison directe** : si vous avez les articles dans votre stock tontine et que le solde disponible couvre le panier, validez en **Livraison directe**. Les articles sortent de votre stock, le dossier passe à **Livré** et vous imprimez le bon de remise. Le bon indique le **Solde net cotisé**, le **Total utilisé** par la livraison et le **Total restant**.
 * **Plafond de la commande** : la carte **Livraison** de la fiche affiche le plafond tant que la commande n'est pas livrée. C'est le plus grand du **solde prévisionnel** et du **solde net cotisé**. **Livrée le** n'apparaît qu'une fois la commande remise.
 * **Modifier la commande** : la fiche membre affiche la commande sans la modifier. Tant qu'elle n'est pas livrée, touchez le crayon de la carte **Livraison**, le bouton **Modifier la commande** ou le menu ⋮ : la page **Modifier la commande** s'ouvre. Vous ajustez les quantités avec **−** et **+**, ou touchez **Ajouter un article** : choisissez **Mon stock** (stock tontine) ou **Catalogue**, cherchez l'article, touchez-le. La fenêtre rappelle ce qu'il reste sous le plafond. Touchez ensuite **Enregistrer**. Si la commande est déjà dans une demande de stock, un message l'annonce d'abord : la demande est annulée quand elle ne contient que cette commande, ou la commande en sort quand la demande en regroupe d'autres. Le message **Commande mise à jour** propose **Voir le reçu**, puis vous revenez à la fiche.
   * Au-dessus du plafond, le dépassement s'affiche en rouge et **Enregistrer** reste grisé : réduisez la commande.
@@ -1197,7 +1197,7 @@ Pendant la campagne, la membre peut déjà choisir ses articles. La remise en ma
 * **Si le solde ne couvre pas la commande** : touchez **Compléter le solde** pour encaisser le montant manquant (sans plafond). Après l'enregistrement de la cotisation, le récapitulatif se rouvre avec le nouveau solde. Vous pouvez aussi **réduire la commande** directement dans le récapitulatif avec le bouton **−** de chaque article.
 * **Ajouter un article de mon stock** : à la livraison, seuls les articles de votre stock tontine peuvent être ajoutés. Le bouton **+** et l'ajout s'arrêtent quand votre stock ne couvre plus une unité de plus. Une commande modifiée dans le récapitulatif est enregistrée avant la remise, ou avant d'aller **Compléter le solde**.
 * **Confirmer la livraison** s'active quand le solde couvre la commande, que la commande reste sous le plafond et que votre stock tontine suffit pour chaque article. Si un article manque, réduisez-le ou faites d'abord une demande de stock tontine au magasin. Une commande réduite est enregistrée avec les nouvelles quantités au moment de la livraison.
-* Après la confirmation, le **bon de remise** s'affiche : **Total cotisé (net)**, **Total utilisé** et **Total restant**. Il est enregistré en PDF à l'ouverture. Touchez **Imprimer** pour sortir le ticket ; sans imprimante, le PDF reste sur la tablette et un message l'indique. Le stock tontine n'est décompté qu'à ce moment-là.
+* Après la confirmation, le **bon de remise** s'affiche : **Solde net cotisé**, **Total utilisé** et **Total restant**. Il est enregistré en PDF à l'ouverture. Touchez **Imprimer** pour sortir le ticket ; sans imprimante, le PDF reste sur la tablette et un message l'indique. Le stock tontine n'est décompté qu'à ce moment-là.
 * **Messages d'erreur** : une fenêtre **Opération impossible** (ou **Commande refusée**, **Livraison refusée**) donne la raison en clair, par exemple le plafond et le dépassement. Quand le serveur refuse une saisie, rien n'est enregistré, même hors ligne : corrigez puis recommencez.
 * Lorsque la campagne est terminée pour tout le monde, il n'y a plus de commande, plus de complément et plus de remise.
 

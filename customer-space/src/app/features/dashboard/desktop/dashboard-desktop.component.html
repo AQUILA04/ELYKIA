@@ -44,7 +44,7 @@
           </app-elyk-kpi-card>
           <app-elyk-kpi-card
             label="Épargne tontine"
-            [value]="tontine ? fmt(tontine.totalContribution) : '—'"
+            [value]="tontine ? fmt(tontine.availableContribution) : '—'"
             [hint]="tontineHint()"
             icon="wallet-outline"
             variant="gold">
@@ -95,7 +95,7 @@
         <aside class="balance desk-card elyk-aside-sticky" data-testid="e2e-dashboard-quick-actions">
           <ng-container *ngIf="tontine; else creditAside">
             <p class="balance__eyebrow">Mon solde tontine</p>
-            <strong class="balance__amount" data-testid="e2e-dashboard-tontine-balance">{{ fmt(tontine.totalContribution) }}</strong>
+            <strong class="balance__amount" data-testid="e2e-dashboard-tontine-balance">{{ fmt(tontine.availableContribution) }}</strong>
             <a
               class="balance__cta"
               [routerLink]="['/tontines', tontine.memberId, 'payment']"

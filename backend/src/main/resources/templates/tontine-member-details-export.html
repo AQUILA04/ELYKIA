@@ -42,8 +42,8 @@
     <table class="kpi-grid">
         <tr>
             <td>
-                <div class="kpi-label">Total contribué</div>
-                <div class="kpi-value" th:text="${#numbers.formatDecimal(context.totalContribution, 1, 'WHITESPACE', 0, 'COMMA') + ' F'}">0 F</div>
+                <div class="kpi-label">Solde net</div>
+                <div class="kpi-value" th:text="${#numbers.formatDecimal(context.availableContribution, 1, 'WHITESPACE', 0, 'COMMA') + ' F'}">0 F</div>
             </td>
             <td>
                 <div class="kpi-label">Collectes</div>
@@ -71,10 +71,6 @@
                 <td th:text="${c.reference != null ? c.reference : '—'}">REF</td>
                 <td th:text="${c.commercialUsername}">COM001</td>
                 <td class="text-right" th:text="${#numbers.formatDecimal(c.amount, 1, 'WHITESPACE', 0, 'COMMA') + ' F'}">0 F</td>
-            </tr>
-            <tr class="totals-row" th:if="${!#lists.isEmpty(context.collections)}">
-                <td colspan="3">Total des cotisations</td>
-                <td class="text-right" th:text="${#numbers.formatDecimal(context.collectionsTotal, 1, 'WHITESPACE', 0, 'COMMA') + ' F'}">0 F</td>
             </tr>
         </tbody>
     </table>

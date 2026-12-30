@@ -126,6 +126,7 @@ export function buildTontineOrderBalanceLines(
   const dueTitle = balance.amountDue > 0 ? raw.due : raw.refundable;
   const last = balance.amountDue > 0 ? balance.amountDue : balance.refundableBalance;
   return [
+    { text: padRow(label(raw.net), `${formatAmount(balance.netContribution)} F`) },
     { text: padRow(label(raw.total), `${formatAmount(balance.orderTotal)} F`) },
     { text: '-'.repeat(COLS) },
     { text: center(label(dueTitle).toUpperCase(), COLS) },

@@ -81,7 +81,7 @@
 
       <article class="glance__card" *ngIf="tontine() as member">
         <p class="glance__label">{{ member.sessionName || ('Tontine ' + member.sessionYear) }}</p>
-        <strong>{{ fmt(member.totalContribution) }}</strong>
+        <strong>{{ fmt(member.availableContribution) }}</strong>
       </article>
 
       <article class="glance__card" *ngIf="dashboard()!.nextPaymentAmount > 0">

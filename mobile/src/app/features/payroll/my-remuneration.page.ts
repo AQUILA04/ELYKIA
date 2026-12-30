@@ -8,6 +8,7 @@ import { AuthService } from '../../core/services/auth.service';
 import { RemunerationMirrorService } from '../../core/services/remuneration-mirror.service';
 import {
   PayrollDailyEarningCopy,
+  PayrollDisputeCopy,
   PayrollMirrorRepository,
   PayrollPayslipCopy,
   PayrollSummaryCopy,
@@ -74,9 +75,53 @@ function serverDayVolumes(json: string | null | undefined, today: string): DayVo
                 <p>dont {{ day.pendingAmount | number:'1.0-0' }} F en attente du versement à la caisse</p>
               }
             </ion-label>
+            @if (!hasOpenDispute(day)) {
+              <ion-button slot="end" fill="outline" (click)="startDispute(day)" [attr.data-testid]="'e2e-payroll-dispute-' + day.id">
+                Contester
+              </ion-button>
+            }
           </ion-item>
         }
       </ion-list>
+
+      @if (disputedDay) {
+        <div data-testid="e2e-payroll-dispute-form">
+          <h2>Contester le gain du {{ disputedDay.businessDate }}</h2>
+          <label>Motif de la contestation
+            <input type="text" maxlength="600" [(ngModel)]="disputeReason" />
+          </label>
+          <label>Montant attendu (facultatif)
+            <input type="number" min="0" [(ngModel)]="disputeExpected" />
+          </label>
+          <ion-button expand="block" [disabled]="submittingDispute || !disputeReason.trim()" (click)="submitDispute()">
+            Envoyer la contestation
+          </ion-button>
+          <ion-button fill="clear" (click)="disputedDay = null">Annuler</ion-button>
+        </div>
+      }
+
+      @if (disputes.length > 0) {
+        <h2>Mes contestations</h2>
+        <ion-list>
+          @for (dispute of disputes; track dispute.localId) {
+            <ion-item>
+              <ion-label class="ion-text-wrap">
+                <h3>{{ dispute.businessDate }} · {{ disputeStatusLabel(dispute) }}</h3>
+                <p>{{ dispute.reason }}</p>
+                @if (dispute.lastError) {
+                  <p>{{ dispute.lastError }}</p>
+                }
+                @if (dispute.resolutionNote) {
+                  <p>Réponse : {{ dispute.resolutionNote }}</p>
+                }
+                @if (dispute.adjustmentAmount) {
+                  <p>Ajustement accordé : {{ dispute.adjustmentAmount | number:'1.0-0' }} F</p>
+                }
+              </ion-label>
+            </ion-item>
+          }
+        </ion-list>
+      }
 
       <h2>Mes bulletins</h2>
       <ion-list>
@@ -120,6 +165,11 @@ export class MyRemunerationPage implements OnInit {
   advanceAmount = 25000;
   advanceReason = '';
   submittingAdvance = false;
+  disputes: PayrollDisputeCopy[] = [];
+  disputedDay: PayrollDailyEarningCopy | null = null;
+  disputeReason = '';
+  disputeExpected: number | null = null;
+  submittingDispute = false;
 
   constructor(
     private readonly auth: AuthService,
@@ -172,6 +222,48 @@ export class MyRemunerationPage implements OnInit {
     }
   }
 
+  hasOpenDispute(day: PayrollDailyEarningCopy): boolean {
+    return this.disputes.some(d => d.dailyEarningId === day.id && d.status === 'OPEN' && d.syncStatus !== 'ERROR');
+  }
+
+  disputeStatusLabel(dispute: PayrollDisputeCopy): string {
+    if (dispute.syncStatus === 'PENDING') {
+      return 'À envoyer';
+    }
+    if (dispute.syncStatus === 'ERROR') {
+      return 'Refusée à l\'envoi';
+    }
+    return { OPEN: 'En attente', APPROVED: 'Acceptée', REJECTED: 'Rejetée' }[dispute.status];
+  }
+
+  startDispute(day: PayrollDailyEarningCopy): void {
+    this.disputedDay = day;
+    this.disputeReason = '';
+    this.disputeExpected = null;
+  }
+
+  async submitDispute(): Promise<void> {
+    if (!this.disputedDay || this.submittingDispute) {
+      return;
+    }
+    this.submittingDispute = true;
+    try {
+      const expected = this.disputeExpected == null || String(this.disputeExpected) === ''
+        ? null
+        : Number(this.disputeExpected);
+      const result = await this.remuneration.requestDispute(this.disputedDay, this.disputeReason, expected);
+      await this.feedback.success(result === 'SENT'
+        ? 'Contestation envoyée.'
+        : 'Contestation gardée sur le téléphone. Elle partira à la synchronisation.');
+      this.disputedDay = null;
+    } catch (error) {
+      await this.feedback.error(error, { fallback: 'Contestation refusée.' });
+    } finally {
+      this.submittingDispute = false;
+      await this.loadLocal();
+    }
+  }
+
   async openPdf(slip: PayrollPayslipCopy): Promise<void> {
     try {
       const path = await this.remuneration.openPayslipPdf(slip.id);
@@ -193,6 +285,7 @@ export class MyRemunerationPage implements OnInit {
     this.summary = await this.mirror.getSummary(username, month);
     this.daily = (await this.mirror.listDailyEarnings(username)).filter(d => d.businessDate.startsWith(month));
     this.payslips = await this.mirror.listPayslips(username);
+    this.disputes = await this.mirror.listDisputes(username);
     const todayRow = await this.mirror.getDailyEarning(username, today);
     this.todayStatus = todayRow?.status ?? '';
     this.todayFrozen = todayRow?.status === 'FROZEN';
