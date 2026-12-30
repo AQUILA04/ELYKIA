@@ -3203,6 +3203,8 @@ L'objectif est d'avoir une courbe verte qui suit toujours de très près la cour
 <h3 id="c-droit-a-lerreur-corriger-ou-annuler-une-vente">C. Droit à l'erreur (Corriger ou annuler une vente)</h3>
 <p>Vous vous êtes trompé d'article ou de quantité ? Pas de panique :
 * Tant que la vente porte le badge <strong>Local</strong> (non synchronisée), ouvrez la vente et touchez <strong>Modifier</strong> pour corriger, ou touchez la corbeille rouge <strong>Supprimer</strong>.
+* En modifiant, chaque article déjà vendu garde son prix. Le <strong>Stock disponible</strong> affiché compte ce que vous avez sur vous, plus ce que cette vente contient déjà.
+* La correction n'est plus possible si la vente est déjà partie au serveur ou en cours d'envoi, ou si un recouvrement est enregistré dessus. L'application vous indique le motif.
 * En cas de suppression, la dette de la cliente est effacée et <strong>les articles retournent automatiquement dans votre stock sur le téléphone</strong> !</p>
 <hr />
 <h2 id="4-module-recouvrement-encaisser-les-mises-journalieres">4. Module Recouvrement : encaisser les mises journalières</h2>
@@ -3308,7 +3310,7 @@ L'objectif est d'avoir une courbe verte qui suit toujours de très près la cour
 <li><strong>Le montant habituel est déjà renseigné</strong> :</li>
 <li>Si la membre donne son montant habituel, vous n'avez rien à modifier.</li>
 <li>Si elle donne le double ou une avance, vous pouvez changer le montant au clavier.</li>
-<li><strong>Vérifiez les deux dates</strong> : l'écran affiche la <strong>date de cotisation</strong> et la <strong>date de réception</strong>. Pour une cotisation du jour, les deux dates sont celles du jour.</li>
+<li><strong>Vérifiez les deux dates</strong> : l'écran affiche la <strong>date de cotisation</strong> et la <strong>date de réception</strong>. Pour une cotisation du jour, les deux dates sont celles du jour. Une cotisation saisie sans réseau garde ces dates quand elle part plus tard à la synchronisation.</li>
 <li><strong>Validez l'argent reçu</strong> :</li>
 <li>Touchez le bouton <strong>Confirmer la cotisation</strong>.</li>
 <li>Une boîte de confirmation vous rappelle le montant : touchez <strong>Oui, encaisser</strong>.</li>
@@ -3339,7 +3341,7 @@ L'objectif est d'avoir une courbe verte qui suit toujours de très près la cour
 <li><strong>Après la clôture</strong> : l'écran s'ouvre sur <strong>Mon stock tontine</strong>. La <strong>Livraison directe</strong> ne se fait qu'à partir de votre stock, puisque la remise le décompte. Une <strong>Commande</strong> peut venir du stock ou du <strong>Catalogue général</strong>.</li>
 <li>Dans <strong>Mon stock tontine</strong>, chaque article indique <strong>Disponible</strong>, puis <strong>Réservé</strong> (quantité déjà commandée par vos autres membres pas encore livrés) et <strong>Libre</strong> (ce qui reste après ces commandes). Ces chiffres sont indicatifs : ils ne bloquent rien. <strong>Libre : 0</strong> en orange signale qu'il faudra une nouvelle demande de stock pour servir tout le monde.</li>
 <li>Les prix affichés sont ceux de la grille tontine de l’agence. Si cette grille n’est pas disponible, un message l’indique et l’article ne s’ajoute pas au panier.</li>
-<li>Touchez <strong>+</strong> pour ajouter les articles. Si l'article a plusieurs offres (unité, gros, demi-gros ou une offre libre), choisissez-la dans la liste avant d'augmenter la quantité.</li>
+<li>Touchez <strong>+</strong> pour ajouter les articles. Si l'article a plusieurs offres (unité, gros, demi-gros ou une offre libre), choisissez-la dans la liste avant d'augmenter la quantité. Le prix d'un pack affiché dans la liste et dans le panier est celui de la grille tontine de l'agence (le prix du pack s'il y est défini, sinon le prix unitaire multiplié par le nombre d'articles du pack), le même que celui enregistré par l'agence.</li>
 <li>Pour revoir ce que vous avez choisi, touchez <strong>Panier</strong> en bas de l'écran : la liste affiche chaque article avec sa quantité et le total. Vous pouvez y ajouter ou retirer une unité, ou supprimer une ligne.</li>
 <li>Le panier peut dépasser le solde déjà encaissé. Il ne peut pas dépasser le <strong>plafond</strong> : le <strong>solde prévisionnel</strong>, ou le <strong>solde disponible</strong> s'il est plus élevé (par exemple une membre qui a déjà cotisé 40 000 alors que l'estimation est de 39 000 peut commander jusqu'à 40 000). Au-delà, <strong>Valider</strong> reste indisponible : retirez ou diminuez des articles.</li>
 <li><strong>Si le solde déjà encaissé ne couvre pas le panier</strong> :</li>
@@ -3355,7 +3357,7 @@ L'objectif est d'avoir une courbe verte qui suit toujours de très près la cour
 <li>Touchez <strong>Valider</strong>, puis <strong>Commande</strong>. La fenêtre de confirmation propose une <strong>date de livraison prévue</strong>, facultative : choisissez le jour convenu avec la membre, ou laissez le champ vide. Touchez <strong>Confirmer</strong> : le dossier passe au statut <strong>Commande</strong> et votre stock n'est pas encore touché.</li>
 <li>La date prévue s'affiche sur le reçu de commande et sur la fiche de la membre (<strong>Livraison prévue le</strong>). Elle est transmise à l'agence à la synchronisation.</li>
 <li>L'aperçu du reçu s'ouvre. Il reprend la référence, la date, la membre, les articles avec leur nom complet, les quantités et le montant de la commande. Un code discret en bas du reçu permet de le vérifier plus tard dans Elykia.</li>
-<li>Sous le montant, le reçu indique le <strong>Solde net cotisé</strong> de la membre, puis :</li>
+<li>Sous le montant de la commande, le reçu indique ensuite, sans le solde cotisé :</li>
 <li><strong>Reste à payer</strong> quand la commande dépasse ce solde : c'est le complément à encaisser avant la remise ;</li>
 <li><strong>Reliquat à restituer</strong> quand la commande est inférieure au solde : c'est ce qui reste à la membre après la remise.</li>
 <li>La fiche de la membre affiche les mêmes montants sous le total de la commande. Pendant <strong>Modifier la commande</strong>, ils suivent le nouveau total.</li>
@@ -3363,7 +3365,7 @@ L'objectif est d'avoir une courbe verte qui suit toujours de très près la cour
 <li>Touchez <strong>Imprimer</strong> pour sortir le ticket sur l'imprimante de ceinture. Si l'imprimante n'est pas disponible, le reçu est enregistré en PDF, un message indique où, et l'aperçu se ferme. Touchez <strong>Fermer</strong> pour revenir au tableau de bord.</li>
 <li>Le code est reconnu dans Elykia une fois la commande transmise à l'agence.</li>
 <li>Pendant la session ouverte, l'option <strong>Livraison directe</strong> apparaît grisée : la remise attend la clôture de la session.</li>
-<li>Ensuite, préparez vos cartons au dépôt (demande de stock tontine) pour être prêt le jour de la remise.</li>
+<li>Ensuite, préparez vos cartons au dépôt (demande de stock tontine) pour être prêt le jour de la remise. Si l'envoi de la demande échoue faute de réseau, renvoyez la même saisie sans quitter l'écran : une seule demande est créée.</li>
 <li>Pour imprimer à nouveau, ouvrez la fiche de la membre et touchez <strong>Imprimer le reçu</strong>. Après une modification, le message <strong>Commande mise à jour</strong> propose <strong>Voir le reçu</strong>.</li>
 </ul>
 <h4 id="remettre-les-articles-apres-la-cloture-de-la-session">Remettre les articles (après la clôture de la session)</h4>
@@ -3385,6 +3387,7 @@ L'objectif est d'avoir une courbe verte qui suit toujours de très près la cour
 <li>le <strong>Plafond de la commande</strong>, le <strong>Solde net cotisé</strong>, le <strong>Montant de la commande</strong>, puis le <strong>Reste à payer</strong> ou le <strong>Reliquat à restituer</strong>.</li>
 <li><strong>Si le solde ne couvre pas la commande</strong> : touchez <strong>Compléter le solde</strong> pour encaisser le montant manquant (sans plafond). Après l'enregistrement de la cotisation, le récapitulatif se rouvre avec le nouveau solde. Vous pouvez aussi <strong>réduire la commande</strong> directement dans le récapitulatif avec le bouton <strong>−</strong> de chaque article.</li>
 <li><strong>Ajouter un article de mon stock</strong> : à la livraison, seuls les articles de votre stock tontine peuvent être ajoutés. Le bouton <strong>+</strong> et l'ajout s'arrêtent quand votre stock ne couvre plus une unité de plus. Une commande modifiée dans le récapitulatif est enregistrée avant la remise, ou avant d'aller <strong>Compléter le solde</strong>.</li>
+<li><strong>Article épuisé</strong> : quand votre stock tontine ne couvre plus un article, ses substituts de la même catégorie sont proposés sous son nom, dans la fenêtre d'ajout et avec <strong>Voir les substituts</strong> dans le récapitulatif de livraison. Seuls les substituts présents dans votre stock tontine sont listés. Le substitut garde son propre prix et se compte à l'unité. La liste vient de la dernière synchronisation : elle reste disponible sans réseau.</li>
 <li><strong>Confirmer la livraison</strong> s'active quand le solde couvre la commande, que la commande reste sous le plafond et que votre stock tontine suffit pour chaque article. Si un article manque, réduisez-le ou faites d'abord une demande de stock tontine au magasin. Une commande réduite est enregistrée avec les nouvelles quantités au moment de la livraison.</li>
 <li>Après la confirmation, le <strong>bon de remise</strong> s'affiche : <strong>Total cotisé (net)</strong>, <strong>Total utilisé</strong> et <strong>Total restant</strong>. Il est enregistré en PDF à l'ouverture. Touchez <strong>Imprimer</strong> pour sortir le ticket ; sans imprimante, le PDF reste sur la tablette et un message l'indique. Le stock tontine n'est décompté qu'à ce moment-là.</li>
 <li><strong>Messages d'erreur</strong> : une fenêtre <strong>Opération impossible</strong> (ou <strong>Commande refusée</strong>, <strong>Livraison refusée</strong>) donne la raison en clair, par exemple le plafond et le dépassement. Quand le serveur refuse une saisie, rien n'est enregistré, même hors ligne : corrigez puis recommencez.</li>

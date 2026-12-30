@@ -11,6 +11,7 @@ import {
 } from './sync-v2.models';
 import { SyncOutboxRepository } from './sync-outbox.repository';
 import { generateUuidV7 } from './uid.util';
+import { SyncedSubstituteLink, replaceLocalSubstituteStatements } from '../services/article-substitute.service';
 
 const ENTITY_TABLE_MAP: Partial<Record<SyncEntityType, string>> = {
   PARAMETER: 'parameters',
@@ -222,7 +223,10 @@ export class SyncApplierService {
           values: [p['key'], p['value'] ?? null, p['description'] ?? null, now]
         }];
 
-      case 'ARTICLE':
+      case 'ARTICLE': {
+        const substitutes = Array.isArray(p['substitutes'])
+          ? replaceLocalSubstituteStatements(record.uid, p['substitutes'] as SyncedSubstituteLink[])
+          : [];
         return [buildGuardedUpsert({
           table: 'articles',
           columns: [
@@ -240,7 +244,8 @@ export class SyncApplierService {
             1, now, record.serverSeq, 'SYNCED'
           ],
           forceAcceptServerAck: forceAck
-        })];
+        }), ...substitutes];
+      }
 
       case 'LOCALITY':
         return [buildGuardedUpsert({
@@ -259,7 +264,13 @@ export class SyncApplierService {
         })];
 
       case 'COMMERCIAL_STOCK':
-        return [buildGuardedUpsert({
+        // Un rafraîchissement en ligne écrit des positions sans `uid` : la position reçue les remplace,
+        // sinon le même article compterait deux fois.
+        return [{
+          statement: `DELETE FROM commercial_stock_items
+            WHERE uid IS NULL AND articleId = ? AND commercialUsername = ? AND COALESCE(activityType, 'CREDIT') = ?`,
+          values: [p['articleUid'], p['commercialUsername'] ?? '', p['activityType'] ?? 'CREDIT']
+        }, buildGuardedUpsert({
           table: 'commercial_stock_items',
           pkColumn: 'uid',
           columns: [
@@ -475,13 +486,14 @@ export class SyncApplierService {
             columns: [
               'id', 'serverId', 'tontineSessionId', 'code', 'name', 'retailValue',
               'packPrice', 'discountAmount', 'associatedDailyStake', 'quota',
-              'enrolledCount', 'status', 'serverSeq', 'syncState'
+              'enrolledCount', 'status', 'enrollmentStartDate', 'enrollmentEndDate', 'serverSeq', 'syncState'
             ],
             values: [
               record.uid, record.serverId, p['tontineSessionUid'] ?? null, p['code'] ?? '',
               p['name'] ?? '', p['retailValue'] ?? 0, p['packPrice'] ?? 0,
               p['discountAmount'] ?? 0, p['associatedDailyStake'] ?? 0, p['quota'] ?? null,
-              p['enrolledCount'] ?? 0, p['status'] ?? 'PUBLISHED', record.serverSeq, 'SYNCED'
+              p['enrolledCount'] ?? 0, p['status'] ?? 'PUBLISHED',
+              p['enrollmentStartDate'] ?? null, p['enrollmentEndDate'] ?? null, record.serverSeq, 'SYNCED'
             ],
             forceAcceptServerAck: forceAck
           })
@@ -585,16 +597,22 @@ export class SyncApplierService {
           for (const it of items) {
             stmts.push({
               statement: `INSERT INTO tontine_delivery_items (
-                id, tontineDeliveryId, articleId, quantity, unitPrice, totalPrice, substitutedFromArticleId
-              ) VALUES (?, ?, ?, ?, ?, ?, ?)
+                id, tontineDeliveryId, articleId, quantity, unitPrice, totalPrice, substitutedFromArticleId,
+                salePackMode, packCount, unitsPerPack, packLabel
+              ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
               ON CONFLICT(id) DO UPDATE SET
                 quantity = excluded.quantity,
                 unitPrice = excluded.unitPrice,
-                totalPrice = excluded.totalPrice`,
+                totalPrice = excluded.totalPrice,
+                salePackMode = excluded.salePackMode,
+                packCount = excluded.packCount,
+                unitsPerPack = excluded.unitsPerPack,
+                packLabel = excluded.packLabel`,
               values: [
                 it.uid ?? generateUuidV7(), record.uid, it.articleUid ?? null,
                 it.quantity ?? 0, it.unitPrice ?? 0, it.totalPrice ?? 0,
-                it.substitutedFromArticleId ?? null
+                it.substitutedFromArticleId ?? null,
+                it.salePackMode ?? null, it.packCount ?? null, it.unitsPerPack ?? null, it.packLabel ?? null
               ]
             });
           }
@@ -677,6 +695,7 @@ export class SyncApplierService {
       formulaType: p['formulaType'] ?? 'FREE',
       packName: p['packName'] ?? null,
       packPrice: p['packPrice'] ?? null,
+      packsJson: JSON.stringify(p['packs'] ?? []),
       membershipFeeAmount: p['membershipFeeAmount'] ?? 0,
       membershipFeeSource: p['membershipFeeSource'] ?? null
     };

@@ -85,6 +85,18 @@ describe('DeliveryCreationPage article source and reservation', () => {
       expect(instance.selectedOfferValue('7', '7', 200)).toBe('PACK:18');
     });
 
+    it('prices a pack from the tontine grid, not from the catalogue credit price', () => {
+      const instance = cartPage();
+      (instance as any).gridRows = new Map([['7', { articleId: 7, unitPrice: 200, packMode: null, packPrice: null }]]);
+      (instance as any).applyGridToOffers('7');
+      instance.onOfferChange('7', '7', 'PACK:18', 200, 'Bella', 1000000);
+
+      instance.increaseCatalogueQuantity(article);
+
+      expect(instance.cartLines[0].unitPrice).toBe(3600);
+      expect(instance.vm.usedBudget).toBe(3600);
+    });
+
     it('caps the pack quantity to the stock available in packs', () => {
       const instance = cartPage();
       instance.onOfferChange('7', 's1', 'PACK:18', 200, 'Bella', 40, 's1');

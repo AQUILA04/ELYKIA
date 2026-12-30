@@ -49,18 +49,33 @@
       </ion-card-content>
     </ion-card>
 
-    <p class="elyk-quarter-title">Montant par échéance</p>
+    <ng-container *ngIf="!isEditMode && offers.length > 0">
+      <p class="elyk-quarter-title">Packs (aucun : formule libre)</p>
+      <ion-card class="elyk-card" data-testid="e2e-tontine-registration-packs">
+        <ion-card-content>
+          <ion-item lines="none" *ngFor="let offer of offers">
+            <ion-checkbox labelPlacement="end" justify="start" [checked]="isPackSelected(offer)"
+              (ionChange)="togglePack(offer)">
+              {{ offer.name }} · {{ offer.associatedDailyStake }} FCFA par jour
+            </ion-checkbox>
+          </ion-item>
+        </ion-card-content>
+      </ion-card>
+    </ng-container>
+
+    <p class="elyk-quarter-title">Mise par jour</p>
     <ion-card class="elyk-card">
       <ion-card-content>
         <ion-item class="elyk-field amount-input" lines="none">
-          <ion-input type="number" formControlName="amount" placeholder="Entrez le montant" min="100" max="50000000" step="100">
+          <ion-input type="number" formControlName="amount" placeholder="Entrez le montant" min="100" max="50000000" step="100"
+            [readonly]="selectedPacks.length > 0">
           </ion-input>
           <span class="currency" slot="end">FCFA</span>
         </ion-item>
         <div class="error-message"
           *ngIf="registrationForm.get('amount')?.invalid && registrationForm.get('amount')?.touched">
           <ion-icon name="alert-circle-outline"></ion-icon>
-          <span>Le montant est requis et doit être supérieur à 0</span>
+          <span>La mise est d’au moins 100 FCFA par jour</span>
         </div>
       </ion-card-content>
     </ion-card>

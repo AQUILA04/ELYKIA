@@ -1,5 +1,5 @@
-import { Component, OnInit, OnDestroy } from '@angular/core';
-import { FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { Component, OnInit, OnDestroy, inject } from '@angular/core';
+import { AbstractControl, FormBuilder, FormGroup, ValidationErrors, Validators } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { NavController, ModalController, AlertController, LoadingController } from '@ionic/angular';
 import { Store } from '@ngrx/store';
@@ -19,6 +19,11 @@ import { selectAuthUser } from 'src/app/store/auth/auth.selectors';
 import { loadTontineMembers } from 'src/app/store/tontine/tontine.actions';
 import { DailyConsentGuardService } from 'src/app/features/daily-consent/daily-consent-guard.service';
 import { DailyConsentStateService } from 'src/app/core/daily-consent/daily-consent-state.service';
+
+import { isOfferOpen, MemberPack, totalDailyStake } from '../../member-packs';
+import { LocalTontinePack, TontinePackRepository } from '../../../../core/repositories/tontine-pack.repository';
+
+const MIN_DAILY_STAKE = 100;
 
 @Component({
     selector: 'app-member-registration',
@@ -50,6 +55,10 @@ export class MemberRegistrationPage implements OnInit, OnDestroy {
         { value: 'FUTURE_ONLY', label: 'Mois futurs uniquement' },
         { value: 'GLOBAL', label: 'Rétroactif (Tout recalculer)' }
     ];
+
+    offers: LocalTontinePack[] = [];
+    selectedPacks: MemberPack[] = [];
+    private readonly packRepo = inject(TontinePackRepository);
 
     constructor(
         private fb: FormBuilder,
@@ -76,6 +85,7 @@ export class MemberRegistrationPage implements OnInit, OnDestroy {
             .subscribe(session => {
                 if (session) {
                     this.sessionId = session.id;
+                    void this.loadOffers(session.id);
                     this.staffFee = Number(session.membershipFeeStaff ?? 0);
                 }
             });
@@ -163,10 +173,44 @@ export class MemberRegistrationPage implements OnInit, OnDestroy {
     private initializeForm() {
         this.registrationForm = this.fb.group({
             frequency: ['DAILY', Validators.required],
-            amount: [null, [Validators.required, Validators.min(0)]],
+            amount: [null, [Validators.required,
+                (control: AbstractControl) => this.validateDailyStake(control.value)]],
             notes: [''],
             updateScope: ['CURRENT_AND_FUTURE']
         });
+    }
+
+    /** 100 FCFA par jour au minimum ; une ancienne mise inchangée reste acceptée. */
+    private validateDailyStake(value: unknown): ValidationErrors | null {
+        if (value === null || value === undefined || value === '') return null;
+        if (this.isEditMode && Number(value) === this.initialAmount) return null;
+        return Number(value) >= MIN_DAILY_STAKE ? null : { minStake: true };
+    }
+
+    private async loadOffers(sessionId: string): Promise<void> {
+        const today = new Date().toISOString().substring(0, 10);
+        const offers = await this.packRepo.listPublished(sessionId);
+        this.offers = offers.filter(offer => isOfferOpen(offer, today));
+        this.selectedPacks = [];
+    }
+
+    isPackSelected(offer: LocalTontinePack): boolean {
+        return this.selectedPacks.some(pack => pack.packUid === String(offer.id));
+    }
+
+    togglePack(offer: LocalTontinePack): void {
+        const uid = String(offer.id);
+        this.selectedPacks = this.isPackSelected(offer)
+            ? this.selectedPacks.filter(pack => pack.packUid !== uid)
+            : [...this.selectedPacks, {
+                packUid: uid,
+                packServerId: offer.serverId ?? null,
+                name: offer.name,
+                dailyStake: Number(offer.associatedDailyStake)
+            }];
+        if (this.selectedPacks.length > 0) {
+            this.registrationForm.get('amount')?.setValue(totalDailyStake(this.selectedPacks));
+        }
     }
 
     async selectClient() {
@@ -201,6 +245,16 @@ export class MemberRegistrationPage implements OnInit, OnDestroy {
         return parts.join(' • ');
     }
 
+
+    private packFields(): Partial<TontineMember> {
+        if (this.selectedPacks.length === 0) return {};
+        return {
+            tontinePackId: this.selectedPacks[0].packServerId ?? null,
+            formulaType: 'PACK',
+            packName: this.selectedPacks[0].name,
+            packsJson: JSON.stringify(this.selectedPacks)
+        };
+    }
 
     async onSubmit() {
         if (!this.selectedClient) {
@@ -304,7 +358,8 @@ export class MemberRegistrationPage implements OnInit, OnDestroy {
                 membershipFeeSource: 'STAFF',
                 membershipFeeConfirmed: this.staffFee > 0 ? this.feeConfirmed : false,
                 notes: formValue.notes || null,
-                operationConsentCode: this.dailyConsentState.getActiveConsentCode() ?? undefined
+                operationConsentCode: this.dailyConsentState.getActiveConsentCode() ?? undefined,
+                ...this.packFields()
             };
 
             await loading.dismiss();

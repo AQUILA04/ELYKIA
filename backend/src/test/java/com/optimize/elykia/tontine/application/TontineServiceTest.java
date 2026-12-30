@@ -1116,4 +1116,85 @@ class TontineServiceTest {
         when(user.is(UserProfilConstant.PROMOTER)).thenReturn(false);
         return user;
     }
+
+    @Test
+    void recordCollection_offlineCaptureKeepsItsDayWhenSynchronisedLater() {
+        LocalDate today = LocalDate.now();
+        LocalDate capturedOn = today.minusDays(3);
+        TontineSession activeSession = session(10L, today.getYear(), TontineSessionStatus.ACTIVE);
+        activeSession.setStartDate(capturedOn.minusDays(30));
+        activeSession.setEndDate(today.plusDays(30));
+        Client client = new Client();
+        client.setId(9L);
+        client.setTontineCollector("COM015");
+        TontineMember member = member(TontineMemberDeliveryStatus.SESSION_INPROGRESS);
+        member.setId(50L);
+        member.setClient(client);
+        member.setTontineSession(activeSession);
+        member.setAmount(TontineMoney.of(1000.0));
+
+        User promoter = promoterOnly("COM015");
+        when(tontineMemberRepository.findById(50L)).thenReturn(Optional.of(member));
+        when(userService.getCurrentUser()).thenReturn(promoter);
+        when(allocationPolicyResolver.resolve()).thenReturn(allocationPolicy);
+        when(tontineCollectionRepository.findByTontineMember_IdAndStateOrderByCollectionDateAscIdAsc(
+                50L, State.ENABLED)).thenReturn(List.of());
+        ArgumentCaptor<TontineCollection> saved = ArgumentCaptor.forClass(TontineCollection.class);
+        when(tontineCollectionRepository.save(saved.capture())).thenAnswer(inv -> {
+            TontineCollection c = inv.getArgument(0);
+            c.setId(100L);
+            c.setCreatedDate(LocalDateTime.now());
+            return c;
+        });
+
+        TontineCollectionDto dto = new TontineCollectionDto();
+        dto.setMemberId(50L);
+        dto.setAmount(500.0);
+        dto.setReference("mobile-uuid-1");
+        dto.setCotisationDate(capturedOn);
+        dto.setReceivedOn(capturedOn);
+        dto.setOperationDate(capturedOn.atTime(17, 30));
+
+        service.recordCollection(dto);
+
+        assertEquals(capturedOn, saved.getValue().getCotisationDate());
+        assertEquals(capturedOn, saved.getValue().getReceivedOn());
+        assertEquals(capturedOn.atTime(17, 30), saved.getValue().getCollectionDate());
+    }
+
+    @Test
+    void registerMember_refusesFreeStakeUnderHundredPerDay() {
+        int year = LocalDate.now().getYear();
+        TontineSession session = session(1L, year, TontineSessionStatus.ACTIVE);
+        Client client = new Client();
+        client.setId(55L);
+        client.setCollector("COM001");
+        client.setTontineCollector("COM001");
+        when(clientService.getById(55L)).thenReturn(client);
+        when(tontineSessionRepository.findByYearAndKind(year, TontineSessionKind.ANNUAL)).thenReturn(Optional.of(session));
+        when(tontineMemberRepository.findByTontineSession_IdAndClient_IdAndState(session.getId(), 55L, State.ENABLED))
+                .thenReturn(Optional.empty());
+
+        TontineMemberDto dto = new TontineMemberDto();
+        dto.setClientId(55L);
+        dto.setAmount(99.0);
+        dto.setFrequency(com.optimize.elykia.tontine.domain.TontineMemberFrequency.WEEKLY);
+
+        assertThrows(CustomValidationException.class, () -> service.registerMember(dto));
+        verify(tontineMemberRepository, never()).save(any(TontineMember.class));
+    }
+
+    @Test
+    void updateMember_refusesNewStakeUnderHundredPerDay() {
+        TontineMember member = new TontineMember();
+        member.setId(100L);
+        member.setAmount(TontineMoney.of(500.0));
+        when(tontineMemberRepository.findById(100L)).thenReturn(Optional.of(member));
+
+        TontineMemberDto dto = new TontineMemberDto();
+        dto.setAmount(50.0);
+
+        assertThrows(CustomValidationException.class, () -> service.updateMember(100L, dto));
+        assertEquals(500.0, TontineMoney.toDouble(member.getAmount()));
+    }
 }

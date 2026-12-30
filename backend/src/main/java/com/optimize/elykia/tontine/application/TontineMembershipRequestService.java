@@ -135,7 +135,8 @@ public class TontineMembershipRequestService {
         BigDecimal stake = resolveRequestedStake(session, client, tontinePackId, proposedAmount);
 
         TontineMembershipRequest request = new TontineMembershipRequest();
-        Long agencyId = session.getAgencyId() != null ? session.getAgencyId() : client.getAgencyId();
+        Long agencyId = session.getAgencyId() != null ? session.getAgencyId()
+                : AgencyContext.getCurrentAgencyId() != null ? AgencyContext.getCurrentAgencyId() : client.getAgencyId();
         request.setAgencyId(com.optimize.common.securities.security.agency.AgencyWriteAccess.requireAgency(agencyId));
         request.setClientId(client.getId());
         request.setTontineSessionId(session.getId());
@@ -266,6 +267,8 @@ public class TontineMembershipRequestService {
                     .map(TontinePack::getName)
                     .orElse(null);
         }
+        TontineMembershipFeePayment feePayment =
+                membershipFeeService.findOpenPayment(request.getId()).orElse(null);
         return new MembershipRequestView(
                 request.getId(),
                 request.getAgencyId(),
@@ -287,16 +290,17 @@ public class TontineMembershipRequestService {
                 "CUSTOMER_SPACE",
                 TontineMoney.of(request.getMembershipFeeAmount()),
                 request.getMembershipFeeStatus() != null ? request.getMembershipFeeStatus().name() : null,
-                membershipFeeService.requireOpenPaymentId(request.getId()));
+                feePayment != null ? feePayment.getId() : null,
+                feePayment != null ? feePayment.getMobileMoneyPhone() : null,
+                feePayment != null ? feePayment.getMobileMoneyReference() : null);
     }
 
     private BigDecimal resolveRequestedStake(
             TontineSession session, Client client, Long tontinePackId, BigDecimal proposedAmount) {
         if (tontinePackId == null) {
-            if (!TontineMoney.isPositive(proposedAmount)) {
-                throw new CustomValidationException("La mise proposée doit être strictement positive.");
-            }
-            return TontineMoney.of(proposedAmount);
+            BigDecimal stake = TontineMoney.of(proposedAmount);
+            TontineStakeRules.requireMinimumDailyStake(stake);
+            return stake;
         }
         return requirePackStake(session.getId(), client, tontinePackId, proposedAmount);
     }
@@ -347,7 +351,9 @@ public class TontineMembershipRequestService {
             String source,
             BigDecimal membershipFeeAmount,
             String membershipFeeStatus,
-            Long membershipFeePaymentId) {
+            Long membershipFeePaymentId,
+            String membershipFeePhone,
+            String membershipFeeReference) {
     }
 
     @Transactional(readOnly = true)
@@ -371,7 +377,6 @@ public class TontineMembershipRequestService {
                             c.getCotisationDate() != null ? c.getCotisationDate() : c.getCollectionDate().toLocalDate(),
                             c.getReceivedOn() != null ? c.getReceivedOn() : c.getCollectionDate().toLocalDate(),
                             TontineMoney.of(c.getAmount()),
-                            TontineMoney.of(c.getSocietyShareAmount()),
                             c.getCommercialUsername(),
                             Boolean.TRUE.equals(c.getBalanceTopUp())))
                     .toList();
@@ -394,7 +399,6 @@ public class TontineMembershipRequestService {
                     member.getDeliveryStatus().name(),
                     TontineMoney.of(member.getAmount()),
                     TontineMoney.of(member.getTotalContribution()),
-                    TontineMoney.of(member.getSocietyShare()),
                     TontineMoney.of(member.getAvailableContribution()),
                     ceiling,
                     lines,
@@ -419,7 +423,6 @@ public class TontineMembershipRequestService {
             LocalDate cotisationDate,
             LocalDate receivedOn,
             BigDecimal amount,
-            BigDecimal societyShareAmount,
             String commercialUsername,
             boolean balanceTopUp) {
     }
@@ -443,7 +446,6 @@ public class TontineMembershipRequestService {
             String deliveryStatus,
             BigDecimal dailyStake,
             BigDecimal totalContribution,
-            BigDecimal societyShare,
             BigDecimal availableContribution,
             BigDecimal orderCeiling,
             List<CollectionStatementLine> collections,

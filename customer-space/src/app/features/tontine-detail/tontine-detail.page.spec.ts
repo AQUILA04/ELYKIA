@@ -56,7 +56,6 @@ describe('TontineDetailPage', () => {
         packId: 9,
         packName: 'Pack G9',
         packPrice: 80_000,
-        availableContribution: 40_000,
         packProgressPercent: 50,
         progressPercent: 50,
         monthlySummaries: [

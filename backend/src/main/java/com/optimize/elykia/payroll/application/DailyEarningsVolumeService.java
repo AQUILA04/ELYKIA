@@ -84,7 +84,10 @@ public class DailyEarningsVolumeService {
             Set<String> usernames = usernamesOf(staff.get(), earning.getBusinessDate());
             usernames.add(commercialUsername);
             LocalDate day = earning.getBusinessDate();
-            applyPending(earning, saleVolumes.creditRecoveries(usernames, day),
+            applyPending(earning,
+                    sum(saleVolumes.creditRecoveries(usernames, day),
+                            saleVolumes.recoveryManagerCollections(usernames, day, false)),
+                    saleVolumes.recoveryManagerCollections(usernames, day, true),
                     tontineVolumes.collections(usernames, day));
         }
     }
@@ -133,9 +136,12 @@ public class DailyEarningsVolumeService {
         PayrollSaleVolumeApi.Volume cashSales = saleVolumes.cashSales(usernames, businessDate);
         PayrollSaleVolumeApi.Volume recoveries = saleVolumes.creditRecoveries(usernames, businessDate);
         PayrollTontineVolumeApi.Volume stakes = tontineVolumes.collections(usernames, businessDate);
+        PayrollSaleVolumeApi.Volume managed = saleVolumes.recoveryManagerCollections(usernames, businessDate, false);
+        PayrollSaleVolumeApi.Volume managedLate = saleVolumes.recoveryManagerCollections(usernames, businessDate, true);
+        PayrollSaleVolumeApi.Volume allRecoveries = sum(recoveries, managed);
 
         boolean anyVolume = positive(creditSales.amount()) || positive(cashSales.amount())
-                || positive(recoveries.amount()) || positive(stakes.amount());
+                || positive(allRecoveries.amount()) || positive(managedLate.amount()) || positive(stakes.amount());
         if (!anyVolume && existing.isEmpty()) {
             return null;
         }
@@ -144,7 +150,8 @@ public class DailyEarningsVolumeService {
         Map<PayrollActivityType, Integer> counts = new EnumMap<>(PayrollActivityType.class);
         put(volumes, counts, PayrollActivityType.CREDIT_SALE, creditSales.amount(), creditSales.operationCount());
         put(volumes, counts, PayrollActivityType.CASH_SALE, cashSales.amount(), cashSales.operationCount());
-        put(volumes, counts, PayrollActivityType.CREDIT_RECOVERY, recoveries.amount(), recoveries.operationCount());
+        put(volumes, counts, PayrollActivityType.CREDIT_RECOVERY, allRecoveries.amount(), allRecoveries.operationCount());
+        put(volumes, counts, PayrollActivityType.RM_LATE_RECOVERY, managedLate.amount(), managedLate.operationCount());
         put(volumes, counts, PayrollActivityType.TONTINE_COLLECTION, stakes.amount(), stakes.operationCount());
 
         DailyEarningsCalculator.ComputeDailyEarningCommand command =
@@ -158,20 +165,23 @@ public class DailyEarningsVolumeService {
         PayrollDailyEarning earning = existing.isPresent() && existing.get().getStatus() == PayrollEarningStatus.FROZEN
                 ? calculator.correctFrozenDay(existing.get(), command)
                 : calculator.computeForDay(command);
-        applyPending(earning, recoveries, stakes);
+        applyPending(earning, allRecoveries, managedLate, stakes);
         return earning;
     }
 
     /** RG-30 : la commission d'une mise n'est acquise qu'après son versement à la caisse. */
     private void applyPending(PayrollDailyEarning earning,
-                              PayrollSaleVolumeApi.Volume recoveries, PayrollTontineVolumeApi.Volume stakes) {
+                              PayrollSaleVolumeApi.Volume recoveries, PayrollSaleVolumeApi.Volume late,
+                              PayrollTontineVolumeApi.Volume stakes) {
         if (earning == null || earning.getLines().isEmpty()) {
             return;
         }
         Map<PayrollActivityType, BigDecimal> shares = new EnumMap<>(PayrollActivityType.class);
-        shares.put(PayrollActivityType.CREDIT_RECOVERY, undepositedShare(recoveries.pieces().stream()
-                .collect(Collectors.toMap(PayrollSaleVolumeApi.Piece::ledgerKey,
-                        PayrollSaleVolumeApi.Piece::amount, BigDecimal::add))));
+        // Sans ligne « en retard » au barème, ces encaissements sont comptés avec le recouvrement ordinaire.
+        boolean lateLine = earning.getLines().stream()
+                .anyMatch(line -> line.getActivityType() == PayrollActivityType.RM_LATE_RECOVERY);
+        shares.put(PayrollActivityType.CREDIT_RECOVERY, undepositedShare(byKey(lateLine ? recoveries : sum(recoveries, late))));
+        shares.put(PayrollActivityType.RM_LATE_RECOVERY, undepositedShare(byKey(late)));
         shares.put(PayrollActivityType.TONTINE_COLLECTION, undepositedShare(stakes.pieces().stream()
                 .collect(Collectors.toMap(PayrollTontineVolumeApi.Piece::ledgerKey,
                         PayrollTontineVolumeApi.Piece::amount, BigDecimal::add))));
@@ -192,6 +202,16 @@ public class DailyEarningsVolumeService {
                     .ifPresent(line -> line.setPendingAmount(net.subtract(acquired)));
         });
         dailyEarningRepository.save(earning);
+    }
+
+    private static Map<String, BigDecimal> byKey(PayrollSaleVolumeApi.Volume volume) {
+        return volume.pieces().stream().collect(Collectors.toMap(
+                PayrollSaleVolumeApi.Piece::ledgerKey, PayrollSaleVolumeApi.Piece::amount, BigDecimal::add));
+    }
+
+    private static PayrollSaleVolumeApi.Volume sum(PayrollSaleVolumeApi.Volume a, PayrollSaleVolumeApi.Volume b) {
+        return new PayrollSaleVolumeApi.Volume(a.amount().add(b.amount()), a.operationCount() + b.operationCount(),
+                java.util.stream.Stream.concat(a.pieces().stream(), b.pieces().stream()).toList());
     }
 
     private BigDecimal undepositedShare(Map<String, BigDecimal> pieces) {

@@ -165,7 +165,7 @@ public class MobileSyncHydratorService {
                 .param("agencyId", agencyId != null ? agencyId : -1L)
                 .param("limit", limit);
         spec = uids != null ? spec.param("uids", uids.toArray(UUID[]::new)) : spec.param("afterId", afterId);
-        return spec.query((rs, rowNum) -> {
+        List<SyncRecord> articles = spec.query((rs, rowNum) -> {
             Map<String, Object> payload = new LinkedHashMap<>();
             payload.put("name", rs.getString("name"));
             payload.put("commercialName", rs.getString("name"));
@@ -180,6 +180,38 @@ public class MobileSyncHydratorService {
             payload.put("state", rs.getString("visibility"));
             return new SyncRecord(SyncEntityType.ARTICLE.name(), rs.getObject("sync_uid", UUID.class), rs.getLong("id"), seq, payload);
         }).list();
+        attachSubstitutes(articles);
+        return articles;
+    }
+
+    /**
+     * Ajoute à chaque article la liste complète de ses substituts, dans l'ordre configuré.
+     * Une liste vide est envoyée telle quelle : le téléphone retire alors les anciens liens.
+     */
+    private void attachSubstitutes(List<SyncRecord> articles) {
+        if (articles.isEmpty()) {
+            return;
+        }
+        Map<Long, List<Map<String, Object>>> byArticle = new LinkedHashMap<>();
+        jdbc.sql("""
+                SELECT s.article_id, s.substitute_article_id, s.sort_order, sub.sync_uid AS substitute_uid
+                FROM public.article_substitute s
+                JOIN public.articles sub ON sub.id = s.substitute_article_id
+                WHERE s.article_id = ANY(:articleIds)
+                  AND upper(COALESCE(sub.visibility, 'ENABLED')) <> 'DELETED'
+                ORDER BY s.article_id ASC, s.sort_order ASC, s.id ASC
+                """)
+                .param("articleIds", articles.stream().map(SyncRecord::serverId).toArray(Long[]::new))
+                .query((org.springframework.jdbc.core.RowCallbackHandler) rs -> {
+                    Map<String, Object> link = new LinkedHashMap<>();
+                    link.put("articleUid", rs.getObject("substitute_uid", UUID.class).toString());
+                    link.put("articleServerId", rs.getLong("substitute_article_id"));
+                    link.put("sortOrder", rs.getInt("sort_order"));
+                    byArticle.computeIfAbsent(rs.getLong("article_id"), k -> new ArrayList<>()).add(link);
+                });
+        for (SyncRecord article : articles) {
+            article.payload().put("substitutes", byArticle.getOrDefault(article.serverId(), List.of()));
+        }
     }
 
     private List<SyncRecord> loadLocalities(Collection<UUID> uids, long afterId, int limit, long seq) {
@@ -603,7 +635,8 @@ public class MobileSyncHydratorService {
         var spec = jdbc.sql("""
                 SELECT tp.id, tp.sync_uid, tp.tontine_session_id, ts.sync_uid AS session_uid,
                        tp.code, tp.name, tp.retail_value, tp.pack_price, tp.discount_amount,
-                       tp.associated_daily_stake, tp.quota, tp.enrolled_count, tp.status
+                       tp.associated_daily_stake, tp.quota, tp.enrolled_count, tp.status,
+                       tp.enrollment_start_date, tp.enrollment_end_date
                 FROM public.tontine_pack tp
                 JOIN public.tontine_session ts ON ts.id = tp.tontine_session_id
                 WHERE upper(COALESCE(tp.status, 'PUBLISHED')) <> 'ARCHIVED'
@@ -623,6 +656,8 @@ public class MobileSyncHydratorService {
             payload.put("quota", rs.getObject("quota"));
             payload.put("enrolledCount", rs.getInt("enrolled_count"));
             payload.put("status", rs.getString("status"));
+            payload.put("enrollmentStartDate", rs.getString("enrollment_start_date"));
+            payload.put("enrollmentEndDate", rs.getString("enrollment_end_date"));
             return new SyncRecord(SyncEntityType.TONTINE_PACK.name(), rs.getObject("sync_uid", UUID.class), rs.getLong("id"), seq, payload);
         }).list();
 
@@ -691,7 +726,7 @@ public class MobileSyncHydratorService {
                 .param("commercialUsername", commercialUsername)
                 .param("limit", limit);
         spec = uids != null ? spec.param("uids", uids.toArray(UUID[]::new)) : spec.param("afterId", afterId);
-        return spec.query((rs, rowNum) -> {
+        List<SyncRecord> members = spec.query((rs, rowNum) -> {
             Map<String, Object> payload = new LinkedHashMap<>();
             payload.put("tontineSessionUid", rs.getObject("session_uid", UUID.class).toString());
             payload.put("tontineSessionServerId", rs.getLong("tontine_session_id"));
@@ -723,6 +758,33 @@ public class MobileSyncHydratorService {
             payload.put("membershipFeeSource", rs.getString("membership_fee_source"));
             return new SyncRecord(SyncEntityType.TONTINE_MEMBER.name(), rs.getObject("sync_uid", UUID.class), rs.getLong("id"), seq, payload);
         }).list();
+        addMemberPacks(members);
+        return members;
+    }
+
+    private void addMemberPacks(List<SyncRecord> members) {
+        if (members.isEmpty()) {
+            return;
+        }
+        Map<Long, List<Map<String, Object>>> packsByMember = new LinkedHashMap<>();
+        jdbc.sql("""
+                SELECT mp.tontine_member_id, mp.pack_id, tp.sync_uid AS pack_uid, tp.name, mp.daily_stake
+                FROM public.tontine_member_pack mp
+                JOIN public.tontine_pack tp ON tp.id = mp.pack_id
+                WHERE mp.ended_at IS NULL AND mp.tontine_member_id = ANY(:memberIds)
+                ORDER BY mp.id ASC
+                """)
+                .param("memberIds", members.stream().map(SyncRecord::serverId).toArray(Long[]::new))
+                .query(rs -> {
+                    Map<String, Object> pack = new LinkedHashMap<>();
+                    pack.put("packUid", rs.getObject("pack_uid", UUID.class).toString());
+                    pack.put("packServerId", rs.getLong("pack_id"));
+                    pack.put("name", rs.getString("name"));
+                    pack.put("dailyStake", rs.getBigDecimal("daily_stake"));
+                    packsByMember.computeIfAbsent(rs.getLong("tontine_member_id"), id -> new ArrayList<>()).add(pack);
+                });
+        members.forEach(member -> member.payload()
+                .put("packs", packsByMember.getOrDefault(member.serverId(), List.of())));
     }
 
     private List<SyncRecord> loadTontineCollections(Collection<UUID> uids, String commercialUsername, long afterId, int limit, long seq) {
@@ -806,7 +868,8 @@ public class MobileSyncHydratorService {
             Map<Long, List<Map<String, Object>>> itemsByDel = new LinkedHashMap<>();
             jdbc.sql("""
                     SELECT tdi.id, tdi.sync_uid, tdi.delivery_id, tdi.article_id, a.sync_uid AS article_uid,
-                           tdi.quantity, tdi.unit_price, tdi.total_price, tdi.substituted_from_article_id
+                           tdi.quantity, tdi.unit_price, tdi.total_price, tdi.substituted_from_article_id,
+                           tdi.sale_pack_mode, tdi.pack_count, tdi.units_per_pack, tdi.pack_label
                     FROM public.tontine_delivery_item tdi
                     LEFT JOIN public.articles a ON a.id = tdi.article_id
                     WHERE tdi.delivery_id = ANY(:delIds)
@@ -823,6 +886,10 @@ public class MobileSyncHydratorService {
                         item.put("unitPrice", rs.getDouble("unit_price"));
                         item.put("totalPrice", rs.getDouble("total_price"));
                         item.put("substitutedFromArticleId", rs.getObject("substituted_from_article_id"));
+                        item.put("salePackMode", rs.getString("sale_pack_mode"));
+                        item.put("packCount", rs.getObject("pack_count"));
+                        item.put("unitsPerPack", rs.getObject("units_per_pack"));
+                        item.put("packLabel", rs.getString("pack_label"));
                         itemsByDel.computeIfAbsent(rs.getLong("delivery_id"), k -> new ArrayList<>()).add(item);
                         return item;
                     }).list();

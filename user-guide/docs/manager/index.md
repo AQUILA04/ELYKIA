@@ -8,7 +8,7 @@ Ce guide accompagne les gestionnaires et secrétaires dans les tâches de pilota
 
 Le menu peut notamment donner accès au **Dashboard**, aux **Clients**, aux **Commerciaux**, aux **Articles**, au **Stock Commercial** (sélecteur **Crédit** / **Tontine**), aux **Ventes**, aux **Tontines**, aux **Dépenses**, à la **Configuration**, au **Rapport Journalier** et aux **Inventaires**. Certains éléments, comme les rapports mensuels, le recrutement ou ELYKIA IA, ne s’affichent que si la permission et le paramétrage nécessaires sont actifs.
 
-Dans la barre du haut, le sélecteur **Agence de travail** indique l’agence sur laquelle vous enregistrez. Choisissez-la avant une vente, une session ou une demande. Sans agence, l’enregistrement est refusé. Un changement d’agence recharge les listes de stock et de tontine de l’agence choisie.
+Dans la barre du haut, le sélecteur **Agence de travail** indique l’agence sur laquelle vous enregistrez. Choisissez-la avant une vente, une session ou une demande. Sans agence, l’enregistrement est refusé. Les gestionnaires, administrateurs et responsables magasin la choisissent à chaque connexion : l’agence de leur compte n’est pas reprise, et l’application mobile, qui n’a pas ce sélecteur, ne leur permet plus d’enregistrer. La gestion des utilisateurs et des agences reste possible sans choix. Un changement d’agence recharge les listes de stock et de tontine de l’agence choisie.
 
 | Priorité | Où intervenir | Finalité |
 |---|---|---|

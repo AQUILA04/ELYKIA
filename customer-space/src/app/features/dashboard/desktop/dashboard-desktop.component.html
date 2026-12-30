@@ -96,7 +96,6 @@
           <ng-container *ngIf="tontine; else creditAside">
             <p class="balance__eyebrow">Mon solde tontine</p>
             <strong class="balance__amount" data-testid="e2e-dashboard-tontine-balance">{{ fmt(tontine.totalContribution) }}</strong>
-            <p class="desk-muted">Solde disponible : {{ fmt(tontine.availableContribution) }}</p>
             <a
               class="balance__cta"
               [routerLink]="['/tontines', tontine.memberId, 'payment']"

@@ -118,6 +118,7 @@ export class DatabaseService {
     await this.ensureG8Columns();
     await this.ensureG10Tables();
     await this.ensureG4PayrollSchema();
+    await this.ensureK2PackColumns();
 
     // 2. Migrations incrémentielles (natif uniquement).
     // Sur le web, createTables() porte le schéma complet ; on aligne user_version sans rejouer les ALTER.
@@ -827,10 +828,15 @@ export class DatabaseService {
 
         -- Substituts d'articles en rupture (v51)
         CREATE TABLE IF NOT EXISTS article_substitutes (
-            articleId INTEGER NOT NULL,
-            substituteArticleId INTEGER NOT NULL,
+            articleId TEXT NOT NULL,
+            substituteArticleId TEXT NOT NULL,
             sortOrder INTEGER NOT NULL DEFAULT 0,
             PRIMARY KEY (articleId, substituteArticleId)
+        );
+
+        -- Référentiels à relire une fois après une montée de schéma (v66)
+        CREATE TABLE IF NOT EXISTS sync_entity_refresh (
+            entityType TEXT PRIMARY KEY
         );
 
         -- Parts société saisies hors ligne sur la fiche membre (envoyées à la synchronisation)
@@ -1058,6 +1064,24 @@ export class DatabaseService {
     `;
     await this.db?.execute(createTables + rmSqliteDdl() + syncV2SqliteDdl());
     await this.ensureG10Tables();
+  }
+
+  /** v63 : colonnes ajoutées à chaque démarrage si absentes (web, installation neuve et mise à jour). */
+  private async ensureK2PackColumns(): Promise<void> {
+    if (!this.db) {
+      return;
+    }
+    const wanted: Array<[string, string]> = [
+      ['tontine_members', 'packsJson'],
+      ['tontine_packs', 'enrollmentStartDate'],
+      ['tontine_packs', 'enrollmentEndDate'],
+    ];
+    for (const [table, column] of wanted) {
+      const info = await this.db.query(`PRAGMA table_info(${table})`);
+      if (!(info?.values ?? []).some((row: { name: string }) => row.name === column)) {
+        await this.db.execute(`ALTER TABLE ${table} ADD COLUMN ${column} TEXT`);
+      }
+    }
   }
 
   private async ensureG10Tables(): Promise<void> {

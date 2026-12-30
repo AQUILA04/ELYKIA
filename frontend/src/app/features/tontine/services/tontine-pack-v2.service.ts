@@ -49,8 +49,42 @@ export interface TontinePackView {
   publishedBy?: string | null;
   closeReason?: string | null;
   items: TontinePackItemView[];
+  catalogPackId?: number | null;
+  catalogPackVersionId?: number | null;
+  enrollmentStartDate?: string | null;
+  enrollmentEndDate?: string | null;
+  proposedDailyStake?: number | null;
 }
 
+/** Conditions d'une offre d'édition ; la composition vient du pack du catalogue. */
+export interface SaveTontineOfferRequest {
+  tontineSessionId: number;
+  catalogPackId: number;
+  packPrice: number;
+  associatedDailyStake?: number | null;
+  scopeAllAgencies: boolean;
+  agencyIds?: number[];
+  quota?: number | null;
+  enrollmentStartDate?: string | null;
+  enrollmentEndDate?: string | null;
+}
+
+export interface TontineOfferPreview {
+  catalogPackId: number;
+  code: string;
+  name: string;
+  versionNumber: number;
+  retailValue: number;
+  proposedDailyStake?: number | null;
+  lines: Array<{ articleName: string; quantity: number; unitPrice: number; lineAmount: number }>;
+}
+
+export interface TontineCarryOverResult {
+  created: TontinePackView[];
+  skipped: Array<{ code: string; name: string; reason: string }>;
+}
+
+/** @deprecated composition libre, remplacée par {@link SaveTontineOfferRequest}. */
 export interface SaveTontinePackRequest {
   tontineSessionId: number;
   code: string;
@@ -123,6 +157,13 @@ export interface TontinePackDashboardView {
   packs: TontinePackBreakdownRow[];
 }
 
+export interface TontineMemberPackView {
+  packId: number;
+  packName: string | null;
+  dailyStake: number;
+  startDate: string;
+}
+
 @Injectable({ providedIn: 'root' })
 export class TontinePackV2Service {
   private readonly http = inject(HttpClient);
@@ -135,6 +176,12 @@ export class TontinePackV2Service {
     return this.http.get<ApiEnvelope<ElyPage<TontinePackView>>>(this.baseUrl, { params }).pipe(map((r) => r.data));
   }
 
+  memberPacks(memberId: number): Observable<TontineMemberPackView[]> {
+    return this.http
+      .get<ApiEnvelope<TontineMemberPackView[]>>(`${this.baseUrl}/members/${memberId}/packs`)
+      .pipe(map((r) => r.data ?? []));
+  }
+
   listPublished(sessionId?: number | null, agencyId?: number | null): Observable<TontinePackView[]> {
     let params = new HttpParams();
     if (sessionId) params = params.set('sessionId', String(sessionId));
@@ -142,6 +189,28 @@ export class TontinePackV2Service {
     return this.http.get<ApiEnvelope<TontinePackView[]>>(`${this.baseUrl}/published`, { params }).pipe(map((r) => r.data ?? []));
   }
 
+  previewOffer(catalogPackId: number, packPrice?: number | null, agencyId?: number | null): Observable<TontineOfferPreview> {
+    let params = new HttpParams().set('catalogPackId', String(catalogPackId));
+    if (packPrice) params = params.set('packPrice', String(packPrice));
+    if (agencyId) params = params.set('agencyId', String(agencyId));
+    return this.http.get<ApiEnvelope<TontineOfferPreview>>(`${this.baseUrl}/offers/preview`, { params }).pipe(map((r) => r.data));
+  }
+
+  createOffer(req: SaveTontineOfferRequest): Observable<TontinePackView> {
+    return this.http.post<ApiEnvelope<TontinePackView>>(`${this.baseUrl}/offers`, req).pipe(map((r) => r.data));
+  }
+
+  updateOffer(id: number, req: SaveTontineOfferRequest): Observable<TontinePackView> {
+    return this.http.put<ApiEnvelope<TontinePackView>>(`${this.baseUrl}/offers/${id}`, req).pipe(map((r) => r.data));
+  }
+
+  carryOverOffers(sourceSessionId: number, targetSessionId: number): Observable<TontineCarryOverResult> {
+    return this.http
+      .post<ApiEnvelope<TontineCarryOverResult>>(`${this.baseUrl}/offers/carry-over`, { sourceSessionId, targetSessionId })
+      .pipe(map((r) => r.data));
+  }
+
+  /** @deprecated utiliser {@link createOffer}. */
   createPack(req: SaveTontinePackRequest): Observable<TontinePackView> {
     return this.http.post<ApiEnvelope<TontinePackView>>(this.baseUrl, req).pipe(map((r) => r.data));
   }
@@ -154,6 +223,7 @@ export class TontinePackV2Service {
     return this.http.post<ApiEnvelope<TontinePackView>>(`${this.baseUrl}/${id}/close`, { reason }).pipe(map((r) => r.data));
   }
 
+  /** @deprecated utiliser {@link carryOverOffers}. */
   duplicatePack(id: number): Observable<TontinePackView> {
     return this.http.post<ApiEnvelope<TontinePackView>>(`${this.baseUrl}/${id}/duplicate`, {}).pipe(map((r) => r.data));
   }

@@ -1,3 +1,4 @@
+import { accountAgencyId } from '../../../shared/models/account-agency';
 import { Component, OnInit, HostBinding } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, ActivatedRoute } from '@angular/router';
@@ -118,9 +119,7 @@ export class LoginComponent implements OnInit {
 
       this.tokenStorage.saveToken(user.accessToken);
       this.tokenStorage.saveUser(user);
-      if (user.agencyId != null && user.agencyId !== '') {
-        this.tokenStorage.saveAgencyId(String(user.agencyId));
-      }
+      this.tokenStorage.saveAgencyId(accountAgencyId(user));
       this.authService.hydrateSession(user);
 
       // Clear hash so a refresh does not re-apply SSO.
@@ -179,9 +178,7 @@ export class LoginComponent implements OnInit {
           this.tokenStorage.saveToken(token);
           this.tokenStorage.saveUser(response);
 
-          if (response.agencyId) {
-            this.tokenStorage.saveAgencyId(response.agencyId.toString());
-          }
+          this.tokenStorage.saveAgencyId(accountAgencyId(response));
 
           // Configurer les permissions
           this.authService.setPermissions(response.roles);

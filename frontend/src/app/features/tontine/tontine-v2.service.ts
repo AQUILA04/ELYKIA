@@ -207,6 +207,9 @@ export interface TontineMembershipRequestRow {
   membershipFeeAmount: number;
   membershipFeeStatus?: string | null;
   membershipFeePaymentId?: number | null;
+  /** Déclaration Mobile Money du client, à rapprocher avant d'accepter. */
+  membershipFeePhone?: string | null;
+  membershipFeeReference?: string | null;
 }
 
 export interface TontineSyncRejectionRow {
@@ -538,6 +541,7 @@ export class TontineV2Service {
     sessionId?: number | null;
     frequency: string;
     amount: number;
+    tontinePackIds?: number[];
     notes?: string;
     membershipFeeAmount?: number;
     membershipFeeConfirmed?: boolean;
@@ -619,6 +623,7 @@ export class TontineV2Service {
   recordCollection(body: {
     memberId: number;
     amount: number;
+    coveredPackIds?: number[];
     cotisationDate?: string;
     receivedOn?: string;
     reference?: string;

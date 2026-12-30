@@ -1,3 +1,4 @@
+import { toPushDeliveryItem } from '../utils/tontine-delivery-item-quantity.util';
 import { Injectable, Optional } from '@angular/core';
 import { TontineMemberRepository } from '../repositories/tontine-member.repository';
 import { TontineCollectionRepository } from '../repositories/tontine-collection.repository';
@@ -33,6 +34,8 @@ export interface MarkTontineDeliveryDeliveredParams {
   stockUpdates: Array<{ stockId: string; quantity: number }>;
   deliveryDate?: string;
 }
+
+import { parseMemberPacks } from '../../features/tontine/member-packs';
 
 @Injectable({
   providedIn: 'root'
@@ -79,7 +82,8 @@ export class TontineWriteService {
             membershipFeeConfirmed: localMember.membershipFeeConfirmed ?? false,
             notes: localMember.notes,
             operationConsentCode: localMember.operationConsentCode,
-            tontinePackId: (localMember as any).tontinePackId ?? null
+            tontinePackId: localMember.tontinePackId ?? null,
+            tontinePackUids: parseMemberPacks(localMember).map((pack) => pack.packUid)
           }
         },
         localResult: localMember,
@@ -119,7 +123,11 @@ export class TontineWriteService {
     }
   }
 
-  async recordCollection(collection: TontineCollection, forceOffline = false): Promise<TontineCollection> {
+  async recordCollection(
+    collection: TontineCollection,
+    forceOffline = false,
+    coveredPackUids: string[] = []
+  ): Promise<TontineCollection> {
     const engine = requireSyncEngine(this.syncEngine);
     if (collection.tontineMemberId) {
       const member = await this.memberRepository.findById(collection.tontineMemberId);
@@ -139,6 +147,7 @@ export class TontineWriteService {
           operationConsentCode: localCol.operationConsentCode ?? null,
           payload: {
             tontineMemberUid: localCol.tontineMemberId,
+            coveredPackUids,
             amount: localCol.amount,
             isDeliveryCollection: localCol.isDeliveryCollection ?? false,
             deliveryReference: localCol.deliveryClientReference ?? null,
@@ -147,6 +156,9 @@ export class TontineWriteService {
             operationConsentCode: localCol.operationConsentCode,
             confirmedAmount: localCol.confirmedAmount,
             collectionDate: localCol.collectionDate,
+            cotisationDate: localCol.cotisationDate ?? null,
+            receivedOn: localCol.receivedOn ?? null,
+            operationDate: localCol.collectionDate,
             advanceToNextMonth: localCol.advanceToNextMonth ?? false
           }
         },
@@ -192,12 +204,7 @@ export class TontineWriteService {
               plannedDeliveryDate: localDelivery.plannedDeliveryDate,
               status: localDelivery.status,
               operationConsentCode: localDelivery.operationConsentCode,
-              items: params.items.map(i => ({
-                articleUid: i.articleId,
-                quantity: i.quantity,
-                unitPrice: i.unitPrice,
-                substitutedFromArticleId: i.substitutedFromArticleId ?? null
-              }))
+              items: params.items.map(toPushDeliveryItem)
             }
           },
           localResult: localDelivery,
@@ -627,12 +634,7 @@ export class TontineWriteService {
         operation: 'REPLACE_ITEMS',
         dependsOnUid: delivery.tontineMemberId,
         payload: {
-          items: kept.map(item => ({
-            articleUid: item.articleId,
-            quantity: item.quantity,
-            unitPrice: item.unitPrice,
-            substitutedFromArticleId: item.substitutedFromArticleId ?? null
-          })),
+          items: kept.map(toPushDeliveryItem),
           plannedDeliveryDate: planned?.plannedDeliveryDate ?? delivery.plannedDeliveryDate ?? null
         }
       },
@@ -663,12 +665,7 @@ export class TontineWriteService {
         operation: 'REPLACE_ITEMS',
         dependsOnUid: delivery.tontineMemberId,
         payload: {
-          items: items.map(item => ({
-            articleUid: item.articleId,
-            quantity: item.quantity,
-            unitPrice: item.unitPrice,
-            substitutedFromArticleId: item.substitutedFromArticleId ?? null
-          })),
+          items: items.map(toPushDeliveryItem),
           plannedDeliveryDate: delivery.plannedDeliveryDate ?? stored?.plannedDeliveryDate ?? null
         }
       },

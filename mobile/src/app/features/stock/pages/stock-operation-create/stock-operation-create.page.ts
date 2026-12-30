@@ -8,6 +8,7 @@ import { StockRequestItemPayload } from '../../models/stock-request.model';
 import { CreateTontineRequestPayload } from '../../models/stock-tontine-request.model';
 import { CreateTontineReturnPayload } from '../../models/stock-tontine-return.model';
 import { StockApiService } from '../../services/stock-api.service';
+import { createClientRequestId } from '../../utils/client-request-id.util';
 
 export type StockOperationKind = 'request' | 'return';
 export type StockOperationContext = 'STANDARD' | 'TONTINE';
@@ -36,6 +37,7 @@ export class StockOperationCreatePage implements OnInit {
   demandeur = '';
   comment = '';
   lineItems: StockCreateLineItem[] = [];
+  private tontineRequestKey: { content: string; id: string } | null = null;
 
   constructor(
     private route: ActivatedRoute,
@@ -147,11 +149,12 @@ export class StockOperationCreatePage implements OnInit {
 
     this.isSubmitting = true;
     const items = this.lineItems.map(line => ({
-      article: { id: parseInt(line.article.id, 10) },
+      article: { id: line.article.id as unknown as number },
       quantity: line.quantity
     }));
 
     const onSuccess = async () => {
+      this.tontineRequestKey = null;
       await this.showToast('Opération créée avec succès.', 'success');
       this.router.navigate([this.listBackUrl]);
     };
@@ -176,6 +179,7 @@ export class StockOperationCreatePage implements OnInit {
         items,
         requestDate: this.showRequestDate ? this.requestDate : undefined
       };
+      payload.clientRequestId = this.clientRequestIdFor(payload);
       this.stockApiService.createTontineRequest(payload).subscribe({ next: onSuccess, error: onError });
       return;
     }
@@ -185,6 +189,18 @@ export class StockOperationCreatePage implements OnInit {
       comment: this.comment.trim() || undefined
     };
     this.stockApiService.createTontineReturn(payload).subscribe({ next: onSuccess, error: onError });
+  }
+
+  /**
+   * Un renvoi à l'identique garde la clé. Une saisie modifiée en prend une nouvelle :
+   * avec l'ancienne, le serveur rendrait la première demande et la modification serait perdue.
+   */
+  private clientRequestIdFor(payload: CreateTontineRequestPayload): string {
+    const content = JSON.stringify([payload.items, payload.requestDate]);
+    if (this.tontineRequestKey?.content !== content) {
+      this.tontineRequestKey = { content, id: createClientRequestId() };
+    }
+    return this.tontineRequestKey.id;
   }
 
   private async showToast(message: string, color: 'success' | 'danger'): Promise<void> {

@@ -104,7 +104,7 @@ describe('OAuth2CallbackComponent', () => {
     expect(tokenStorageMock['saveToken']).toHaveBeenCalledWith('oauth2-access-token');
     expect(tokenStorageMock['saveRefreshToken']).toHaveBeenCalledWith('oauth2-refresh-token');
     expect(tokenStorageMock['saveAuthMode']).toHaveBeenCalledWith('OAUTH2');
-    expect(tokenStorageMock['saveAgencyId']).toHaveBeenCalledWith('7');
+    expect(tokenStorageMock['saveAgencyId']).toHaveBeenCalledWith('');
     expect(authServiceMock.hydrateSession).toHaveBeenCalledTimes(1);
     expect(routerMock.navigateByUrl).toHaveBeenCalledWith('/home');
   });

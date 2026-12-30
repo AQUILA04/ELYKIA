@@ -75,7 +75,8 @@ export class TontineJoinPage implements ViewWillEnter {
   feePaymentStatus = '';
 
   get membershipFee(): number {
-    return Number(this.session?.membershipFeeAmount ?? this.success?.membershipFeeAmount ?? 0);
+    // Après l'envoi, le montant dû est celui enregistré sur la demande, pas le tarif courant de la session.
+    return Number(this.success?.membershipFeeAmount ?? this.session?.membershipFeeAmount ?? 0);
   }
 
   get isRenewalRequired(): boolean { return this.customerSession.requiresRenewal; }
@@ -348,6 +349,10 @@ export class TontineJoinPage implements ViewWillEnter {
       } else {
         const phone = String(this.paymentForm.value.mobileMoneyPhone || '');
         const reference = String(this.paymentForm.value.mobileMoneyReference || '');
+        if (!phone.trim() || !reference.trim()) {
+          this.feeError = 'Indiquez le numéro d’envoi et la référence du paiement.';
+          return;
+        }
         const declared = await firstValueFrom(this.api.declareMembershipFee({
           requestId: this.success.requestId,
           mobileMoneyPhone: phone,

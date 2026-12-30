@@ -6,6 +6,7 @@ import com.optimize.common.entities.util.ResponseUtil;
 import com.optimize.common.securities.security.agency.AgencyContext;
 import com.optimize.elykia.tontine.application.TontinePackCatalogService;
 import com.optimize.elykia.tontine.application.TontinePackEnrollmentService;
+import com.optimize.elykia.tontine.application.TontinePackOfferService;
 import com.optimize.elykia.tontine.application.TontinePackTrackingAndDeliveryService;
 import com.optimize.elykia.tontine.domain.TontinePackStatus;
 import com.optimize.elykia.tontine.web.dto.TontinePackDtos;
@@ -38,7 +39,9 @@ public class TontineV2PackController {
     private static final String APPROVE = "hasAnyAuthority('ROLE_TONTINE_PACK_CHANGE_APPROVE','ROLE_ADMIN')";
 
     private final TontinePackCatalogService catalogService;
+    private final TontinePackOfferService offerService;
     private final TontinePackEnrollmentService enrollmentService;
+    private final com.optimize.elykia.tontine.application.TontineService tontineService;
     private final TontinePackTrackingAndDeliveryService trackingService;
 
     @GetMapping
@@ -80,6 +83,36 @@ public class TontineV2PackController {
     public ResponseEntity<Response> create(@RequestBody TontinePackDtos.SavePackRequest request) {
         return new ResponseEntity<>(
                 ResponseUtil.successResponse(catalogService.createPack(request)), HttpStatus.CREATED);
+    }
+
+    @GetMapping("/offers/preview")
+    @PreAuthorize(MANAGE)
+    public ResponseEntity<Response> previewOffer(
+            @RequestParam Long catalogPackId,
+            @RequestParam(required = false) java.math.BigDecimal packPrice,
+            @RequestParam(required = false) Long agencyId) {
+        return ResponseEntity.ok(ResponseUtil.successResponse(
+                offerService.preview(catalogPackId, packPrice, agencyId)));
+    }
+
+    @PostMapping("/offers")
+    @PreAuthorize(MANAGE)
+    public ResponseEntity<Response> createOffer(@RequestBody TontinePackDtos.SaveOfferRequest request) {
+        return new ResponseEntity<>(
+                ResponseUtil.successResponse(offerService.createOffer(request)), HttpStatus.CREATED);
+    }
+
+    @PutMapping("/offers/{id}")
+    @PreAuthorize(MANAGE)
+    public ResponseEntity<Response> updateOffer(
+            @PathVariable Long id, @RequestBody TontinePackDtos.SaveOfferRequest request) {
+        return ResponseEntity.ok(ResponseUtil.successResponse(offerService.updateOffer(id, request)));
+    }
+
+    @PostMapping("/offers/carry-over")
+    @PreAuthorize(MANAGE)
+    public ResponseEntity<Response> carryOver(@RequestBody TontinePackDtos.CarryOverRequest request) {
+        return ResponseEntity.ok(ResponseUtil.successResponse(offerService.carryOver(request)));
     }
 
     @PutMapping("/{id}")
@@ -133,6 +166,20 @@ public class TontineV2PackController {
                         AgencyContext.getCurrentAgencyId())));
     }
 
+    @GetMapping("/members/{memberId}/packs")
+    @PreAuthorize(VIEW)
+    public ResponseEntity<Response> memberPacks(@PathVariable Long memberId) {
+        return ResponseEntity.ok(ResponseUtil.successResponse(
+                enrollmentService.listMemberPacks(memberId, AgencyContext.getCurrentAgencyId())));
+    }
+
+    @PostMapping("/members/{memberId}/packs/{packId}")
+    @PreAuthorize(WRITE_MEMBER)
+    public ResponseEntity<Response> addMemberPack(@PathVariable Long memberId, @PathVariable Long packId) {
+        enrollmentService.listMemberPacks(memberId, AgencyContext.getCurrentAgencyId());
+        return ResponseEntity.ok(ResponseUtil.successResponse(tontineService.addMemberPack(memberId, packId)));
+    }
+
     @GetMapping("/members/{memberId}/history")
     @PreAuthorize(VIEW)
     public ResponseEntity<Response> memberHistory(@PathVariable Long memberId) {
@@ -144,6 +191,18 @@ public class TontineV2PackController {
     @PreAuthorize(APPROVE)
     public ResponseEntity<Response> pendingChanges() {
         return ResponseEntity.ok(ResponseUtil.successResponse(enrollmentService.listPendingChanges(AgencyContext.getCurrentAgencyId())));
+    }
+
+    @PostMapping("/changes/{historyId}/regularize")
+    @PreAuthorize(WRITE_MEMBER)
+    public ResponseEntity<Response> regularizeChange(
+            @PathVariable Long historyId, @RequestBody TontinePackDtos.RegularizationRequest request) {
+        return ResponseEntity.ok(ResponseUtil.successResponse(
+                tontineService.settlePackRegularization(
+                        historyId,
+                        request != null ? request.amount() : null,
+                        request != null ? request.reference() : null,
+                        AgencyContext.getCurrentAgencyId())));
     }
 
     @PostMapping("/changes/{historyId}/decide")
@@ -195,9 +254,12 @@ public class TontineV2PackController {
     @GetMapping("/dashboard")
     @PreAuthorize(VIEW)
     public ResponseEntity<Response> dashboard(
-            @RequestParam(required = false) Long sessionId, Authentication auth) {
+            @RequestParam(required = false) Long sessionId,
+            @RequestParam(required = false) com.optimize.elykia.inventory.domain.PackOperation operation,
+            Authentication auth) {
         return ResponseEntity.ok(ResponseUtil.successResponse(
-                trackingService.buildDashboard(sessionId, AgencyContext.getCurrentAgencyId(), canSeeFinancials(auth))));
+                trackingService.buildDashboard(
+                        sessionId, AgencyContext.getCurrentAgencyId(), canSeeFinancials(auth), operation)));
     }
 
     @GetMapping("/members/{memberId}/handover-preview")

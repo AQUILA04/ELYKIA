@@ -6,6 +6,7 @@ import { AlertService } from '@shared/service/alert.service';
 import { Client, ClientService } from '@features/client/service/client.service';
 import { TONTINE_PAGE_STYLES } from '../../tontine-page.styles';
 import { TontineSessionRow, TontineV2Service, apiMessage } from '../../tontine-v2.service';
+import { TontinePackV2Service, TontinePackView } from '../../services/tontine-pack-v2.service';
 
 @Component({
   selector: 'app-tontine-enroll',
@@ -63,7 +64,7 @@ import { TontineSessionRow, TontineV2Service, apiMessage } from '../../tontine-v
           <div class="tontine-grid2">
             <label class="tontine-field">
               <span>Session</span>
-              <select class="tontine-input" [(ngModel)]="sessionId">
+              <select class="tontine-input" [ngModel]="sessionId" (ngModelChange)="onSessionChange($event)">
                 @for (s of sessions(); track s.id) {
                   <option [ngValue]="s.id">{{ s.name }} ({{ s.status }})</option>
                 }
@@ -78,10 +79,25 @@ import { TontineSessionRow, TontineV2Service, apiMessage } from '../../tontine-v
               </select>
             </label>
             <label class="tontine-field">
-              <span>Mise (F CFA)</span>
-              <input class="tontine-input tontine-mono" type="number" min="100" step="100" [(ngModel)]="amount" />
+              <span>Mise par jour (F CFA)</span>
+              <input class="tontine-input tontine-mono" type="number" min="100" step="100" [(ngModel)]="amount"
+                [readonly]="selectedPackIds().length > 0" data-testid="e2e-tontine-enroll-amount" />
             </label>
           </div>
+          @if (packs().length > 0) {
+            <fieldset class="tontine-packs" data-testid="e2e-tontine-enroll-packs">
+              <legend>Packs (aucun : formule libre)</legend>
+              @for (pack of packs(); track pack.id) {
+                <label>
+                  <input type="checkbox" [checked]="selectedPackIds().includes(pack.id)" (change)="togglePack(pack.id)" />
+                  {{ pack.name }} · {{ pack.associatedDailyStake }} F CFA par jour
+                </label>
+              }
+              @if (selectedPackIds().length > 0) {
+                <span class="tontine-muted">La mise est celle des packs choisis.</span>
+              }
+            </fieldset>
+          }
           <div class="tontine-note">
             <span>{{ staffFeeLabel() }}</span>
           </div>
@@ -112,6 +128,10 @@ import { TontineSessionRow, TontineV2Service, apiMessage } from '../../tontine-v
   styles: [
     TONTINE_PAGE_STYLES,
     `
+      .tontine-packs {
+        display: flex; flex-direction: column; gap: 6px; margin: 0 0 10px; padding: 8px 10px;
+        border: 1px solid var(--ely-border); border-radius: var(--ely-radius-sm); font-size: 13px;
+      }
       .tontine-client-picker { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
       .tontine-client-row {
         display: flex; justify-content: space-between; align-items: center; gap: 8px;
@@ -123,6 +143,7 @@ import { TontineSessionRow, TontineV2Service, apiMessage } from '../../tontine-v
 })
 export class TontineEnrollComponent implements OnInit {
   private readonly api = inject(TontineV2Service);
+  private readonly packApi = inject(TontinePackV2Service);
   private readonly clientService = inject(ClientService);
   private readonly router = inject(Router);
   private readonly alerts = inject(AlertService);
@@ -132,6 +153,8 @@ export class TontineEnrollComponent implements OnInit {
   readonly clientSearch = signal('');
   readonly clientResults = signal<Client[]>([]);
   readonly selectedClient = signal<Client | null>(null);
+  readonly packs = signal<TontinePackView[]>([]);
+  readonly selectedPackIds = signal<number[]>([]);
 
   sessionId: number | null = null;
   frequency = 'DAILY';
@@ -156,10 +179,32 @@ export class TontineEnrollComponent implements OnInit {
       next: (page) => {
         this.sessions.set(page.content);
         if (page.content.length > 0) {
-          this.sessionId = page.content[0].id;
+          this.onSessionChange(page.content[0].id);
         }
       },
     });
+  }
+
+  onSessionChange(sessionId: number | null): void {
+    this.sessionId = sessionId;
+    this.packs.set([]);
+    this.selectedPackIds.set([]);
+    if (!sessionId) return;
+    this.packApi.listPublished(sessionId).subscribe({
+      next: (packs) => this.packs.set(packs),
+      error: (err) => this.alerts.showError(apiMessage(err, 'Les packs de la session ne sont pas disponibles.')),
+    });
+  }
+
+  togglePack(packId: number): void {
+    const current = this.selectedPackIds();
+    const next = current.includes(packId) ? current.filter((id) => id !== packId) : [...current, packId];
+    this.selectedPackIds.set(next);
+    if (next.length > 0) {
+      this.amount = this.packs()
+        .filter((pack) => next.includes(pack.id))
+        .reduce((total, pack) => total + Number(pack.associatedDailyStake), 0);
+    }
   }
 
   onClientSearch(query: string): void {
@@ -187,8 +232,8 @@ export class TontineEnrollComponent implements OnInit {
 
   submit(): void {
     const clientId = this.selectedClient()?.id;
-    if (!clientId || clientId <= 0 || !this.amount || this.amount <= 0) {
-      this.alerts.showWarning('Choisissez un client dans la recherche et indiquez une mise strictement positive.');
+    if (!clientId || clientId <= 0 || !this.amount || this.amount < 100) {
+      this.alerts.showWarning("Choisissez un client dans la recherche et indiquez une mise d'au moins 100 FCFA par jour.");
       return;
     }
     if (this.staffFee() > 0 && !this.feeConfirmed) {
@@ -202,6 +247,7 @@ export class TontineEnrollComponent implements OnInit {
         sessionId: this.sessionId,
         frequency: this.frequency,
         amount: this.amount,
+        tontinePackIds: this.selectedPackIds().length > 0 ? this.selectedPackIds() : undefined,
         notes: this.notes.trim() || undefined,
         membershipFeeAmount: this.staffFee(),
         membershipFeeConfirmed: this.staffFee() > 0 ? this.feeConfirmed : false,

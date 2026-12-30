@@ -28,6 +28,8 @@ export function societyShareModeOf(session: { societyShareAdjustmentMode?: strin
 
 export interface TontineMember {
     id: string;
+    /** Identifiant serveur du membre ; `id` est l'identifiant local (UUID) depuis la synchro v2. */
+    serverId?: number | string | null;
     tontineSessionId: string;
     clientId: string;
     commercialUsername: string;
@@ -59,6 +61,12 @@ export interface TontineMember {
     societyShareLocked?: boolean;
     /** Part calculée par le système (serveur), avant toute saisie. */
     societyShareComputed?: number | null;
+    tontinePackId?: number | null;
+    formulaType?: string | null;
+    packName?: string | null;
+    packPrice?: number | null;
+    /** Packs suivis, au format `MemberPack[]` sérialisé. */
+    packsJson?: string | null;
 }
 
 export interface TontineMemberView extends TontineMember {

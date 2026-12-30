@@ -51,6 +51,8 @@ export interface TontineLinePick {
   articleId: string;
   articleName: string;
   unitPrice: number;
+  /** Identifiant serveur de l'article en rupture que celui-ci remplace. */
+  substitutedFromArticleId?: number | null;
 }
 
 /**
@@ -78,7 +80,8 @@ export function addTontineLinePick<T extends TontineDeliveryItem>(
     quantity: 1,
     unitPrice,
     totalPrice: unitPrice,
-    salePackMode: 'UNIT'
+    salePackMode: 'UNIT',
+    ...(pick.substitutedFromArticleId != null ? { substitutedFromArticleId: pick.substitutedFromArticleId } : {})
   } as T;
   return [...lines, added];
 }
@@ -101,4 +104,20 @@ function defaultLineId(): string {
   const bytes = new Uint8Array(8);
   globalThis.crypto.getRandomValues(bytes);
   return `tdi-new-${Date.now()}-${Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('')}`;
+}
+
+/**
+ * Ligne envoyée au serveur. Le conditionnement fait partie de la ligne : sans lui, un pack est
+ * retarifé à l’unité par le serveur.
+ */
+export function toPushDeliveryItem(item: any) {
+  return {
+    articleUid: item.articleId,
+    quantity: item.quantity,
+    unitPrice: item.unitPrice,
+    salePackMode: item.salePackMode ?? null,
+    packCount: item.packCount ?? null,
+    unitsPerPack: item.unitsPerPack ?? null,
+    substitutedFromArticleId: item.substitutedFromArticleId ?? null
+  };
 }

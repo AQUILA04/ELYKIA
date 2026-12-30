@@ -185,6 +185,35 @@ class MobileSyncEngineV2IntegrationTest extends IntegrationTestSupport {
         assertThat(pullService.pull(cursorB2, "comA", null, 100)).isNotNull();
     }
 
+    /** G11 / E42 : le déclencheur V160 n'existe qu'avec Flyway, d'où sa place ici. */
+    @Test
+    void changingASubstituteLinkEmitsTheSourceArticle() throws Exception {
+        String url = freshDatabase("g11_substitutes_test");
+        flyway(url).migrate();
+        JdbcClient jdbc = JdbcClient.create(new DriverManagerDataSource(url, "elykia", "elykia"));
+        for (long id : new long[] {900001L, 900002L}) {
+            jdbc.sql("""
+                    INSERT INTO public.articles (id, reg_user_id, date_reg, visibility, name, marque, model, type,
+                        purchase_price, selling_price, credit_sale_price)
+                    VALUES (:id, 'admin', NOW(), 'ENABLED', 'Riz', 'G11', 'G11', 'G11', 100, 120, 150)
+                    """).param("id", id).update();
+        }
+        long before = articleEvents(jdbc, "900001");
+
+        jdbc.sql("INSERT INTO public.article_substitute (article_id, substitute_article_id) VALUES (900001, 900002)")
+                .update();
+        jdbc.sql("DELETE FROM public.article_substitute WHERE article_id = 900001").update();
+
+        assertThat(articleEvents(jdbc, "900001")).isEqualTo(before + 2);
+    }
+
+    private static long articleEvents(JdbcClient jdbc, String articleId) {
+        return jdbc.sql("SELECT COUNT(*) FROM public.mobile_sync_event WHERE entity_type = 'ARTICLE' AND entity_id = :id")
+                .param("id", articleId)
+                .query(Long.class)
+                .single();
+    }
+
     private static Flyway flyway(String url) {
         return Flyway.configure()
                 .dataSource(url, "elykia", "elykia")

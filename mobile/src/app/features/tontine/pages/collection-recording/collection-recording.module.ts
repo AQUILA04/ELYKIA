@@ -6,6 +6,7 @@ import {
   IonButtons,
   IonCard,
   IonCardContent,
+  IonCheckbox,
   IonContent,
   IonFooter,
   IonHeader,
@@ -35,7 +36,7 @@ const routes: Routes = [
         CommonModule,
         FormsModule,
         ReactiveFormsModule,
-        IonButton, IonButtons, IonCard, IonCardContent, IonContent, IonFooter, IonHeader, IonIcon, IonInput, IonItem, IonSearchbar, IonSpinner, IonTextarea, IonTitle, IonToolbar,
+        IonButton, IonButtons, IonCard, IonCardContent, IonCheckbox, IonContent, IonFooter, IonHeader, IonIcon, IonInput, IonItem, IonSearchbar, IonSpinner, IonTextarea, IonTitle, IonToolbar,
         RouterModule.forChild(routes),
         TontineReceiptModalModule
     ],

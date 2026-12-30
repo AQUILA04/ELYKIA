@@ -7907,6 +7907,16 @@
           "name": "catalog_pack_version_id",
           "type": "BIGINT",
           "description": "Version du pack catalogue figée sur l'offre"
+        },
+        {
+          "name": "enrollment_start_date",
+          "type": "DATE",
+          "description": "Début d'adhésion de l'offre (vide : toute l'édition)"
+        },
+        {
+          "name": "enrollment_end_date",
+          "type": "DATE",
+          "description": "Fin d'adhésion de l'offre (vide : toute l'édition)"
         }
       ]
     },
@@ -7940,6 +7950,43 @@
         { "name": "version_id", "type": "BIGINT", "description": "Version" },
         { "name": "article_id", "type": "BIGINT", "description": "Article" },
         { "name": "quantity", "type": "INTEGER", "description": "Quantité" }
+      ]
+    },
+    {
+      "name": "tontine_member_pack",
+      "description": "Packs suivis par un membre tontine (V153). Ligne active : ended_at vide.",
+      "columns": [
+        { "name": "id", "type": "BIGINT", "description": "Identifiant" },
+        { "name": "tontine_member_id", "type": "BIGINT", "description": "Membre" },
+        { "name": "pack_id", "type": "BIGINT", "description": "Offre d'édition (tontine_pack)" },
+        { "name": "daily_stake", "type": "NUMERIC", "description": "Mise par jour de ce pack" },
+        { "name": "start_date", "type": "DATE", "description": "Début du pack" },
+        { "name": "ended_at", "type": "TIMESTAMP", "description": "Fin du suivi" }
+      ]
+    },
+    {
+      "name": "tontine_collection_pack_allocation",
+      "description": "Part d'une cotisation affectée à un pack (V153). Joindre tontine_collection et exclure les cotisations annulées.",
+      "columns": [
+        { "name": "id", "type": "BIGINT", "description": "Identifiant" },
+        { "name": "collection_id", "type": "BIGINT", "description": "Cotisation" },
+        { "name": "member_pack_id", "type": "BIGINT", "description": "Pack du membre" },
+        { "name": "amount", "type": "NUMERIC", "description": "Montant affecté" }
+      ]
+    },
+    {
+      "name": "pack_offer",
+      "description": "Offres crédit ou comptant en brouillon (V151). Aucune vente : ne pas compter dans un chiffre d'affaires.",
+      "columns": [
+        { "name": "id", "type": "BIGINT", "description": "Identifiant" },
+        { "name": "catalog_pack_id", "type": "BIGINT", "description": "Pack catalogue" },
+        { "name": "catalog_pack_version_id", "type": "BIGINT", "description": "Version du pack" },
+        { "name": "operation", "type": "VARCHAR", "description": "CREDIT ou CASH" },
+        { "name": "agency_id", "type": "BIGINT", "description": "Agence (vide : toutes)" },
+        { "name": "period_start", "type": "DATE", "description": "Début de période" },
+        { "name": "period_end", "type": "DATE", "description": "Fin de période" },
+        { "name": "pack_price", "type": "NUMERIC", "description": "Prix du pack" },
+        { "name": "status", "type": "VARCHAR", "description": "DRAFT seulement" }
       ]
     },
     {
@@ -8042,6 +8089,8 @@
       "name": "tontine_member_pack_history",
       "description": "Historique des changements de pack d un membre (V113).",
       "columns": [
+        { "name": "regularization_amount", "type": "NUMERIC", "description": "Versement dû pour une montée de pack" },
+        { "name": "regularization_collection_id", "type": "BIGINT", "description": "Cotisation de régularisation" },
         {
           "name": "id",
           "type": "BIGINT",

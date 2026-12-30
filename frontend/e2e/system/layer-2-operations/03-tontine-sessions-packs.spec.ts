@@ -175,6 +175,43 @@ test.describe('Layer 2 — Tontine Sessions, Packs (RG-37), 2-Date Collections &
   });
 
   test.describe('Scénarios Alternatifs', () => {
+    test('pack offer is built from the common catalog and takes the proposed stake (V2-C2)', async () => {
+      const adminAuth = await signInAs('admin');
+      const tag = uniqueTag('OF');
+      const draft = await rawApi<{ id: number }>('/api/v2/stock/packs', {
+        method: 'POST',
+        token: adminAuth.token,
+        body: {
+          code: `OF-${tag}`,
+          name: `Offre catalogue ${tag}`,
+          usages: ['TONTINE'],
+          items: [{ articleId, quantity: 1 }, { articleId: articleId2, quantity: 1 }],
+        },
+      });
+      expect(draft.status, `catalog draft failed: ${draft.status} ${draft.text}`).toBe(201);
+      const catalogPackId = unwrapData<{ id: number }>(draft.data).id;
+
+      const body = { tontineSessionId: annualSessionId, catalogPackId, packPrice: 20000, scopeAllAgencies: true };
+      const beforeActivation = await rawApi('/api/v2/tontine/packs/offers', { method: 'POST', token: adminAuth.token, body });
+      expect(beforeActivation.status).toBe(400);
+
+      const activated = await rawApi(`/api/v2/stock/packs/${catalogPackId}/activate`, { method: 'POST', token: adminAuth.token });
+      expect(activated.ok, `activate failed: ${activated.status} ${activated.text}`).toBe(true);
+      const offerRes = await rawApi<{ id: number; associatedDailyStake: number; items: unknown[] }>(
+        '/api/v2/tontine/packs/offers',
+        { method: 'POST', token: adminAuth.token, body },
+      );
+      expect(offerRes.status, `offer failed: ${offerRes.status} ${offerRes.text}`).toBe(201);
+      const offer = unwrapData<{ id: number; associatedDailyStake: number; items: unknown[] }>(offerRes.data);
+      expect(offer.items).toHaveLength(2);
+      expect(Number(offer.associatedDailyStake) % 100).toBe(0);
+
+      const twice = await rawApi('/api/v2/tontine/packs/offers', { method: 'POST', token: adminAuth.token, body });
+      expect(twice.status).toBe(400);
+      const published = await rawApi(`/api/v2/tontine/packs/${offer.id}/publish`, { method: 'POST', token: adminAuth.token });
+      expect(published.ok, `publish failed: ${published.status} ${published.text}`).toBe(true);
+    });
+
     test('EXTRA session lifecycle: create -> enroll -> collect -> close -> reject collection on closed session (ACID) -> reopen & settle-without-delivery', async () => {
       const adminAuth = await signInAs('admin');
       const today = new Date().toISOString().slice(0, 10);

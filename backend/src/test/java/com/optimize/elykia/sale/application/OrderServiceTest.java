@@ -438,6 +438,48 @@ class OrderServiceTest {
         assertEquals(3_000.0, kpis.getPotentialProfit());
     }
 
+    @Test
+    void restockKeepsWhatAcceptedOrdersAlreadyReservedAndNeverReadsTheArticleColumn() {
+        OrderService service = service();
+        com.optimize.elykia.inventory.api.WarehouseStockPort warehouse =
+                mock(com.optimize.elykia.inventory.api.WarehouseStockPort.class);
+        service.setWarehouseStockPort(warehouse);
+        Articles covered = article(1L, 1_000.0, 500.0);
+        covered.setStockQuantity(0);
+        Articles short_ = article(2L, 1_000.0, 500.0);
+        short_.setStockQuantity(999);
+        when(orderItemRepository.findLinesByOrderStatus(OrderStatus.ACCEPTED))
+                .thenReturn(List.of(acceptedLine(10L, covered, 3), acceptedLine(11L, short_, 5)));
+        when(warehouse.getOpenReservedQuantity(
+                com.optimize.elykia.inventory.domain.WarehouseReservationType.CUSTOMER_ORDER, 10L, 1L)).thenReturn(3);
+        when(warehouse.getTotalAvailableAcrossAgencies(1L)).thenReturn(0);
+        when(warehouse.getTotalAvailableAcrossAgencies(2L)).thenReturn(1);
+
+        var shortages = service.getRestockNeededReportData();
+
+        assertEquals(1, shortages.size());
+        assertSame(short_, shortages.get(0).getArticle());
+        assertEquals(1, shortages.get(0).getCurrentStock());
+        assertEquals(4L, shortages.get(0).getDifference());
+    }
+
+    @Test
+    void restockWithoutWarehouseStockIsRefusedInsteadOfShowingZero() {
+        org.junit.jupiter.api.Assertions.assertThrows(
+                com.optimize.common.entities.exception.CustomValidationException.class,
+                () -> service().getRestockNeededReportData());
+    }
+
+    private com.optimize.elykia.sale.domain.OrderItem acceptedLine(Long orderId, Articles article, int quantity) {
+        Order order = pendingOrder(orderId, "commercial.a");
+        order.setStatus(OrderStatus.ACCEPTED);
+        com.optimize.elykia.sale.domain.OrderItem line = new com.optimize.elykia.sale.domain.OrderItem();
+        line.setOrder(order);
+        line.setArticle(article);
+        line.setQuantity(quantity);
+        return line;
+    }
+
     private OrderService service() {
         OrderService service = new OrderService(orderRepository, orderItemRepository, clientService, articlesService, historyService,
                 userService, creditService, orderStatusHistoryRepository, eventPublisher, appNotificationService,

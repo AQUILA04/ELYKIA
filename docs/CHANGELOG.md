@@ -9,6 +9,98 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
+## Backend
+
+### [2.57.76] - 2026-12-30
+
+#### Ajouté
+- **V2-K3 —** une montée de pack attend le versement de la période écoulée (écart de mise × jours) avant de prendre effet (`POST /api/v2/tontine/packs/changes/{id}/regularize`, Flyway `V162`).
+
+#### Corrigé
+- Un changement de pack réaligne désormais la mise du membre à partir du mois en cours ; les collectes passées ne changent pas.
+
+### [2.57.75] - 2026-12-30
+
+#### Ajouté
+- **V2-K2 (serveur) —** plusieurs packs par membre (Flyway `V161`) : mise cumulée imposée, pack ajouté en cours d'édition, affectation des cotisations aux packs ; un versement non multiple exige de désigner les packs couverts.
+
+#### Modifié
+- La mise d'un membre en pack ne se ressaisit plus : elle est la somme des mises de ses packs.
+
+### [2.57.72] - 2026-12-30
+
+#### Modifié
+- **V2-K8 —** le reçu de collecte et le relevé client ne montrent plus la part société. Les vues et exports internes la gardent.
+- **V2-K8 —** aucun document ni champ remis au client ne porte la part société ni le solde net, qui la donnerait par différence : reçu de collecte, reçu de commande, export détail membre, API espace client. Le pourcentage de pack montré au client est calculé sur le total cotisé et reste sous 100 tant que le pack n'est pas couvert.
+
+### [2.57.32] - 2026-12-29
+
+#### Modifié
+- **V2-K1 —** mise minimale de 100 FCFA par jour pour toute adhésion, libre ou pack, contrôlée à l'inscription, à la modification et à la demande client (Flyway `V152` : le minimum des packs passe de 200 à 100).
+
+#### Corrigé
+- Un membre à versement hebdomadaire ou mensuel n'est plus refusé d'un pack parce que sa mise par jour était divisée par 7 ou 30.
+
+### [2.57.31] - 2026-12-29
+
+#### Ajouté
+- **V2-C3 —** base du Module 10 (Flyway `V151`) : répartition du prix d'un pack selon l'opération, offres crédit et comptant en brouillon non publiables, filtre d'opération du bilan packs. Aucun écran, aucune vente.
+
+### [2.57.30] - 2026-12-29
+
+#### Ajouté
+- **V2-C2 —** offres d'édition créées depuis le catalogue commun (`/api/v2/tontine/packs/offers`), aperçu avec mise proposée, fenêtre d'adhésion (Flyway `V150`) et reprise d'édition en brouillon.
+
+#### Modifié
+- **Mise proposée —** `ceil(prix / 300)` arrondi à la centaine supérieure ; la publication refuse une mise sous cette valeur.
+- **Publication —** une offre publiée garde la version de catalogue de son brouillon ; une saisie libre ne peut plus réécrire un pack de catalogue actif.
+- **Archivage —** une offre archivée ne réserve plus son code ni son pack dans l'édition.
+
+#### Déprécié
+- `createPack`, `updatePack` et `duplicatePack` (composition libre), à retirer après la mise en production.
+
+## Frontend
+
+### [3.37.74] - 2026-12-30
+
+#### Ajouté
+- **V2-K2 —** choix d'un ou plusieurs packs à l'inscription, mise imposée, et désignation des packs couverts à la saisie d'une collecte.
+
+### [3.37.31] - 2026-12-29
+
+#### Modifié
+- Inscription et modification d'un membre tontine : la saisie est nommée « Mise par jour » et refuse moins de 100 FCFA.
+
+### [3.37.30] - 2026-12-29
+
+#### Modifié
+- **V2-C2 —** Tontine > Packs de l'édition : ajout depuis le catalogue, modification du brouillon, dates d'adhésion, filtre par édition et reprise d'édition. La saisie libre de composition et la duplication ne sont plus proposées.
+
+## Mobile
+
+### [3.15.73] - 2026-12-30
+
+#### Ajouté
+- **V2-K2 —** packs à l'inscription et à la collecte, hors ligne : mise imposée, versement non multiple refusé avant enregistrement.
+
+### [3.15.71] - 2026-12-30
+
+#### Modifié
+- Le reçu de collecte hors ligne ne mentionne plus la part société.
+- Le reçu de collecte imprime le **total cotisé** au lieu du solde disponible ; le reçu de commande ne montre plus le solde net.
+
+### [3.15.30] - 2026-12-29
+
+#### Modifié
+- Adhésion tontine : « Mise par jour », 100 FCFA au minimum ; une ancienne mise inchangée reste acceptée.
+
+## Espace client
+
+### [0.27.6] - 2026-12-30
+
+#### Modifié
+- **V2-K8 —** le solde disponible n'est plus affiché : seul le total cotisé l'est.
+
 ## Docs & Infra — 2026-12-29
 
 ### Modifié
@@ -67,12 +159,53 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Modifié
 - **Sécurité OAuth2 par défaut** : `deploy/docker-compose.{prod,test}.yml`, `.env.contabo.{prod,test}.example`, `.github/workflows/e2e.yml` et `qa-full-system.yml` activent par défaut `SECURITY_AUTH_MODE=HYBRID` + `SECURITY_OAUTH2_PROVIDER=EMBEDDED`.
 
-## Backend — [2.57.74] — 2026-12-29
+## Backend — [2.57.77] — 2026-12-29
 
 ### Fixed
 
 - Demande d’avance self-service idempotente (`clientRequestId`, migration `V170`) : un renvoi du téléphone rend la même avance.
 - **Ma rémunération** reçoit les volumes du jour par activité, base de l’estimation hors ligne.
+
+## Backend — [2.57.74] — 2026-12-29
+
+### Changed
+
+- **Agence de travail obligatoire (L4-02)** : un profil global (gestionnaire, administrateur, responsable magasin) ne peut plus écrire sans avoir choisi son agence (en-tête `X-Agency-Id`). L’agence de son compte n’est plus reprise. Les comptes, profils, agences et consultations restent accessibles ; les commerciaux gardent leur agence rattachée.
+- Adhésion tontine traitée par le personnel : l’agence choisie passe avant celle du client.
+
+## Backend — [2.57.73] — 2026-12-29
+
+### Fixed
+
+- Le droit d’entrée d’une adhésion espace client est celui de la demande : un tarif de session modifié avant l’acceptation ne s’applique plus au membre.
+- Refuser (ou laisser expirer) une demande dont le droit d’entrée a été **déclaré** la place à régulariser (`REFUND_DUE`) au lieu de classer la déclaration en échec.
+- La session espace client renvoie le montant de la demande en attente.
+
+## Backend — [2.57.70] — 2026-12-29
+
+### Fixed
+
+- Une collecte tontine saisie hors ligne sur le téléphone garde sa date de cotisation et sa date de réception à la synchronisation, y compris quand elle vient d’un envoi qui ne portait que la date de saisie.
+- La synchro v2 conserve le conditionnement (unité, gros, demi-gros, lot) des lignes de commande tontine, à l’envoi comme au retour.
+## Backend — [2.57.50] — 2026-12-29
+
+### Added
+
+- La synchro mobile v2 envoie avec chaque article la liste de ses substituts. Modifier un lien ré-émet l’article (Flyway `V160`).
+
+### Fixed
+
+- Le rapport de réassort compare les commandes acceptées au stock magasin, en gardant ce qu’elles ont déjà réservé. Les compteurs, listes de rupture et de stock faible et la valorisation lisent les positions magasin de l’agence de travail, plus la colonne historique de l’article.
+## Backend — [2.57.18] — 2026-12-29
+
+### Added
+
+- **Paie —** commission du chef de recouvrement sur les sommes qu'il encaisse, avec un taux propre sur les crédits échus (migration V147).
+
+### Fixed
+
+- Un encaissement du chef de recouvrement n'est plus compté dans la commission du commercial.
+- Un barème ne peut plus porter deux taux pour la même activité.
 
 ## Backend — [2.57.17] — 2026-12-29
 
@@ -445,6 +578,29 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 - **Lot 1 — Session tontine annuelle dès janvier** : `TontineService.ensureAnnualSession` ouvre désormais les nouvelles sessions annuelles du 1er janvier au 30 novembre (sans migrer les sessions existantes) ; `TontineProjectedBalanceCalculator.MAX_MONTHS` passé à 11 ; mois de repli du contrôle carnet et du plan terrain élargis à janvier–novembre (`1..11`).
 
+## Frontend — [3.37.73] — 2026-12-29
+
+### Changed
+
+- À la connexion, un profil global n’a plus l’agence de son compte présélectionnée : il la choisit dans l’en-tête. Guide utilisateur régénéré.
+
+## Frontend — [3.37.71] — 2026-12-29
+
+### Fixed
+
+- **Demandes d’adhésion** affiche le numéro et la référence du droit d’entrée déclaré. Guide utilisateur régénéré.
+
+## Frontend — [3.37.70] — 2026-12-29
+
+### Changed
+
+- Guide utilisateur régénéré (collecte hors ligne, prix des packs, solde sans livraison sur téléphone).
+## Frontend — [3.37.18] — 2026-12-29
+
+### Added
+
+- **Barèmes —** taux du recouvrement de crédit échu par le chef de recouvrement.
+
 ## Frontend — [3.37.17] — 2026-12-29
 
 ### Added
@@ -651,6 +807,41 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 - Une demande d’avance n’est plus envoyée deux fois (réponse perdue, rafraîchissement raté, double toucher).
 - L’estimation hors ligne du gain du jour ajoute les opérations non envoyées à ce qui était déjà synchronisé, au lieu de le remplacer (SQLite v69). Guide utilisateur régénéré.
 
+## Mobile — [3.15.72] — 2026-12-29
+
+### Fixed
+
+- La demande de stock tontine transmet sa clé d’idempotence : renvoyer la même saisie après une coupure réseau ne crée plus de seconde demande. Guide utilisateur régénéré.
+
+## Mobile — [3.15.70] — 2026-12-29
+
+### Fixed
+
+- **Solder sans livraison** envoie l’identifiant serveur du membre ; l’action demande une synchronisation tant que le membre ou ses cotisations ne sont pas envoyés.
+- La collecte hors ligne transmet ses deux dates.
+- Le panier tontine affiche le prix des packs de la grille tontine, et la commande envoie le conditionnement : un pack n’est plus enregistré au prix à l’unité.
+## Mobile — [3.15.51] — 2026-12-29
+
+### Fixed
+
+- Modifier une vente pas encore envoyée change aussi ce qui part au serveur ; avant, le serveur recevait la première saisie.
+- Supprimer une vente pas encore envoyée l’empêche de partir ; avant, elle était quand même créée sur le serveur.
+- La modification garde le prix enregistré de chaque article et contrôle la quantité sur votre stock commercial, plus sur le prix et la quantité du catalogue.
+- Une vente déjà envoyée, en cours d’envoi ou portant un recouvrement ne peut plus être modifiée ni supprimée, et le motif est affiché.
+- Après un rafraîchissement du stock, les ventes pas encore envoyées sont bien retirées du disponible et un article n’est plus compté deux fois.
+- Les demandes et retours de stock désignent les bons articles.
+
+## Mobile — [3.15.50] — 2026-12-29
+
+### Added
+
+- Un article tontine épuisé propose ses substituts dans la fenêtre d’ajout, à la commande comme à la livraison.
+
+### Fixed
+
+- Les substituts n’arrivaient jamais sur le téléphone et les boutons **Voir les substituts** ne proposaient rien. Ils viennent maintenant avec la synchronisation et restent disponibles hors ligne (SQLite `v66`).
+- La disponibilité d’un substitut tontine est lue sur le stock tontine du commercial connecté, plus sur le stock crédit.
+- Après un rafraîchissement du stock en ligne, les positions restent rattachées à leurs articles.
 ## Mobile — [3.15.9] — 2026-12-29
 
 ### Added
@@ -865,6 +1056,13 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Corrigé
 - Le téléchargement des clients demande aussi les fiches inactives (`activeOnly=false`).
 - L'écran de synchronisation revérifie la caisse à l'entrée, et la réinitialisation de synchro conserve l'état de caisse.
+
+## Customer-space — [0.27.7] — 2026-12-29
+
+### Fixed
+
+- Sur ordinateur, la confirmation d’adhésion propose les champs **Numéro d’envoi** et **Référence** pour déclarer le droit d’entrée ; une déclaration vide est refusée avant l’envoi.
+- Le droit d’entrée affiché après l’envoi est celui de la demande.
 
 ## Customer-space — [0.27.5] — 2026-12-29
 

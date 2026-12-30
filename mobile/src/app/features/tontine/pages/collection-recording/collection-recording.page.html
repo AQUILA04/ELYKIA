@@ -89,6 +89,20 @@
         </ion-card-content>
       </ion-card>
 
+      <ng-container *ngIf="memberPacks.length > 1">
+        <p class="elyk-quarter-title">Packs couverts (aucun coché : tous)</p>
+        <ion-card class="elyk-card" data-testid="e2e-tontine-collection-packs">
+          <ion-card-content>
+            <ion-item lines="none" *ngFor="let pack of memberPacks">
+              <ion-checkbox labelPlacement="end" justify="start" [checked]="coveredPackUids.includes(pack.packUid)"
+                (ionChange)="togglePack(pack.packUid)">
+                {{ pack.name }} · {{ formatCurrency(pack.dailyStake) }} par jour
+              </ion-checkbox>
+            </ion-item>
+          </ion-card-content>
+        </ion-card>
+      </ng-container>
+
       <p class="elyk-quarter-title">Date de cotisation</p>
       <div class="elyk-card date-display" data-testid="e2e-tontine-cotisation-date">
         <ion-icon name="today-outline"></ion-icon>
