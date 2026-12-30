@@ -7,7 +7,7 @@ import { SynchronizationService } from './synchronization.service';
 import { SyncError, SyncLogEntry } from '../../models/sync.model';
 import { selectAuthUser } from '../../store/auth/auth.selectors';
 import { hasRecoveryManagerProfil } from '../utils/rm-user.util';
-import { SyncErrorScope, syncErrorScopeSql } from './sync-error-scope';
+import { SyncErrorScope, isRmSyncEntityType, syncErrorScopeSql } from './sync-error-scope';
 
 @Injectable({
   providedIn: 'root'
@@ -265,6 +265,10 @@ export class SyncErrorService {
         case 'tontine-delivery':
           return await this.retryTontineDeliverySync(error);
         default:
+          if (isRmSyncEntityType(error.entityType)) {
+            const { retryRmSyncError } = await import('./rm/rm-sync-retry');
+            return await retryRmSyncError(this.injector, error);
+          }
           return false;
       }
     } catch (failure) {

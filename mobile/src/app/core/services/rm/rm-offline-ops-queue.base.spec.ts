@@ -46,3 +46,58 @@ describe('RmOfflineOpsQueueStore.clearAll', () => {
     expect(spies.saveOps).not.toHaveBeenCalled();
   });
 });
+
+describe('RmOfflineOpsQueueStore concurrent writes', () => {
+  const op = (localId: string, isSync: boolean): TestOp => ({ localId, reference: localId, isSync });
+
+  it('keeps both operations when two upserts overlap', async () => {
+    let saved: TestOp[] = [];
+    const store = {
+      watchRestore: () => undefined,
+      loadOps: jasmine.createSpy('loadOps').and.callFake(async () => saved),
+      saveOps: jasmine.createSpy('saveOps').and.callFake(async (_key: string, ops: TestOp[]) => {
+        await new Promise(resolve => setTimeout(resolve, 15));
+        saved = ops;
+      }),
+    };
+    const queue = new RmOfflineOpsQueueStore<TestOp>(
+      store as unknown as RmLocalStore,
+      'rm_test',
+      (x, y) => x.reference === y.reference
+    );
+
+    await Promise.all([
+      queue.upsert(op('a', false)),
+      queue.upsert(op('b', false))
+    ]);
+
+    expect(saved.map(item => item.localId).sort()).toEqual(['a', 'b']);
+    expect((await queue.listPending()).map(item => item.localId).sort()).toEqual(['a', 'b']);
+  });
+
+  it('keeps both statuses when two markSynced overlap', async () => {
+    let saved: TestOp[] = [op('a', false), op('b', false)];
+    const store = {
+      watchRestore: () => undefined,
+      loadOps: jasmine.createSpy('loadOps').and.callFake(async () => saved),
+      saveOps: jasmine.createSpy('saveOps').and.callFake(async (_key: string, ops: TestOp[]) => {
+        await new Promise(resolve => setTimeout(resolve, 15));
+        saved = ops;
+      }),
+    };
+    const queue = new RmOfflineOpsQueueStore<TestOp>(
+      store as unknown as RmLocalStore,
+      'rm_test',
+      (x, y) => x.reference === y.reference
+    );
+
+    await Promise.all([
+      queue.markSynced('a'),
+      queue.markSynced('b')
+    ]);
+
+    const all = await queue.listAll();
+    expect(all.find(item => item.localId === 'a')?.isSync).toBeTrue();
+    expect(all.find(item => item.localId === 'b')?.isSync).toBeTrue();
+  });
+});

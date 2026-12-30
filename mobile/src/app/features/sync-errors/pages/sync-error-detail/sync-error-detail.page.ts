@@ -48,9 +48,13 @@ export class SyncErrorDetailPage implements OnInit {
     this.retryMessage = '';
     try {
       const sent = await this.syncErrorService.retrySyncError(error.id);
-      this.retryMessage = sent
-        ? 'L\'envoi a réussi. Les collectes de ce membre sont parties avant la commande.'
-        : 'L\'envoi n\'a pas abouti. L\'opération reste en attente.';
+      if (!sent) {
+        this.retryMessage = 'L\'envoi n\'a pas abouti. L\'opération reste en attente.';
+      } else if (error.entityType === 'tontine-delivery') {
+        this.retryMessage = 'L\'envoi a réussi. Les collectes de ce membre sont parties avant la commande.';
+      } else {
+        this.retryMessage = 'L\'envoi a réussi.';
+      }
     } finally {
       this.retrying = false;
     }
