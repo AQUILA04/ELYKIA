@@ -304,6 +304,13 @@ export class TontineDashboardPage implements OnInit, OnDestroy {
                     }
                 },
                 {
+                    text: 'Mes packs',
+                    icon: 'cube-outline',
+                    handler: () => {
+                        this.navCtrl.navigateForward(['/tontine/my-packs']);
+                    }
+                },
+                {
                     text: 'Prises en charge',
                     icon: 'person-add-outline',
                     handler: () => {

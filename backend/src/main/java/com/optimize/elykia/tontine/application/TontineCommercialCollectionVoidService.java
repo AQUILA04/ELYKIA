@@ -150,7 +150,9 @@ public class TontineCommercialCollectionVoidService {
         entityManager.flush();
         store.updateReportDaysAfter(run.getId());
 
-        cancelNotifications(store.findCollectionIds(run.getId()));
+        List<Long> voidedIds = store.findCollectionIds(run.getId());
+        tontineService.revertPackRegularizations(voidedIds);
+        cancelNotifications(voidedIds);
         TontineCollectionResetRun fresh = runRepository.findById(run.getId()).orElseThrow();
         dailyOperationService.logOperationInCurrentTransaction(
                 commercial,

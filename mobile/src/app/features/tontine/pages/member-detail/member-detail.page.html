@@ -44,6 +44,13 @@
       </div>
     </div>
 
+    <ion-card class="elyk-card" *ngIf="vm.member?.packName" data-testid="e2e-member-pack">
+      <ion-card-content>
+        <strong>Pack : {{ vm.member?.packName }}</strong>
+        <span *ngIf="vm.member?.packPrice"> · {{ vm.member?.packPrice | number:'1.0-0' }} FCFA</span>
+      </ion-card-content>
+    </ion-card>
+
     <ion-card class="elyk-card">
       <ion-card-header>
         <ion-card-title>

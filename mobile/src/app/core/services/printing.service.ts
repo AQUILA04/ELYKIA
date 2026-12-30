@@ -119,6 +119,7 @@ export interface PrintableTontineCollection {
 }
 
 export interface PrintableTontineDelivery {
+  packLabel?: string | null;
   delivery: {
     id: string;
     requestDate: string;
@@ -174,6 +175,7 @@ export interface PrintableOrder {
 }
 
 export interface PrintableTontineOrder {
+  packLabel?: string | null;
   reference?: string | null;
   authenticityCode?: string | null;
   requestDate?: string | null;
@@ -689,6 +691,7 @@ export class PrintingService {
     return renderTontineReceiptHtml(buildTontineReceiptLines({
       companyName: this.companyName(),
       title: 'RECU DE LIVRAISON',
+      packLabel: data.packLabel,
       reference: data.delivery.id,
       date: hasDate ? deliveryDate.toLocaleDateString('fr-FR') : deliveryDateStr,
       time: hasDate ? deliveryDate.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '',
@@ -866,6 +869,7 @@ export class PrintingService {
     return renderTontineReceiptHtml(buildTontineReceiptLines({
       companyName: this.companyName(),
       title: 'RECU DE COMMANDE',
+      packLabel: order.packLabel,
       reference: order.reference || 'N/A',
       date: dateLabel,
       time: timeLabel,

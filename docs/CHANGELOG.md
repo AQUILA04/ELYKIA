@@ -11,6 +11,15 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ## Backend
 
+### [2.60.0] - 2026-12-30
+
+#### Ajouté
+- Instantané quotidien des besoins en articles des packs (5 h).
+- Le reçu de commande cite le pack, son prix et l’économie.
+
+#### Corrigé
+- Annuler le versement d’une montée de pack rend au membre son ancien pack ; la demande attend de nouveau le versement.
+
 ### [2.59.0] - 2026-12-30
 
 #### Ajouté
@@ -182,6 +191,13 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ## Frontend
 
+### [3.40.0] - 2026-12-30
+
+#### Ajouté
+- Onglet **Packs** sur la fiche membre : changement de pack, encaissement d’une montée, aperçu de remise, demande de substitution.
+- Écran **Validations packs** (changements et substitutions).
+- Export Excel (CSV) et PDF (impression) du bilan des packs.
+
 ### [3.39.0] - 2026-12-30
 
 #### Ajouté
@@ -262,6 +278,12 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 - **V2-C2 —** Tontine > Packs de l'édition : ajout depuis le catalogue, modification du brouillon, dates d'adhésion, filtre par édition et reprise d'édition. La saisie libre de composition et la duplication ne sont plus proposées.
 
 ## Mobile
+
+### [3.17.0] - 2026-12-30
+
+#### Ajouté
+- **Mes packs** (Tontine > Options) : membres en retard d’abord, hors ligne.
+- Le pack figure sur la fiche membre et sur les reçus de commande et de livraison.
 
 ### [3.16.5] - 2026-12-30
 

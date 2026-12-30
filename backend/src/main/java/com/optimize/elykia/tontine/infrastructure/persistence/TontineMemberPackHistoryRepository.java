@@ -9,6 +9,8 @@ import java.util.List;
 public interface TontineMemberPackHistoryRepository extends JpaRepository<TontineMemberPackHistory, Long> {
     List<TontineMemberPackHistory> findByTontineMemberIdOrderByOccurredAtDesc(Long tontineMemberId);
 
+    java.util.Optional<TontineMemberPackHistory> findByRegularizationCollectionId(Long collectionId);
+
     List<TontineMemberPackHistory> findByStatusOrderByOccurredAtDesc(TontinePackChangeStatus status);
 
     boolean existsByTontineMemberIdAndStatus(Long tontineMemberId, TontinePackChangeStatus status);

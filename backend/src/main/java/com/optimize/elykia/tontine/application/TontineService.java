@@ -682,6 +682,13 @@ public class TontineService extends GenericService<TontineMember, Long> {
         this.update(member);
     }
 
+    /** Une montée de pack dont le versement est annulé revient à l'ancien pack. */
+    public void revertPackRegularizations(List<Long> collectionIds) {
+        if (packEnrollmentService != null) {
+            collectionIds.forEach(packEnrollmentService::revertRegularization);
+        }
+    }
+
     /** Encaisse la période écoulée d'une montée de pack puis applique le nouveau pack, en une opération. */
     public TontineCollectionRespDto settlePackRegularization(
             Long historyId, BigDecimal amount, String reference, Long callerAgencyId) {
@@ -1621,6 +1628,7 @@ public class TontineService extends GenericService<TontineMember, Long> {
 
         collection.setState(State.DELETED);
         tontineCollectionRepository.save(collection);
+        revertPackRegularizations(List.of(collection.getId()));
 
         recalculateMemberFromCollections(member);
         super.update(member);

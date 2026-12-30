@@ -8,4 +8,7 @@ import java.util.List;
 public interface TontineMemberPackRepository extends JpaRepository<TontineMemberPack, Long> {
 
     List<TontineMemberPack> findByTontineMemberIdAndEndedAtIsNullOrderById(Long tontineMemberId);
+
+    List<TontineMemberPack> findByTontineMemberIdAndPackIdAndEndedAtIsNotNullOrderByEndedAtDesc(
+            Long tontineMemberId, Long packId);
 }

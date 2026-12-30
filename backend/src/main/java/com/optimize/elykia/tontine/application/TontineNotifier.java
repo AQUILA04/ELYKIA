@@ -16,6 +16,7 @@ public class TontineNotifier {
 
     private static final String ENROLMENTS = "/tontine/packs/control";
     private static final String PACKS = "/tontine/packs";
+    private static final String APPROVALS = "/tontine/packs/approvals";
 
     private final AppNotificationFacade notifications;
 
@@ -71,12 +72,12 @@ public class TontineNotifier {
 
     public void packChangeToDecide(Long historyId) {
         pack(historyId, "CHANGE", "Changement de pack à valider", "Une demande de changement attend votre décision.",
-                PACKS);
+                APPROVALS);
     }
 
     public void substitutionRequested(Long substitutionId) {
         pack(substitutionId, "SUBSTITUTION", "Substitution d'article à valider",
-                "Une substitution attend votre décision.", PACKS);
+                "Une substitution attend votre décision.", APPROVALS);
     }
 
     public void weeklyDigest(Long sessionId, String week, long behind, long uncoveredArticles) {

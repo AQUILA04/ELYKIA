@@ -20,6 +20,8 @@ import {
   fcfa,
 } from '../../tontine-v2.service';
 
+import { TontineMemberPacksPanelComponent } from './tontine-member-packs-panel.component';
+
 @Component({
   selector: 'app-tontine-member-detail',
   standalone: true,
@@ -32,6 +34,7 @@ import {
     ElyEmptyStateComponent,
     ElyPillComponent,
     ElySegmentedComponent,
+    TontineMemberPacksPanelComponent,
   ],
   template: `
     <div class="tontine-page">
@@ -63,6 +66,10 @@ import {
           <div class="tontine-toolbar">
             <ely-segmented [options]="tabOptions" [value]="activeTab()" ariaLabel="Onglets membre" (valueChange)="activeTab.set($event)" />
           </div>
+
+          @if (activeTab() === 'packs') {
+            <app-tontine-member-packs-panel [memberId]="memberId()" [sessionId]="m.sessionId" />
+          }
 
           @if (activeTab() === 'collections') {
             @if (collections().length === 0) {
@@ -162,12 +169,13 @@ export class TontineMemberDetailComponent implements OnInit {
   readonly busy = signal(false);
   readonly member = signal<TontineMemberRow | null>(null);
   readonly collections = signal<TontineCollectionRow[]>([]);
-  readonly activeTab = signal<'collections' | 'societyShare' | 'settlement'>('collections');
+  readonly activeTab = signal<'collections' | 'packs' | 'societyShare' | 'settlement'>('collections');
 
   settleReason = '';
 
-  readonly tabOptions: readonly ElySegmentedOption<'collections' | 'societyShare' | 'settlement'>[] = [
+  readonly tabOptions: readonly ElySegmentedOption<'collections' | 'packs' | 'societyShare' | 'settlement'>[] = [
     { value: 'collections', label: 'Cotisations' },
+    { value: 'packs', label: 'Packs' },
     { value: 'societyShare', label: 'Part société' },
     { value: 'settlement', label: 'Solde sans livraison' },
   ];

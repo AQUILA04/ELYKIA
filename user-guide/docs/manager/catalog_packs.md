@@ -48,3 +48,11 @@ Désactivé par défaut. Pour l'activer, saisissez les jours dans le paramètre 
 ## Demandes d'adhésion
 
 Le secrétariat et le gestionnaire les valident. Un commercial ne le peut que s'il a reçu le droit `ROLE_TONTINE_MEMBERSHIP_VALIDATE`, et seulement pour ses clients. Le chef de recouvrement ne les valide jamais.
+
+## Gérer le pack d'un membre
+
+Ouvrez la fiche du membre, onglet **Packs** : pack suivi, aperçu de la remise (surplus ou manque), changement de pack avec motif, historique. Une montée de pack affiche le bouton **Encaisser** ; si ce versement est annulé ensuite, le membre retrouve son ancien pack et la demande attend de nouveau le versement. Quand une commande existe, vous pouvez demander la substitution d'un article.
+
+Les demandes se décident dans **Tontine > Validations packs**.
+
+<!-- CAPTURE À INSÉRER : onglet Packs de la fiche membre -->
