@@ -30,7 +30,7 @@
       <div>
         <p class="member-banner__eyebrow">Lot souscrit : {{ current.sessionName || pageTitle() }}</p>
         <strong>{{ current.totalContribution | number:'1.0-0' }} FCFA cotisés</strong>
-        <p>Solde disponible : {{ current.availableContribution | number:'1.0-0' }} FCFA · Mise {{ current.dailyStake | number:'1.0-0' }} FCFA/jour</p>
+        <p>Mise {{ current.dailyStake | number:'1.0-0' }} FCFA/jour</p>
       </div>
       <div class="member-banner__side">
         <span>Fin prévue</span>
@@ -84,7 +84,6 @@
         </div>
         <div class="tontine-card-d__amount">{{ t.totalContribution | number:'1.0-0' }} FCFA</div>
         <p class="desk-muted">Mise : {{ t.dailyStake | number:'1.0-0' }} FCFA/jour</p>
-        <p class="desk-muted">Solde : {{ t.availableContribution | number:'1.0-0' }} FCFA</p>
       </a>
     </div>
     <a

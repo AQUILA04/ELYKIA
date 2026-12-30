@@ -11,26 +11,27 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ## Backend
 
-### [2.57.36] - 2026-12-30
+### [2.57.53] - 2026-12-30
 
 #### Ajouté
-- **V2-K3 —** une montée de pack attend le versement de la période écoulée (écart de mise × jours) avant de prendre effet (`POST /api/v2/tontine/packs/changes/{id}/regularize`, Flyway `V154`).
+- **V2-K3 —** une montée de pack attend le versement de la période écoulée (écart de mise × jours) avant de prendre effet (`POST /api/v2/tontine/packs/changes/{id}/regularize`, Flyway `V162`).
 
 #### Corrigé
 - Un changement de pack réaligne désormais la mise du membre à partir du mois en cours ; les collectes passées ne changent pas.
 
-### [2.57.35] - 2026-12-30
+### [2.57.52] - 2026-12-30
 
 #### Ajouté
-- **V2-K2 (serveur) —** plusieurs packs par membre (Flyway `V153`) : mise cumulée imposée, pack ajouté en cours d'édition, affectation des cotisations aux packs ; un versement non multiple exige de désigner les packs couverts.
+- **V2-K2 (serveur) —** plusieurs packs par membre (Flyway `V161`) : mise cumulée imposée, pack ajouté en cours d'édition, affectation des cotisations aux packs ; un versement non multiple exige de désigner les packs couverts.
 
 #### Modifié
 - La mise d'un membre en pack ne se ressaisit plus : elle est la somme des mises de ses packs.
 
-### [2.57.34] - 2026-12-30
+### [2.57.51] - 2026-12-30
 
 #### Modifié
 - **V2-K8 —** le reçu de collecte et le relevé client ne montrent plus la part société. Les vues et exports internes la gardent.
+- **V2-K8 —** aucun document ni champ remis au client ne porte la part société ni le solde net, qui la donnerait par différence : reçu de collecte, reçu de commande, export détail membre, API espace client. Le pourcentage de pack montré au client est calculé sur le total cotisé et reste sous 100 tant que le pack n'est pas couvert.
 
 ### [2.57.32] - 2026-12-29
 
@@ -77,20 +78,28 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ## Mobile
 
-### [3.15.32] - 2026-12-30
+### [3.15.52] - 2026-12-30
 
 #### Ajouté
 - **V2-K2 —** packs à l'inscription et à la collecte, hors ligne (SQLite `v63`) : mise imposée, versement non multiple refusé avant enregistrement.
 
-### [3.15.31] - 2026-12-30
+### [3.15.51] - 2026-12-30
 
 #### Modifié
 - Le reçu de collecte hors ligne ne mentionne plus la part société.
+- Le reçu de collecte imprime le **total cotisé** au lieu du solde disponible ; le reçu de commande ne montre plus le solde net.
+
+## Espace client
 
 ### [3.15.30] - 2026-12-29
 
 #### Modifié
 - Adhésion tontine : « Mise par jour », 100 FCFA au minimum ; une ancienne mise inchangée reste acceptée.
+
+### [0.27.6] - 2026-12-30
+
+#### Modifié
+- **V2-K8 —** le solde disponible n'est plus affiché : seul le total cotisé l'est.
 
 ## Docs & Infra — 2026-12-29
 
@@ -150,6 +159,15 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Modifié
 - **Sécurité OAuth2 par défaut** : `deploy/docker-compose.{prod,test}.yml`, `.env.contabo.{prod,test}.example`, `.github/workflows/e2e.yml` et `qa-full-system.yml` activent par défaut `SECURITY_AUTH_MODE=HYBRID` + `SECURITY_OAUTH2_PROVIDER=EMBEDDED`.
 
+## Backend — [2.57.50] — 2026-12-29
+
+### Added
+
+- La synchro mobile v2 envoie avec chaque article la liste de ses substituts. Modifier un lien ré-émet l’article (Flyway `V160`).
+
+### Fixed
+
+- Le rapport de réassort compare les commandes acceptées au stock magasin, en gardant ce qu’elles ont déjà réservé. Les compteurs, listes de rupture et de stock faible et la valorisation lisent les positions magasin de l’agence de travail, plus la colonne historique de l’article.
 ## Backend — [2.57.18] — 2026-12-29
 
 ### Added
@@ -737,6 +755,17 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 - **Lot 1 — Tontine dès janvier** : `MemberDetailsComponent` étendu à 11 mois (`Janvier` → `Novembre`, `TONTINE_JS_MONTHS = 0..10`) et libellés du contrôle carnet alignés sur janvier–novembre.
 
+## Mobile — [3.15.50] — 2026-12-29
+
+### Added
+
+- Un article tontine épuisé propose ses substituts dans la fenêtre d’ajout, à la commande comme à la livraison.
+
+### Fixed
+
+- Les substituts n’arrivaient jamais sur le téléphone et les boutons **Voir les substituts** ne proposaient rien. Ils viennent maintenant avec la synchronisation et restent disponibles hors ligne (SQLite `v66`).
+- La disponibilité d’un substitut tontine est lue sur le stock tontine du commercial connecté, plus sur le stock crédit.
+- Après un rafraîchissement du stock en ligne, les positions restent rattachées à leurs articles.
 ## Mobile — [3.15.9] — 2026-12-29
 
 ### Added

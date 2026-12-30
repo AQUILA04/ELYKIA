@@ -163,7 +163,6 @@ export interface CustomerTontineContributionSummary {
   deliveryStatus: TontineDeliveryStatus;
   dailyStake: number;
   totalContribution: number;
-  availableContribution: number;
   validatedMonths: number;
   currentMonthDays: number;
   registrationDate: string;
