@@ -944,8 +944,11 @@ public class TontineService extends GenericService<TontineMember, Long> {
                 : dto.getCollectionDate();
         assertWithinCollectionCeiling(member, dto.getAmount(), requestedCotisation, receivedOn, deliveryTopUp);
 
-        LocalDate allocationDate = offlineCapturedBeforeClose ? receivedOn : today;
-        LocalDateTime collectionDateTime = offlineCapturedBeforeClose ? operationDateTime : now;
+        // Une saisie hors ligne du téléphone garde son jour : la synchronisation ne la redate pas à aujourd'hui.
+        boolean keptOfflineDay = offlineCapturedBeforeClose
+                || (mobileOfflineCapture && receivedOn.isBefore(today));
+        LocalDate allocationDate = keptOfflineDay ? receivedOn : today;
+        LocalDateTime collectionDateTime = keptOfflineDay ? operationDateTime : now;
 
         // Date du jour (ou absente) = collecte live. Seule une date strictement passée est un rattrapage.
         if (requestedCotisation != null && requestedCotisation.isBefore(receivedOn)) {

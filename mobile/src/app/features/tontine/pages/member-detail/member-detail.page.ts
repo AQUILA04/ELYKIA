@@ -1,3 +1,4 @@
+import { serverMemberIdOf } from 'src/app/core/utils/tontine-member-id.util';
 import { Component, OnInit, OnDestroy, Optional } from '@angular/core';
 import { LoggerService } from 'src/app/core/services/logger.service';
 import { tontineLog, tontineLogError } from 'src/app/core/utils/tontine-flow-log';
@@ -1324,6 +1325,14 @@ export class MemberDetailPage implements OnInit, OnDestroy {
         if (!this.canSettleWithoutDelivery() || !this.vm.member) {
             return;
         }
+        const serverMemberId = serverMemberIdOf(this.vm.member);
+        if (!serverMemberId || (this.vm.collections || []).some(collection => !collection.isSync)) {
+            await this.feedback.warning(
+                'Synchronisez d’abord ce membre et ses cotisations : le solde est calculé par le serveur.',
+                { title: 'Synchronisation requise' }
+            );
+            return;
+        }
         const reason = await this.promptRequiredReason(
             'Solder sans livraison',
             'Le solde disponible sera crédité au compte client. Indiquez le motif.',
@@ -1335,7 +1344,7 @@ export class MemberDetailPage implements OnInit, OnDestroy {
         }
         try {
             await firstValueFrom(this.http.post(
-                `${environment.apiUrl}/api/v2/tontine/members/${this.vm.member.id}/settle-without-delivery`,
+                `${environment.apiUrl}/api/v2/tontine/members/${serverMemberId}/settle-without-delivery`,
                 { reason }
             ));
             await this.databaseService?.execute(

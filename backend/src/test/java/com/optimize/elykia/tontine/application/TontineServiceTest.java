@@ -1118,6 +1118,51 @@ class TontineServiceTest {
     }
 
     @Test
+    void recordCollection_offlineCaptureKeepsItsDayWhenSynchronisedLater() {
+        LocalDate today = LocalDate.now();
+        LocalDate capturedOn = today.minusDays(3);
+        TontineSession activeSession = session(10L, today.getYear(), TontineSessionStatus.ACTIVE);
+        activeSession.setStartDate(capturedOn.minusDays(30));
+        activeSession.setEndDate(today.plusDays(30));
+        Client client = new Client();
+        client.setId(9L);
+        client.setTontineCollector("COM015");
+        TontineMember member = member(TontineMemberDeliveryStatus.SESSION_INPROGRESS);
+        member.setId(50L);
+        member.setClient(client);
+        member.setTontineSession(activeSession);
+        member.setAmount(TontineMoney.of(1000.0));
+
+        User promoter = promoterOnly("COM015");
+        when(tontineMemberRepository.findById(50L)).thenReturn(Optional.of(member));
+        when(userService.getCurrentUser()).thenReturn(promoter);
+        when(allocationPolicyResolver.resolve()).thenReturn(allocationPolicy);
+        when(tontineCollectionRepository.findByTontineMember_IdAndStateOrderByCollectionDateAscIdAsc(
+                50L, State.ENABLED)).thenReturn(List.of());
+        ArgumentCaptor<TontineCollection> saved = ArgumentCaptor.forClass(TontineCollection.class);
+        when(tontineCollectionRepository.save(saved.capture())).thenAnswer(inv -> {
+            TontineCollection c = inv.getArgument(0);
+            c.setId(100L);
+            c.setCreatedDate(LocalDateTime.now());
+            return c;
+        });
+
+        TontineCollectionDto dto = new TontineCollectionDto();
+        dto.setMemberId(50L);
+        dto.setAmount(500.0);
+        dto.setReference("mobile-uuid-1");
+        dto.setCotisationDate(capturedOn);
+        dto.setReceivedOn(capturedOn);
+        dto.setOperationDate(capturedOn.atTime(17, 30));
+
+        service.recordCollection(dto);
+
+        assertEquals(capturedOn, saved.getValue().getCotisationDate());
+        assertEquals(capturedOn, saved.getValue().getReceivedOn());
+        assertEquals(capturedOn.atTime(17, 30), saved.getValue().getCollectionDate());
+    }
+
+    @Test
     void registerMember_refusesFreeStakeUnderHundredPerDay() {
         int year = LocalDate.now().getYear();
         TontineSession session = session(1L, year, TontineSessionStatus.ACTIVE);
