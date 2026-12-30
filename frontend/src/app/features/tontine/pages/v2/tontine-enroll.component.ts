@@ -176,7 +176,7 @@ export class TontineEnrollComponent implements OnInit {
   private readonly rmApi = inject(TontineRmEnrolmentService);
   private readonly permissions = inject(NgxPermissionsService);
   notebook: Array<{ period: string; commercialUsername: string; notebookAmount: number | null }> = [];
-  private readonly notebookReference = `RM-WEB-${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
+  private readonly notebookReference = `RM-WEB-${Date.now()}-${crypto.getRandomValues(new Uint32Array(1))[0]}`;
 
   sessionId: number | null = null;
   frequency = 'DAILY';
