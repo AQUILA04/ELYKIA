@@ -660,7 +660,7 @@
       "commercial",
       "manager"
     ],
-    "content": "Application mobile de terrain\nModule Ventes à crédit (Distributions de marchandises)\nC. Droit à l'erreur (Corriger ou annuler une vente)\n\nVous vous êtes trompé d'article ou de quantité ? Pas de panique :\nTant que la vente porte le badge Local (non synchronisée), ouvrez la vente et touchez Modifier pour corriger, ou touchez la corbeille rouge Supprimer .\nEn cas de suppression, la dette de la cliente est effacée et les articles retournent automatiquement dans votre stock sur le téléphone !\n\n---"
+    "content": "Application mobile de terrain\nModule Ventes à crédit (Distributions de marchandises)\nC. Droit à l'erreur (Corriger ou annuler une vente)\n\nVous vous êtes trompé d'article ou de quantité ? Pas de panique :\nTant que la vente porte le badge Local (non synchronisée), ouvrez la vente et touchez Modifier pour corriger, ou touchez la corbeille rouge Supprimer .\nEn modifiant, chaque article déjà vendu garde son prix. Le Stock disponible affiché compte ce que vous avez sur vous, plus ce que cette vente contient déjà.\nLa correction n'est plus possible si la vente est déjà partie au serveur ou en cours d'envoi, ou si un recouvrement est enregistré dessus. L'application vous indique le motif.\nEn cas de suppression, la dette de la cliente est effacée et les articles retournent automatiquement dans votre stock sur le téléphone !\n\n---"
   },
   {
     "id": "commercial_mobile_app__4_module_recouvrement_encaisser_les_mises_journa",
