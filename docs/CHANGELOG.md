@@ -11,6 +11,12 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ## Backend
 
+### [2.57.72] - 2026-12-30
+
+#### Modifié
+- **V2-K8 —** le reçu de collecte et le relevé client ne montrent plus la part société. Les vues et exports internes la gardent.
+- **V2-K8 —** aucun document ni champ remis au client ne porte la part société ni le solde net, qui la donnerait par différence : reçu de collecte, reçu de commande, export détail membre, API espace client. Le pourcentage de pack montré au client est calculé sur le total cotisé et reste sous 100 tant que le pack n'est pas couvert.
+
 ### [2.57.32] - 2026-12-29
 
 #### Modifié
@@ -50,6 +56,19 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 - **V2-C2 —** Tontine > Packs de l'édition : ajout depuis le catalogue, modification du brouillon, dates d'adhésion, filtre par édition et reprise d'édition. La saisie libre de composition et la duplication ne sont plus proposées.
 
 ## Mobile
+
+### [3.15.71] - 2026-12-30
+
+#### Modifié
+- Le reçu de collecte hors ligne ne mentionne plus la part société.
+- Le reçu de collecte imprime le **total cotisé** au lieu du solde disponible ; le reçu de commande ne montre plus le solde net.
+
+## Espace client
+
+### [0.27.6] - 2026-12-30
+
+#### Modifié
+- **V2-K8 —** le solde disponible n'est plus affiché : seul le total cotisé l'est.
 
 ### [3.15.30] - 2026-12-29
 
@@ -114,7 +133,7 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Modifié
 - **Sécurité OAuth2 par défaut** : `deploy/docker-compose.{prod,test}.yml`, `.env.contabo.{prod,test}.example`, `.github/workflows/e2e.yml` et `qa-full-system.yml` activent par défaut `SECURITY_AUTH_MODE=HYBRID` + `SECURITY_OAUTH2_PROVIDER=EMBEDDED`.
 
-## Backend — [2.57.71] — 2026-12-29
+## Backend — [2.57.73] — 2026-12-29
 
 ### Fixed
 
@@ -979,7 +998,7 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 - Le téléchargement des clients demande aussi les fiches inactives (`activeOnly=false`).
 - L'écran de synchronisation revérifie la caisse à l'entrée, et la réinitialisation de synchro conserve l'état de caisse.
 
-## Customer-space — [0.27.6] — 2026-12-29
+## Customer-space — [0.27.7] — 2026-12-29
 
 ### Fixed
 

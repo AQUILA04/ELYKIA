@@ -25,7 +25,6 @@ public interface CustomerTontineQueryRepository extends Repository<TontineMember
                 tm.deliveryStatus,
                 CAST(tm.amount AS Double),
                 CAST(tm.totalContribution AS Double),
-                CAST(tm.availableContribution AS Double),
                 tm.validatedMonths,
                 tm.currentMonthDays,
                 tm.registrationDate,

@@ -439,7 +439,6 @@ public class CustomerPortalService {
                         : null)
                 .dailyStake(nullSafe(TontineMoney.toDouble(member.getAmount())))
                 .totalContribution(nullSafe(TontineMoney.toDouble(member.getTotalContribution())))
-                .availableContribution(nullSafe(TontineMoney.toDouble(member.getAvailableContribution())))
                 .validatedMonths(member.getValidatedMonths() != null ? member.getValidatedMonths() : 0)
                 .currentMonthDays(member.getCurrentMonthDays() != null ? member.getCurrentMonthDays() : 0)
                 .registrationDate(member.getRegistrationDate() != null ? member.getRegistrationDate().toString() : null)

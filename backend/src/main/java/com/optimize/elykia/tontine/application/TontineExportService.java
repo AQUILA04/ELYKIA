@@ -256,7 +256,6 @@ public class TontineExportService {
                         .collectionDate(c.getCollectionDate() != null
                                 ? c.getCollectionDate().format(DATE_TIME_FORMATTER) : "—")
                         .amount(nullSafe(TontineMoney.toDouble(c.getAmount())))
-                        .societyShareAmount(nullSafe(TontineMoney.toDouble(c.getSocietyShareAmount())))
                         .commercialUsername(c.getCommercialUsername() != null ? c.getCommercialUsername() : "—")
                         .reference(c.getReference())
                         .build())
@@ -284,8 +283,6 @@ public class TontineExportService {
                 .generationDate(LocalDateTime.now().format(DATE_TIME_FORMATTER))
                 .dailyStake(nullSafe(TontineMoney.toDouble(member.getAmount())))
                 .totalContribution(nullSafe(TontineMoney.toDouble(member.getTotalContribution())))
-                .societyShare(nullSafe(TontineMoney.toDouble(member.getSocietyShare())))
-                .availableContribution(nullSafe(TontineMoney.toDouble(member.getAvailableContribution())))
                 .validatedMonths(member.getValidatedMonths() != null ? member.getValidatedMonths() : 0)
                 .currentMonthDays(member.getCurrentMonthDays() != null ? member.getCurrentMonthDays() : 0)
                 .collections(collectionRows)

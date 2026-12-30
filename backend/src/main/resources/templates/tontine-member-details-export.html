@@ -46,14 +46,6 @@
                 <div class="kpi-value" th:text="${#numbers.formatDecimal(context.totalContribution, 1, 'WHITESPACE', 0, 'COMMA') + ' F'}">0 F</div>
             </td>
             <td>
-                <div class="kpi-label">Part société</div>
-                <div class="kpi-value" th:text="${#numbers.formatDecimal(context.societyShare, 1, 'WHITESPACE', 0, 'COMMA') + ' F'}">0 F</div>
-            </td>
-            <td>
-                <div class="kpi-label">Total disponible</div>
-                <div class="kpi-value" th:text="${#numbers.formatDecimal(context.availableContribution, 1, 'WHITESPACE', 0, 'COMMA') + ' F'}">0 F</div>
-            </td>
-            <td>
                 <div class="kpi-label">Collectes</div>
                 <div class="kpi-value" th:text="${context.collectionsCount}">0</div>
             </td>
@@ -68,24 +60,21 @@
                 <th>Référence</th>
                 <th>Perçu par</th>
                 <th class="text-right">Montant</th>
-                <th class="text-right">Part société</th>
             </tr>
         </thead>
         <tbody>
             <tr th:if="${#lists.isEmpty(context.collections)}">
-                <td colspan="5" class="no-data">Aucune cotisation enregistrée.</td>
+                <td colspan="4" class="no-data">Aucune cotisation enregistrée.</td>
             </tr>
             <tr th:each="c : ${context.collections}">
                 <td th:text="${c.collectionDate}">01/01/2026 10:00</td>
                 <td th:text="${c.reference != null ? c.reference : '—'}">REF</td>
                 <td th:text="${c.commercialUsername}">COM001</td>
                 <td class="text-right" th:text="${#numbers.formatDecimal(c.amount, 1, 'WHITESPACE', 0, 'COMMA') + ' F'}">0 F</td>
-                <td class="text-right" th:text="${#numbers.formatDecimal(c.societyShareAmount, 1, 'WHITESPACE', 0, 'COMMA') + ' F'}">0 F</td>
             </tr>
             <tr class="totals-row" th:if="${!#lists.isEmpty(context.collections)}">
                 <td colspan="3">Total des cotisations</td>
                 <td class="text-right" th:text="${#numbers.formatDecimal(context.collectionsTotal, 1, 'WHITESPACE', 0, 'COMMA') + ' F'}">0 F</td>
-                <td></td>
             </tr>
         </tbody>
     </table>
