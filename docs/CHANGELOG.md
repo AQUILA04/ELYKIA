@@ -11,6 +11,14 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ## Backend
 
+### [2.57.86] - 2026-12-30
+
+#### Ajouté
+- Dérogations de barème : liste par contrat (`GET /api/v2/payroll/scales/overrides`) et arrêt (`POST …/{id}/stop`).
+
+#### Corrigé
+- Une dérogation exige un contrat accessible, un seul des deux montants dans ses bornes, des dates cohérentes et un motif.
+
 ### [2.57.85] - 2026-12-30
 
 #### Corrigé
@@ -88,6 +96,11 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 - `createPack`, `updatePack` et `duplicatePack` (composition libre), à retirer après la mise en production.
 
 ## Frontend
+
+### [3.37.80] - 2026-12-30
+
+#### Ajouté
+- **Barèmes de commissions** : dérogations par personne.
 
 ### [3.37.79] - 2026-12-30
 

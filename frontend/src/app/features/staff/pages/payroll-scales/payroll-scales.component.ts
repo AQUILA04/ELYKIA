@@ -4,11 +4,12 @@ import { FormsModule } from '@angular/forms';
 import { AlertService } from '@shared/service/alert.service';
 import { PayrollRoleScale, SimulationResult } from '../../models/staff-payroll.models';
 import { StaffPayrollApiService } from '../../services/staff-payroll-api.service';
+import { RateOverridesComponent } from './rate-overrides.component';
 
 @Component({
   selector: 'app-payroll-scales',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, RateOverridesComponent],
   template: `
     <section class="scales-page">
       <nav class="breadcrumb">
@@ -97,6 +98,8 @@ import { StaffPayrollApiService } from '../../services/staff-payroll-api.service
           </div>
         }
       </div>
+
+      <app-rate-overrides />
     </section>
   `,
   styles: [`
