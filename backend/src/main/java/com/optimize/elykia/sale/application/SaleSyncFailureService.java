@@ -1,6 +1,7 @@
 package com.optimize.elykia.sale.application;
 
 import com.optimize.common.securities.security.agency.AgencyContext;
+import com.optimize.elykia.sale.api.SaleSyncFailureRecorder;
 import com.optimize.elykia.sale.domain.SaleSyncFailure;
 import com.optimize.elykia.sale.infrastructure.persistence.SaleSyncFailureRepository;
 import com.optimize.elykia.shared.web.PageResponse;
@@ -15,7 +16,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import java.time.LocalDateTime;
 
 @Service
-public class SaleSyncFailureService {
+public class SaleSyncFailureService implements SaleSyncFailureRecorder {
 
     private final SaleSyncFailureRepository failures;
     private final TransactionTemplate write;
@@ -26,6 +27,7 @@ public class SaleSyncFailureService {
         this.write.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
     }
 
+    @Override
     public void record(Long agencyId, String commercial, String reference, String message, String path) {
         write.executeWithoutResult(status -> {
             SaleSyncFailure row = new SaleSyncFailure();
