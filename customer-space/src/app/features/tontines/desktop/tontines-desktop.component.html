@@ -29,7 +29,7 @@
     <section class="member-banner" *ngIf="member() as current" data-testid="e2e-tontine-member-banner">
       <div>
         <p class="member-banner__eyebrow">Lot souscrit : {{ current.sessionName || pageTitle() }}</p>
-        <strong>{{ current.totalContribution | number:'1.0-0' }} FCFA cotisés</strong>
+        <strong>{{ current.availableContribution | number:'1.0-0' }} FCFA de solde net</strong>
         <p>Mise {{ current.dailyStake | number:'1.0-0' }} FCFA/jour</p>
       </div>
       <div class="member-banner__side">
@@ -82,7 +82,7 @@
           <span>{{ t.sessionName || ('Session ' + t.sessionYear) }}</span>
           <span class="elyk-chip elyk-chip--gold" data-testid="e2e-tontine-status">{{ statusLabel()(t.deliveryStatus, t.deliveryStatusLabel) }}</span>
         </div>
-        <div class="tontine-card-d__amount">{{ t.totalContribution | number:'1.0-0' }} FCFA</div>
+        <div class="tontine-card-d__amount">{{ t.availableContribution | number:'1.0-0' }} FCFA</div>
         <p class="desk-muted">Mise : {{ t.dailyStake | number:'1.0-0' }} FCFA/jour</p>
       </a>
     </div>

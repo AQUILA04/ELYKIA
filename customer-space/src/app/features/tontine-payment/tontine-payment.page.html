@@ -33,7 +33,7 @@
     <div class="payment-body">
       <section class="cotisation-impact elyk-animate" *ngIf="member" data-testid="e2e-tontine-payment-impact">
         <p class="cotisation-impact__label">Votre tontine</p>
-        <strong>{{ member.totalContribution | number:'1.0-0' }} FCFA</strong>
+        <strong>{{ member.availableContribution | number:'1.0-0' }} FCFA</strong>
         <p>Mise {{ member.dailyStake | number:'1.0-0' }} FCFA/jour</p>
       </section>
       <div class="info-box elyk-animate" *ngIf="expectedAmount > 0 || (member?.dailyStake || 0) > 0">

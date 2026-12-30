@@ -11,13 +11,18 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ## Backend
 
-### [2.57.80] - 2026-12-30
+### [2.57.81] - 2026-12-30
 
 #### Ajouté
 - Dérogations de barème : liste par contrat (`GET /api/v2/payroll/scales/overrides`) et arrêt (`POST …/{id}/stop`).
 
 #### Corrigé
 - Une dérogation exige un contrat accessible, un seul des deux montants dans ses bornes, des dates cohérentes et un motif.
+
+### [2.57.78] - 2026-12-30
+
+#### Corrigé
+- **V2-K8 —** le client ne voit que le **solde net** : reçu de collecte, relevé, export détail membre, API espace client et jauge du pack. Le total cotisé n'y figure plus. Le reçu de commande retrouve sa ligne « Solde net cotisé », avec le reste à payer ou le reliquat.
 
 ### [2.57.76] - 2026-12-30
 
@@ -91,6 +96,11 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ## Mobile
 
+### [3.15.75] - 2026-12-30
+
+#### Corrigé
+- **V2-K8 —** les reçus remis au client (collecte, commande, bon de remise) montrent le **solde net**, plus le total cotisé.
+
 ### [3.15.73] - 2026-12-30
 
 #### Ajouté
@@ -108,6 +118,11 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 - Adhésion tontine : « Mise par jour », 100 FCFA au minimum ; une ancienne mise inchangée reste acceptée.
 
 ## Espace client
+
+### [0.27.8] - 2026-12-30
+
+#### Corrigé
+- **V2-K8 —** les écrans montrent le **solde net** à la place du total cotisé.
 
 ### [0.27.6] - 2026-12-30
 

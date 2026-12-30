@@ -261,10 +261,6 @@ public class TontineExportService {
                         .build())
                 .toList();
 
-        double collectionsTotal = collectionRows.stream()
-                .mapToDouble(TontineMemberDetailsExportPdfDto.TontineCollectionExportRowDto::getAmount)
-                .sum();
-
         String clientName = member.getClient() != null ? member.getClient().getFullName() : "N/A";
         String clientCode = member.getClient() != null && member.getClient().getCode() != null
                 ? member.getClient().getCode() : "—";
@@ -282,11 +278,10 @@ public class TontineExportService {
                         ? member.getRegistrationDate().format(DATE_TIME_FORMATTER) : "—")
                 .generationDate(LocalDateTime.now().format(DATE_TIME_FORMATTER))
                 .dailyStake(nullSafe(TontineMoney.toDouble(member.getAmount())))
-                .totalContribution(nullSafe(TontineMoney.toDouble(member.getTotalContribution())))
+                .availableContribution(nullSafe(TontineMoney.toDouble(member.getAvailableContribution())))
                 .validatedMonths(member.getValidatedMonths() != null ? member.getValidatedMonths() : 0)
                 .currentMonthDays(member.getCurrentMonthDays() != null ? member.getCurrentMonthDays() : 0)
                 .collections(collectionRows)
-                .collectionsTotal(collectionsTotal)
                 .collectionsCount(collectionRows.size())
                 .build();
 
