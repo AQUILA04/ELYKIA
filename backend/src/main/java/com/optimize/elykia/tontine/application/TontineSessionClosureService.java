@@ -258,6 +258,19 @@ public class TontineSessionClosureService {
                 checks);
     }
 
+    private org.springframework.context.ApplicationEventPublisher events;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setEvents(org.springframework.context.ApplicationEventPublisher events) {
+        this.events = events;
+    }
+
+    private void publishCollectionClosed(Long sessionId) {
+        if (events != null) {
+            events.publishEvent(new com.optimize.elykia.tontine.event.TontineCollectionClosedEvent(sessionId));
+        }
+    }
+
     @Transactional
     public TontineSessionClosure closeSession(Long sessionId, boolean automatic, String reason) {
         TontineSession session = sessionRepository.lockById(sessionId)
@@ -272,6 +285,7 @@ public class TontineSessionClosureService {
             session.setStatus(TontineSessionStatus.CLOSED);
             sessionRepository.save(session);
             transitionInProgressMembersToPending(session.getId());
+            publishCollectionClosed(session.getId());
         }
 
         TontineSessionClosure audit = recordAudit(

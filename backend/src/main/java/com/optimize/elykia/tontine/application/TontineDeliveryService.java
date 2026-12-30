@@ -97,6 +97,13 @@ public class TontineDeliveryService {
     private TontineOverdueCreditSettlementService overdueCreditSettlementService;
     private com.optimize.elykia.client.api.CommercialPortfolioAccessPort portfolioAccessPort;
 
+    private TontinePackSurplusService packSurplusService;
+
+    @Autowired
+    public void setPackSurplusService(TontinePackSurplusService packSurplusService) {
+        this.packSurplusService = packSurplusService;
+    }
+
     @Autowired
     public void setPortfolioAccessPort(com.optimize.elykia.client.api.CommercialPortfolioAccessPort portfolioAccessPort) {
         this.portfolioAccessPort = portfolioAccessPort;
@@ -636,9 +643,18 @@ public class TontineDeliveryService {
         java.math.BigDecimal reliquat = com.optimize.elykia.tontine.domain.TontineMoney.maxZero(
                 com.optimize.elykia.tontine.domain.TontineMoney.subtract(available, total));
         delivery.setRemainingBalance(reliquat);
-        if (delivery.getTontinePackId() != null) {
+        // V2-K5 : espèces à partir d'une mise de 200, tout le reste au compte client.
+        java.math.BigDecimal cash = packSurplusService != null
+                ? packSurplusService.cashAmount(member, delivery, available)
+                : TontineMoney.ZERO;
+        java.math.BigDecimal toAccount = TontineMoney.maxZero(TontineMoney.subtract(reliquat, cash));
+        if (TontineMoney.isPositive(cash)) {
+            delivery.setSurplusAmount(cash);
+            delivery.setSurplusPayoutMode("CASH");
+            delivery.setSurplusTreasuryMovementId(packSurplusService.payOut(member, delivery, cash));
+        } else if (delivery.getTontinePackId() != null) {
             delivery.setSurplusAmount(reliquat);
-            delivery.setSurplusPayoutMode(resolvePackSurplusMode());
+            delivery.setSurplusPayoutMode("ACCOUNT");
         }
 
         // 1. Consommation stock continu + création vente TONTINE dans la même transaction (K9, K10).
@@ -649,10 +665,10 @@ public class TontineDeliveryService {
         memberRepository.save(member);
 
         // 2. Reliquat ajouté au compte client avec pièce de mouvement exacte (décision q. 1, K19).
-        if (com.optimize.elykia.tontine.domain.TontineMoney.isPositive(reliquat)) {
+        if (com.optimize.elykia.tontine.domain.TontineMoney.isPositive(toAccount)) {
             clientAccountService.deposit(
                     member.getClient(),
-                    reliquat,
+                    toAccount,
                     "TONTINE_DELIVERY_DEPOSIT",
                     delivery,
                     "REL-DEL-" + delivery.getId(),
@@ -1035,6 +1051,8 @@ public class TontineDeliveryService {
                 .deliveryDate(delivery.getDeliveryDate())
                 .totalAmount(TontineMoney.toNullableDouble(delivery.getTotalAmount()))
                 .remainingBalance(TontineMoney.toNullableDouble(delivery.getRemainingBalance()))
+                .surplusCashAmount("CASH".equals(delivery.getSurplusPayoutMode())
+                        ? TontineMoney.toNullableDouble(delivery.getSurplusAmount()) : null)
                 .projectedBalance(TontineMoney.toNullableDouble(delivery.getProjectedBalance()))
                 .availableAtOrder(TontineMoney.toNullableDouble(delivery.getAvailableAtOrder()))
                 .commercialUsername(delivery.getCommercialUsername())
@@ -1067,13 +1085,6 @@ public class TontineDeliveryService {
      * Renseigne les métadonnées pack (tontinePackId, valeur détail, remise, tontinePackItemId, allocatedLineAmount)
      * sur la commande/livraison lorsqu'un membre est inscrit en formule Pack (RG-37, RG-42).
      */
-    /** Mode de restitution du surplus paramétré (ACCOUNT par défaut ; CASH = traité ultérieurement au guichet). */
-    private String resolvePackSurplusMode() {
-        String raw = parameterService.getValue(TontineSettings.PACK_SURPLUS_MODE);
-        String mode = raw != null ? raw.trim().toUpperCase() : "";
-        return "CASH".equals(mode) ? "CASH" : "ACCOUNT";
-    }
-
     private void attachPackMetadataIfApplicable(TontineMember member, TontineDelivery delivery) {
         if (member.getTontinePackId() == null || tontinePackRepository == null) {
             return;

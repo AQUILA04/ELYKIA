@@ -250,6 +250,19 @@ flowchart LR
    - Avant la remise : **Solde net cotisé** (cotisations moins la part société, compléments inclus), **Montant de la commande**, puis **Reste à payer** si la commande dépasse le solde, ou **Reliquat à restituer** si elle lui est inférieure.
    - Après la remise : **Solde net cotisé**, **Total utilisé** et **Total restant** (0 si tout le solde a servi).
 
+### Surplus d'un pack : espèces ou compte client
+
+À la remise d'un pack, quand le solde net dépasse le prix :
+
+- **Mise d'au moins 200 FCFA par jour** : le membre reçoit les articles et le surplus **en espèces**. La sortie du **coffre** de l'agence est enregistrée dans la même opération. Si le coffre ne la couvre pas, rien n'est remis : ni stock, ni vente, ni livraison.
+- **Mise sous 200** : pas d'espèces. Vous pouvez ajouter des articles pour absorber l'écart ; sinon la somme va sur le compte client.
+- **Plusieurs packs** : les mises des packs commencés le même jour s'additionnent ; sinon chaque pack est jugé sur sa propre mise.
+- **Formule libre** : le reliquat va sur le compte client.
+
+**Plusieurs packs.** Si le solde net couvre le total des prix, la remise se fait sans répartition à la main. Sinon, le surplus d'un pack couvre le manque d'un autre ; pour un pack encore insuffisant, complétez le solde ou réduisez ses articles.
+
+La liste des articles d'un membre en pack se limite à ceux du pack (ou à un substitut accepté), sauf pour absorber un écart sous 200. Une livraison avec espèces remises ne peut plus être annulée.
+
 ### Consulter l'ensemble des livraisons (Menu Tontines > Livraison)
 Dans le menu latéral gauche, cliquez sur **Tontines** puis sur **Livraison**. Cet espace centralise toutes les opérations de distribution de l'agence :
 - Indicateurs globaux : nombre de colis livrés, montant total distribué, livraisons restant à honorer, soldes non utilisés.
@@ -265,6 +278,10 @@ Dans le menu latéral gauche, cliquez sur **Tontines** puis sur **Livraison**. C
 3. **Faire une demande de stock** regroupe les commandes cochées d'un même commercial en une seule demande de sortie tontine. Un article peut figurer sur plusieurs lignes : une par conditionnement choisi dans les commandes (unité, gros, demi-gros ou offre) et par prix. Les quantités d'un même conditionnement et d'un même prix s'additionnent. Le montant de chaque ligne reprend celui des commandes. Le magasinier livre ensuite ce commercial en une seule opération.
 4. **Demande de stock (en attente)** prépare la même demande pour toutes les livraisons **En attente** du filtre, qui ne sont pas déjà dans une demande de stock. La fenêtre rappelle, par commercial, chaque article avec son conditionnement, sa quantité et son montant.
 5. Quand la demande de stock est validée, les commandes liées encore **En attente** passent à **Validée**. La remise au membre se fait toujours avec **Livrer**, sur la fiche du membre.
+
+### Commandes de pack créées à la clôture
+
+Quand la collecte d'une session est clôturée, une **commande en attente** est créée pour chaque membre en pack, avec les articles de tous ses packs au prix des packs. Validez-les par lot comme les autres commandes. Un membre qui attend sa prise en charge n'a pas de commande : elle est créée à la prise en charge. Si la commande existe déjà, rien n'est ajouté.
 
 ### Commandes, date prévue et annulation
 1. Ouvrez **Tontines > Commandes**.
