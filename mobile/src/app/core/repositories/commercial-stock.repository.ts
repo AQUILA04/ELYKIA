@@ -193,10 +193,12 @@ export class CommercialStockRepository {
   async getUnsyncedSalesByArticle(username: string): Promise<Map<string, number>> {
     const salesMap = new Map<string, number>();
     try {
+      // Clé : identifiant serveur de l'article, celui que porte l'API des positions.
       const result = await this.db.query(
-        `SELECT di.articleId, SUM(di.quantity) as totalQty
+        `SELECT COALESCE(a.serverId, di.articleId) as articleId, SUM(di.quantity) as totalQty
          FROM distribution_items di
          JOIN distributions d ON di.distributionId = d.id
+         LEFT JOIN articles a ON a.id = di.articleId
          WHERE d.commercialId = ? AND d.isLocal = 1 AND d.isSync = 0
          GROUP BY di.articleId`,
         [username]
