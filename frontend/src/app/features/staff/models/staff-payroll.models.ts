@@ -61,6 +61,27 @@ export interface StaffContract {
   validatedBy?: string | null;
 }
 
+export interface StaffContractAmendment {
+  id: number;
+  staffContractId: number;
+  amendmentNumber: number;
+  effectiveDate: string;
+  reason: string;
+  newBaseSalary?: number | null;
+  newJobRoleCode?: string | null;
+  newRemunerationMode?: StaffRemunerationMode | null;
+  newEndDate?: string | null;
+  status: 'PENDING_VALIDATION' | 'APPROVED' | 'REJECTED';
+  requestedBy: string;
+  decidedBy?: string | null;
+  decisionNote?: string | null;
+}
+
+export type AmendmentPayload = Pick<
+  StaffContractAmendment,
+  'effectiveDate' | 'reason' | 'newBaseSalary' | 'newJobRoleCode' | 'newRemunerationMode' | 'newEndDate'
+>;
+
 export interface StaffWritePayload {
   matricule?: string;
   agencyId?: number | null;

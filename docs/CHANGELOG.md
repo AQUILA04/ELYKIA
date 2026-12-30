@@ -11,25 +11,35 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ## Backend
 
-### [2.57.86] - 2026-12-30
+### [2.57.90] - 2026-12-30
 
 #### Ajouté
 - **V2-K6 —** l'aperçu de remise (`/members/{id}/handover-preview`) porte sur tous les packs du membre et propose l'équilibrage pack par pack : solde propre, apport des autres packs, manque restant.
 
-### [2.57.85] - 2026-12-30
+### [2.57.89] - 2026-12-30
 
 #### Ajouté
 - **V2-K5 —** surplus d'un pack remis en **espèces** à partir d'une mise de 200 FCFA par jour, avec une sortie du coffre tracée et unique ; la remise est annulée si la sortie échoue. Sous 200 : compte client ou articles en plus dans la limite de l'écart. Les lignes d'un membre en pack se limitent aux articles du pack.
 
-### [2.57.84] - 2026-12-30
+### [2.57.88] - 2026-12-30
 
 #### Ajouté
 - **V2-K4 —** à la clôture de la collecte, une commande « en attente » est créée pour chaque membre en pack, avec les lignes de tous ses packs au prix du pack. Les inscriptions en attente de prise en charge sont exclues ; la commande suit à la prise en charge.
+
+### [2.57.85] - 2026-12-30
+
+#### Corrigé
+- Avenants : au moins un changement exigé, dates cohérentes, pas d'approbation avant la date d'effet ni sur un contrat qui n'est plus actif, rejet motivé ; demande possible sur un contrat « bientôt échu ».
 
 ### [2.57.83] - 2026-12-30
 
 #### Ajouté
 - **V2-R1 —** inscription par le chef de recouvrement, pendant la collecte et après sa clôture (contrôle de carnet obligatoire), prise en charge par le commercial, réattribution ou annulation par le gestionnaire, réglage « Acceptation directe » (Flyway `V171`). Commande, remise et solde sans livraison sont bloqués tant que l'inscription attend.
+
+### [2.57.82] - 2026-12-30
+
+#### Corrigé
+- Une vente refusée par la synchronisation v2 du mobile (`POST /api/v2/mobile/sync/push`) entre dans l'historique « À traiter > Échecs ». Seuls les anciens points d'entrée l'alimentaient.
 
 ### [2.57.79] - 2026-12-30
 
@@ -94,10 +104,15 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ## Frontend
 
-### [3.37.79] - 2026-12-30
+### [3.37.81] - 2026-12-30
 
 #### Modifié
 - **V2-K5 —** les écrans de remise disent quand le surplus sort en espèces ; la fiche membre affiche le montant remis.
+
+### [3.37.79] - 2026-12-30
+
+#### Ajouté
+- **Contrats** : avenants (liste, demande, approbation et rejet).
 
 ### [3.37.78] - 2026-12-30
 
