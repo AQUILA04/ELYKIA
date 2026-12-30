@@ -157,6 +157,7 @@ public class TontineV2PackController {
             @PathVariable Long memberId,
             @RequestBody TontinePackDtos.ChangeMemberPackRequest request,
             Authentication auth) {
+        tontineService.assertMayChangePack();
         return ResponseEntity.ok(ResponseUtil.successResponse(
                 enrollmentService.changeMemberPack(
                         memberId,

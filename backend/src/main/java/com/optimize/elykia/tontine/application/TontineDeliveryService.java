@@ -134,6 +134,7 @@ public class TontineDeliveryService {
                     portfolioAccessPort);
         }
 
+        member.requireTakenCharge();
         requireSessionStatus(member,
                 "La commande tontine n'est possible que tant que la session est ouverte ou clôturée.",
                 TontineSessionStatus.ACTIVE, TontineSessionStatus.CLOSED);
@@ -172,6 +173,7 @@ public class TontineDeliveryService {
         TontineMember member = memberRepository.findById(dto.getTontineMemberId())
                 .orElseThrow(() -> new ResourceNotFoundException("Membre de tontine non trouvé"));
 
+        member.requireTakenCharge();
         requireSessionStatus(member, TontineSessionStatus.CLOSED,
                 "La livraison directe n'est possible qu'une fois la session clôturée.");
 
@@ -457,6 +459,7 @@ public class TontineDeliveryService {
             throw new CustomValidationException("Cette commande est déjà clôturée : elle ne peut plus être validée.");
         }
 
+        member.requireTakenCharge();
         member.setDeliveryStatus(TontineMemberDeliveryStatus.VALIDATED);
         memberRepository.save(member);
         log.info("Delivery {} validated.", delivery.getId());
@@ -474,6 +477,7 @@ public class TontineDeliveryService {
             throw new CustomValidationException(
                     "Seule une commande validée peut passer au statut Prête (" + displayReference(delivery) + ").");
         }
+        member.requireTakenCharge();
         User actor = userService.getCurrentUser();
         delivery.setReadyAt(LocalDateTime.now(clock));
         delivery.setReadyBy(actor != null ? actor.getUsername() : "system");
@@ -498,6 +502,7 @@ public class TontineDeliveryService {
                                 + displayReference(delivery) + ").");
             }
         }
+        distinctIds.forEach(id -> requireDelivery(id).getTontineMember().requireTakenCharge());
         return markPendingValidated(distinctIds);
     }
 
@@ -513,7 +518,7 @@ public class TontineDeliveryService {
         for (Long deliveryId : deliveryIds) {
             TontineDelivery delivery = requireDelivery(deliveryId);
             TontineMember member = delivery.getTontineMember();
-            if (!member.getDeliveryStatus().isAwaitingValidation()) {
+            if (!member.getDeliveryStatus().isAwaitingValidation() || member.awaitsTakeCharge()) {
                 continue;
             }
             member.setDeliveryStatus(TontineMemberDeliveryStatus.VALIDATED);
@@ -577,6 +582,7 @@ public class TontineDeliveryService {
         if (member.getDeliveryStatus() == TontineMemberDeliveryStatus.SETTLED_NO_DELIVERY) {
             throw new CustomValidationException("Ce membre a déjà été soldé sans livraison.");
         }
+        member.requireTakenCharge();
         // Plan §5.5 : seule une commande validée (ou préparée) peut être remise au client.
         if (member.getDeliveryStatus() == null || !member.getDeliveryStatus().isReadyOrValidated()) {
             throw new CustomValidationException("La commande doit être validée avant d'être remise au client.");

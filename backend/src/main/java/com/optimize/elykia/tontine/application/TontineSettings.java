@@ -25,6 +25,8 @@ public class TontineSettings {
     public static final String PACK_SURPLUS_MODE = "TONTINE_PACK_SURPLUS_MODE";
     public static final String PACK_INSUFFICIENT_MODE = "TONTINE_PACK_INSUFFICIENT_MODE";
 
+    public static final String RM_ENROLMENT_DIRECT_ACCEPTANCE = "TONTINE_RM_ENROLMENT_DIRECT_ACCEPTANCE";
+
     public static final int DEFAULT_CATCHUP_MAX_DAYS = 7;
     public static final int DEFAULT_DORMANT_DAYS = 15;
     public static final int DEFAULT_COLLECTION_MAX_FACTOR = 5;
@@ -37,6 +39,15 @@ public class TontineSettings {
 
     public boolean isOrderAutoValidation() {
         return parameterService.isEnabled(ORDER_AUTO_VALIDATION);
+    }
+
+    public boolean isRmEnrolmentDirectAcceptance() {
+        return parameterService.isEnabled(RM_ENROLMENT_DIRECT_ACCEPTANCE);
+    }
+
+    public void setRmEnrolmentDirectAcceptance(boolean enabled) {
+        upsert(RM_ENROLMENT_DIRECT_ACCEPTANCE, String.valueOf(enabled),
+                "Tontine. Activé : une inscription du chef de recouvrement est prise en charge sans attendre le commercial.");
     }
 
     public int catchupMaxDays() {

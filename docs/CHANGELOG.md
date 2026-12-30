@@ -11,13 +11,36 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ## Backend
 
-### [2.57.81] - 2026-12-30
+### [2.57.86] - 2026-12-30
 
 #### Ajouté
 - Dérogations de barème : liste par contrat (`GET /api/v2/payroll/scales/overrides`) et arrêt (`POST …/{id}/stop`).
 
 #### Corrigé
 - Une dérogation exige un contrat accessible, un seul des deux montants dans ses bornes, des dates cohérentes et un motif.
+
+### [2.57.85] - 2026-12-30
+
+#### Corrigé
+- Avenants : au moins un changement exigé, dates cohérentes, pas d'approbation avant la date d'effet ni sur un contrat qui n'est plus actif, rejet motivé ; demande possible sur un contrat « bientôt échu ».
+
+### [2.57.83] - 2026-12-30
+
+#### Ajouté
+- **V2-R1 —** inscription par le chef de recouvrement, pendant la collecte et après sa clôture (contrôle de carnet obligatoire), prise en charge par le commercial, réattribution ou annulation par le gestionnaire, réglage « Acceptation directe » (Flyway `V171`). Commande, remise et solde sans livraison sont bloqués tant que l'inscription attend.
+
+### [2.57.82] - 2026-12-30
+
+#### Corrigé
+- Une vente refusée par la synchronisation v2 du mobile (`POST /api/v2/mobile/sync/push`) entre dans l'historique « À traiter > Échecs ». Seuls les anciens points d'entrée l'alimentaient.
+
+### [2.57.79] - 2026-12-30
+
+#### Ajouté
+- Contestations de gain : la file du gestionnaire et « Mes contestations » renvoient le collaborateur, la journée, le gain et l'ajustement accordé.
+
+#### Corrigé
+- La file des contestations est limitée à l'agence de travail ; personne ne décide sa propre contestation ; un rejet exige un motif ; un renvoi de la même demande rend la contestation déjà ouverte.
 
 ### [2.57.78] - 2026-12-30
 
@@ -74,10 +97,26 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ## Frontend
 
-### [3.37.77] - 2026-12-30
+### [3.37.80] - 2026-12-30
 
 #### Ajouté
 - **Barèmes de commissions** : dérogations par personne.
+
+### [3.37.79] - 2026-12-30
+
+#### Ajouté
+- **Contrats** : avenants (liste, demande, approbation et rejet).
+
+### [3.37.78] - 2026-12-30
+
+#### Ajouté
+- **V2-R1 —** écran **Tontines > Prises en charge** ; « Nouvelle adhésion » accepte une session clôturée avec le carnet, pour le chef de recouvrement et le gestionnaire.
+
+### [3.37.75] - 2026-12-30
+
+#### Ajouté
+- **Ma rémunération** : gains du mois, bouton **Contester** et suivi des contestations.
+- Écran **Organisation & Équipe > Contestations de gains** pour accepter ou rejeter.
 
 ### [3.37.74] - 2026-12-30
 
@@ -95,6 +134,11 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 - **V2-C2 —** Tontine > Packs de l'édition : ajout depuis le catalogue, modification du brouillon, dates d'adhésion, filtre par édition et reprise d'édition. La saisie libre de composition et la duplication ne sont plus proposées.
 
 ## Mobile
+
+### [3.15.77] - 2026-12-30
+
+#### Ajouté
+- **Ma rémunération** : contester un gain, même hors ligne ; la demande part à la synchronisation (SQLite v70).
 
 ### [3.15.76] - 2026-12-30
 

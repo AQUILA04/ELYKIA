@@ -83,6 +83,23 @@ export interface LocalAdvanceRequest {
   lastError?: string | null;
 }
 
+/** Contestation d'un gain : saisie sur le téléphone ou relue du serveur. */
+export interface PayrollDisputeCopy {
+  localId: string;
+  commercialUsername: string;
+  serverId?: number | null;
+  dailyEarningId: number;
+  businessDate?: string | null;
+  reason: string;
+  expectedAmount?: number | null;
+  status: 'OPEN' | 'APPROVED' | 'REJECTED';
+  resolutionNote?: string | null;
+  adjustmentAmount?: number | null;
+  syncStatus: 'PENDING' | 'SYNCED' | 'ERROR';
+  lastError?: string | null;
+  createdAt: string;
+}
+
 /**
  * Dépôt local-first du miroir rémunération/paie du collaborateur connecté.
  * Toutes les lectures sont filtrées sur commercialUsername.
@@ -327,6 +344,56 @@ export class PayrollMirrorRepository {
        WHERE localId = ? AND commercialUsername = ?`,
       [lastError, localId, commercialUsername],
     );
+  }
+
+  async saveDispute(dispute: PayrollDisputeCopy): Promise<void> {
+    await this.requireDb().run(
+      `INSERT OR REPLACE INTO payroll_dispute_local
+       (localId, commercialUsername, serverId, dailyEarningId, businessDate, reason, expectedAmount, status,
+        resolutionNote, adjustmentAmount, syncStatus, lastError, createdAt)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        dispute.localId,
+        dispute.commercialUsername,
+        dispute.serverId ?? null,
+        dispute.dailyEarningId,
+        dispute.businessDate ?? null,
+        dispute.reason,
+        dispute.expectedAmount ?? null,
+        dispute.status,
+        dispute.resolutionNote ?? null,
+        dispute.adjustmentAmount ?? null,
+        dispute.syncStatus,
+        dispute.lastError ?? null,
+        dispute.createdAt,
+      ],
+    );
+  }
+
+  async listDisputes(commercialUsername: string): Promise<PayrollDisputeCopy[]> {
+    const res = await this.requireDb().query(
+      `SELECT * FROM payroll_dispute_local WHERE commercialUsername = ? ORDER BY createdAt DESC`,
+      [commercialUsername],
+    );
+    return (res.values as PayrollDisputeCopy[]) ?? [];
+  }
+
+  async deleteDispute(localId: string, commercialUsername: string): Promise<void> {
+    await this.requireDb().run(
+      `DELETE FROM payroll_dispute_local WHERE localId = ? AND commercialUsername = ?`,
+      [localId, commercialUsername],
+    );
+  }
+
+  /** Remplace la copie des contestations connues du serveur ; les envois en attente ou refusés restent. */
+  async replaceServerDisputes(commercialUsername: string, disputes: PayrollDisputeCopy[]): Promise<void> {
+    await this.requireDb().run(
+      `DELETE FROM payroll_dispute_local WHERE commercialUsername = ? AND syncStatus = 'SYNCED'`,
+      [commercialUsername],
+    );
+    for (const dispute of disputes) {
+      await this.saveDispute(dispute);
+    }
   }
 
   async localUnsyncedVolumes(commercialUsername: string, businessDate: string): Promise<DayVolumes & {

@@ -1913,6 +1913,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="1. Annuaire du personnel et contrats">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#faire-un-avenant" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Faire un avenant
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1926,6 +1943,28 @@
   
     <nav class="md-nav" aria-label="2. Barèmes de commissions et simulateur">
       <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#contester-un-gain" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Contester un gain
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#traiter-les-contestations-gestionnaire" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Traiter les contestations (gestionnaire)
+      
+    </span>
+  </a>
+  
+</li>
         
           <li class="md-nav__item">
   <a href="#derogation-de-bareme-pour-une-personne" class="md-nav__link">
@@ -2019,12 +2058,40 @@
 <li>Les avenants (salaire de base, poste, date de fin) sont versionnés et soumis à validation (<code>ROLE_STAFF_CONTRACT_DECIDE</code>).</li>
 <li>Des alertes automatiques idempotentes sont émises aux jalons <strong>J-30, J-15, J-7 et J0</strong> avant la fin de contrat ou de période d'essai.</li>
 </ul>
+<h3 id="faire-un-avenant">Faire un avenant</h3>
+<ol>
+<li>Ouvrez <strong>Organisation &amp; Équipe &gt; Contrats</strong> et choisissez <strong>Avenants</strong> sur le contrat.</li>
+<li>Renseignez la date d'effet, le motif et au moins un changement (salaire, poste, mode de rémunération ou date de fin).</li>
+<li>Choisissez <strong>Demander l'avenant</strong>.</li>
+<li>Le décideur choisit <strong>Approuver</strong> ou <strong>Rejeter</strong> (le rejet demande une note).</li>
+</ol>
+<p>Un avenant s'approuve à partir de sa date d'effet ; le contrat change alors tout de suite.</p>
+<!-- CAPTURE À INSÉRER : avenants d'un contrat -->
+
 <h2 id="2-baremes-de-commissions-et-simulateur">2. Barèmes de commissions et simulateur</h2>
 <ul>
 <li><strong>Barèmes versionnés (<code>/equipe/remuneration/scales</code>)</strong> : paramétrage par poste métier (avec priorité d'un barème d'agence sur un barème global), date d'effet, taux en pourcentage ou forfait par opération, seuil minimal et plafond.</li>
 <li><strong>Simulateur</strong> : permet d'estimer la commission sans écriture en base à partir de volumes de vente à crédit, de recouvrement crédit et de collecte tontine.</li>
 <li><strong>Gains quotidiens &amp; contestations</strong> : le gain du jour est calculé à partir des ventes validées et des mises enregistrées. Il n'y a plus de saisie manuelle des volumes. La clôture de la journée de caisse fige le gain du jour. La validation de campagne fige le mois, y compris un gain resté provisoire. Rouvrir la journée remet le gain en provisoire seulement s'il n'est pas déjà pris dans une campagne validée. Un collaborateur peut contester un gain depuis son espace personnel.</li>
 </ul>
+<h3 id="contester-un-gain">Contester un gain</h3>
+<ol>
+<li>Ouvrez <strong>Ma rémunération</strong> (web) ou <strong>Plus &gt; Ma rémunération</strong> (mobile).</li>
+<li>Sur la journée concernée, choisissez <strong>Contester</strong>.</li>
+<li>Écrivez le motif et, si vous le connaissez, le montant attendu.</li>
+<li>Envoyez. La réponse s'affiche dans <strong>Mes contestations</strong>.</li>
+</ol>
+<p>Sans réseau, le téléphone garde la demande avec la mention <strong>À envoyer</strong> ; elle part à la synchronisation suivante. Une seule contestation peut être en attente par journée.</p>
+<h3 id="traiter-les-contestations-gestionnaire">Traiter les contestations (gestionnaire)</h3>
+<ol>
+<li>Ouvrez <strong>Organisation &amp; Équipe &gt; Contestations de gains</strong>.</li>
+<li>Choisissez <strong>Traiter</strong> sur la demande.</li>
+<li>Vérifiez l'ajustement proposé, écrivez la réponse au collaborateur.</li>
+<li><strong>Accepter</strong> ajoute l'ajustement à la prochaine campagne de paie. <strong>Rejeter</strong> demande une réponse écrite.</li>
+</ol>
+<p>Vous ne pouvez pas décider votre propre contestation.</p>
+<!-- CAPTURE À INSÉRER : file des contestations de gains -->
+
 <h3 id="derogation-de-bareme-pour-une-personne">Dérogation de barème pour une personne</h3>
 <ol>
 <li>Ouvrez <strong>Organisation &amp; Équipe &gt; Barèmes de commissions</strong>.</li>

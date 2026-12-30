@@ -2,13 +2,14 @@ import { CommonModule } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AlertService } from '@shared/service/alert.service';
-import { StaffContract } from '../../models/staff-payroll.models';
+import { StaffContract, StaffJobRoleRef } from '../../models/staff-payroll.models';
 import { StaffPayrollApiService } from '../../services/staff-payroll-api.service';
+import { ContractAmendmentsComponent } from './contract-amendments.component';
 
 @Component({
   selector: 'app-staff-contracts',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, RouterLink, ContractAmendmentsComponent],
   template: `
     <section class="staff-page">
       <nav class="breadcrumb"><span>Organisation &amp; Équipe</span><span>/</span><strong>Contrats</strong></nav>
@@ -57,6 +58,9 @@ import { StaffPayrollApiService } from '../../services/staff-payroll-api.service
                     @if (c.status === 'DRAFT' || c.status === 'PENDING_VALIDATION') {
                       <button type="button" class="btn-ely-primary" (click)="validate(c)">Valider</button>
                     }
+                    @if (c.status !== 'DRAFT' && c.status !== 'PENDING_VALIDATION') {
+                      <button type="button" class="btn-ely-ghost" [attr.data-testid]="'e2e-amendments-' + c.id" (click)="selected.set(c)">Avenants</button>
+                    }
                     @if (c.status === 'ACTIVE' || c.status === 'EXPIRING_SOON' || c.status === 'SUSPENDED' || c.status === 'EXPIRED_NO_DECISION') {
                       <a class="btn-ely-ghost" [routerLink]="['/equipe/exit', c.id]">Sortie</a>
                     }
@@ -67,6 +71,9 @@ import { StaffPayrollApiService } from '../../services/staff-payroll-api.service
           </table>
         }
       </div>
+      @if (selected(); as contract) {
+        <app-contract-amendments [contract]="contract" [jobRoles]="jobRoles()" (closed)="selected.set(null)" (changed)="reload()" />
+      }
     </section>
   `,
   styles: [`
@@ -90,8 +97,15 @@ export class StaffContractsComponent implements OnInit {
   readonly contracts = signal<StaffContract[]>([]);
   readonly importErrors = signal<Array<{ line: number; message: string }>>([]);
 
+  readonly selected = signal<StaffContract | null>(null);
+  readonly jobRoles = signal<StaffJobRoleRef[]>([]);
+
   ngOnInit(): void {
     this.reload();
+    this.api.getReferences().subscribe({
+      next: (refs) => this.jobRoles.set(refs.jobRoles ?? []),
+      error: (err) => this.alert.showError(err?.error?.message || 'Chargement des postes impossible.'),
+    });
   }
 
   reload(): void {

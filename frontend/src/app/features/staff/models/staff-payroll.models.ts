@@ -61,6 +61,27 @@ export interface StaffContract {
   validatedBy?: string | null;
 }
 
+export interface StaffContractAmendment {
+  id: number;
+  staffContractId: number;
+  amendmentNumber: number;
+  effectiveDate: string;
+  reason: string;
+  newBaseSalary?: number | null;
+  newJobRoleCode?: string | null;
+  newRemunerationMode?: StaffRemunerationMode | null;
+  newEndDate?: string | null;
+  status: 'PENDING_VALIDATION' | 'APPROVED' | 'REJECTED';
+  requestedBy: string;
+  decidedBy?: string | null;
+  decisionNote?: string | null;
+}
+
+export type AmendmentPayload = Pick<
+  StaffContractAmendment,
+  'effectiveDate' | 'reason' | 'newBaseSalary' | 'newJobRoleCode' | 'newRemunerationMode' | 'newEndDate'
+>;
+
 export interface StaffWritePayload {
   matricule?: string;
   agencyId?: number | null;
@@ -185,6 +206,26 @@ export interface PayrollPayslip {
   netPayable: number;
   paidAmount: number;
   paymentStatus: 'UNPAID' | 'PARTIAL' | 'PAID';
+}
+
+export type PayrollDisputeStatus = 'OPEN' | 'APPROVED' | 'REJECTED';
+
+export interface PayrollDispute {
+  id: number;
+  dailyEarningId: number;
+  staffMemberId: number;
+  matricule?: string | null;
+  staffFullName?: string | null;
+  businessDate?: string | null;
+  netVariable?: number | null;
+  reason: string;
+  expectedAmount?: number | null;
+  status: PayrollDisputeStatus;
+  resolutionNote?: string | null;
+  adjustmentAmount?: number | null;
+  resolvedBy?: string | null;
+  resolvedAt?: string | null;
+  createdAt: string;
 }
 
 export interface MyRemunerationView {

@@ -135,6 +135,47 @@ public class TontineMember extends BaseEntity<String> implements CarnetVerifiabl
     @Transient
     private BigDecimal totalDeliveryCollections = TontineMoney.ZERO;
 
+    @Column(name = "enrolled_by", length = 100)
+    private String enrolledBy;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "enrolment_origin", length = 20)
+    private TontineEnrolmentOrigin enrolmentOrigin;
+
+    @Column(name = "late_enrolment", nullable = false)
+    private Boolean lateEnrolment = Boolean.FALSE;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "acknowledgement_status", nullable = false, length = 20)
+    private TontineAcknowledgementStatus acknowledgementStatus = TontineAcknowledgementStatus.NOT_REQUIRED;
+
+    @Column(name = "acknowledged_by", length = 100)
+    private String acknowledgedBy;
+
+    @Column(name = "acknowledged_at")
+    private LocalDateTime acknowledgedAt;
+
+    @Column(name = "rejected_reason", length = 500)
+    private String rejectedReason;
+
+    @Column(name = "reassigned_by", length = 100)
+    private String reassignedBy;
+
+    /** RG-38 : ni commande, ni remise, ni solde tant que le commercial n'a pas pris l'inscription en charge. */
+    public boolean awaitsTakeCharge() {
+        return acknowledgementStatus == TontineAcknowledgementStatus.PENDING
+                || acknowledgementStatus == TontineAcknowledgementStatus.REJECTED;
+    }
+
+    public void requireTakenCharge() {
+        if (awaitsTakeCharge()) {
+            throw new com.optimize.common.entities.exception.CustomValidationException(
+                    acknowledgementStatus == TontineAcknowledgementStatus.REJECTED
+                            ? "Cette inscription a été refusée : le gestionnaire doit la réattribuer ou l'annuler."
+                            : "Cette inscription attend la prise en charge du commercial : commande et remise sont bloquées.");
+        }
+    }
+
     @Column(name = "operation_consent_code")
     private String operationConsentCode;
 

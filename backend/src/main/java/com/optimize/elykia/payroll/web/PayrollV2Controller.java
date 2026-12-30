@@ -4,6 +4,8 @@ import com.optimize.elykia.organization.domain.StaffPaymentMode;
 import com.optimize.elykia.payroll.application.CommissionScaleService;
 import com.optimize.elykia.payroll.application.DailyEarningsCalculator;
 import com.optimize.elykia.payroll.application.PayrollDeductionService;
+import com.optimize.elykia.payroll.application.PayrollDisputeQueryService;
+import com.optimize.elykia.payroll.application.PayrollDisputeQueryService.DisputeView;
 import com.optimize.elykia.payroll.application.PayrollRateOverrideService;
 import com.optimize.elykia.payroll.application.PayrollRunService;
 import com.optimize.elykia.payroll.application.DebtSalaryDeductionService;
@@ -14,7 +16,6 @@ import com.optimize.elykia.payroll.domain.PayrollDailyEarning;
 import com.optimize.elykia.payroll.domain.PayrollDeductionItem;
 import com.optimize.elykia.payroll.domain.PayrollDisputeStatus;
 import com.optimize.elykia.payroll.domain.PayrollEarningAdjustment;
-import com.optimize.elykia.payroll.domain.PayrollEarningDispute;
 import com.optimize.elykia.payroll.domain.PayrollPayment;
 import com.optimize.elykia.payroll.domain.PayrollPayslip;
 import com.optimize.elykia.payroll.domain.PayrollRoleScale;
@@ -67,6 +68,7 @@ public class PayrollV2Controller {
     private final StaffExitSettlementService exitSettlementService;
     private final PayrollPdfService payrollPdfService;
     private final DebtSalaryDeductionService debtSalaryDeductionService;
+    private final PayrollDisputeQueryService disputeQueryService;
     private final PayrollRateOverrideService rateOverrideService;
 
     // ─── Self-service (RG-28) ────────────────────────────────────────────────
@@ -86,15 +88,15 @@ public class PayrollV2Controller {
 
     @GetMapping("/my-remuneration/disputes")
     @PreAuthorize(SELF)
-    public ResponseEntity<List<PayrollEarningDispute>> myDisputes() {
-        return ResponseEntity.ok(dailyEarningsCalculator.listMyDisputes());
+    public ResponseEntity<List<DisputeView>> myDisputes() {
+        return ResponseEntity.ok(disputeQueryService.listMine());
     }
 
     @PostMapping("/my-remuneration/disputes")
     @PreAuthorize(SELF)
-    public ResponseEntity<PayrollEarningDispute> openMyDispute(@RequestBody OpenDisputeRequest body) {
-        return ResponseEntity.ok(dailyEarningsCalculator.openMyDispute(
-                body.dailyEarningId(), body.reason(), body.expectedAmount()));
+    public ResponseEntity<DisputeView> openMyDispute(@RequestBody OpenDisputeRequest body) {
+        return ResponseEntity.ok(disputeQueryService.view(dailyEarningsCalculator.openMyDispute(
+                body.dailyEarningId(), body.reason(), body.expectedAmount())));
     }
 
     @GetMapping("/my-remuneration/payslips/{payslipId}/pdf")
@@ -201,18 +203,18 @@ public class PayrollV2Controller {
 
     @GetMapping("/disputes")
     @PreAuthorize(AUDIT)
-    public ResponseEntity<List<PayrollEarningDispute>> listDisputes(
+    public ResponseEntity<List<DisputeView>> listDisputes(
             @RequestParam(required = false) PayrollDisputeStatus status) {
-        return ResponseEntity.ok(dailyEarningsCalculator.listDisputes(status));
+        return ResponseEntity.ok(disputeQueryService.list(status));
     }
 
     @PostMapping("/disputes/{id}/resolve")
     @PreAuthorize(VALIDATE)
-    public ResponseEntity<PayrollEarningDispute> resolveDispute(
+    public ResponseEntity<DisputeView> resolveDispute(
             @PathVariable Long id,
             @RequestBody ResolveDisputeRequest body) {
-        return ResponseEntity.ok(dailyEarningsCalculator.resolveDispute(
-                id, body.approved(), body.resolutionNote(), body.adjustmentAmount()));
+        return ResponseEntity.ok(disputeQueryService.view(dailyEarningsCalculator.resolveDispute(
+                id, body.approved(), body.resolutionNote(), body.adjustmentAmount())));
     }
 
     // ─── Avances, Prêts & Retenues ───────────────────────────────────────────

@@ -3,10 +3,14 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '@env/environment';
 import {
+  AmendmentPayload,
+  StaffContractAmendment,
   ContractCreatePayload,
   MyRemunerationView,
   PayrollActivityType,
   PayrollDailyEarning,
+  PayrollDispute,
+  PayrollDisputeStatus,
   PayrollPayslip,
   PayrollRateOverride,
   PayrollRoleScale,
@@ -81,6 +85,21 @@ export class StaffPayrollApiService {
 
   getContract(contractId: number): Observable<StaffContract> {
     return this.http.get<StaffContract>(`${this.staffBase}/contracts/${contractId}`);
+  }
+
+  listAmendments(contractId: number): Observable<StaffContractAmendment[]> {
+    return this.http.get<StaffContractAmendment[]>(`${this.staffBase}/contracts/${contractId}/amendments`);
+  }
+
+  createAmendment(contractId: number, payload: AmendmentPayload): Observable<StaffContractAmendment> {
+    return this.http.post<StaffContractAmendment>(`${this.staffBase}/contracts/${contractId}/amendments`, payload);
+  }
+
+  decideAmendment(amendmentId: number, approved: boolean, decisionNote: string): Observable<StaffContractAmendment> {
+    return this.http.post<StaffContractAmendment>(`${this.staffBase}/contracts/amendments/${amendmentId}/decide`, {
+      approved,
+      decisionNote,
+    });
   }
 
   // ─── Payroll Scales ────────────────────────────────────────────────────────
@@ -237,6 +256,32 @@ export class StaffPayrollApiService {
     let params = new HttpParams();
     if (month) params = params.set('month', month);
     return this.http.get<MyRemunerationView>(`${this.payrollBase}/my-remuneration`, { params });
+  }
+
+  // ─── Contestations de gain (RG-31) ─────────────────────────────────────────
+  listMyDisputes(): Observable<PayrollDispute[]> {
+    return this.http.get<PayrollDispute[]>(`${this.payrollBase}/my-remuneration/disputes`);
+  }
+
+  openMyDispute(dailyEarningId: number, reason: string, expectedAmount?: number | null): Observable<PayrollDispute> {
+    return this.http.post<PayrollDispute>(`${this.payrollBase}/my-remuneration/disputes`, {
+      dailyEarningId,
+      reason,
+      expectedAmount: expectedAmount ?? null,
+    });
+  }
+
+  listDisputes(status?: PayrollDisputeStatus): Observable<PayrollDispute[]> {
+    let params = new HttpParams();
+    if (status) params = params.set('status', status);
+    return this.http.get<PayrollDispute[]>(`${this.payrollBase}/disputes`, { params });
+  }
+
+  resolveDispute(
+    id: number,
+    decision: { approved: boolean; resolutionNote?: string; adjustmentAmount?: number | null },
+  ): Observable<PayrollDispute> {
+    return this.http.post<PayrollDispute>(`${this.payrollBase}/disputes/${id}/resolve`, decision);
   }
 
   requestMyAdvance(payrollMonth: string, amount: number, reason: string): Observable<PayrollSalaryAdvance> {
