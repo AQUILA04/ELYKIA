@@ -229,10 +229,13 @@ public class TontineDeliveryService {
         List<TontineDeliveryItem> newItems = new ArrayList<>();
         buildItems(member, dto.getItems(), newItems);
         // Les lignes déjà au prix du pack consomment leur part ; la suite ne l'obtient pas une seconde fois.
+        java.math.BigDecimal linesBefore = sumOfLines(current.getItems());
         List<TontineDeliveryItem> allItems = new ArrayList<>(current.getItems());
         allItems.addAll(newItems);
         applyPackPricing(member, allItems);
-        java.math.BigDecimal combined = sumOfLines(allItems);
+        // On ajoute au total enregistré ce que la saisie apporte aux lignes.
+        java.math.BigDecimal combined = TontineMoney.add(current.getTotalAmount(),
+                TontineMoney.subtract(sumOfLines(allItems), linesBefore));
         java.math.BigDecimal projected = projectedBalanceCalculator.projectExact(member);
         if (TontineProjectedBalanceCalculator.exceeds(combined, projected)) {
             throw rejectSecondRecord(member, current, incoming, TontineDeliveryConflictReason.BALANCE_EXCEEDED);
