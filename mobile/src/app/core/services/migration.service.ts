@@ -239,6 +239,9 @@ export class MigrationService {
       case 69:
         await this.migrateToV69(db);
         break;
+      case 70:
+        await this.migrateToV70(db);
+        break;
       default:
         console.log(`No migration needed for version ${version}`);
     }
@@ -1409,6 +1412,27 @@ export class MigrationService {
   /** v69 : volumes du jour connus du serveur, base de l'estimation hors ligne. */
   private async migrateToV69(db: SQLiteDBConnection): Promise<void> {
     await this.addColumnIfNotExists(db, 'payroll_remuneration_summary_copy', 'dayVolumes', 'TEXT');
+  }
+
+  /** v70 : contestations de gain, saisissables hors ligne. */
+  private async migrateToV70(db: SQLiteDBConnection): Promise<void> {
+    await db.execute(`
+      CREATE TABLE IF NOT EXISTS payroll_dispute_local (
+        localId TEXT PRIMARY KEY,
+        commercialUsername TEXT NOT NULL,
+        serverId INTEGER,
+        dailyEarningId INTEGER NOT NULL,
+        businessDate TEXT,
+        reason TEXT NOT NULL,
+        expectedAmount REAL,
+        status TEXT NOT NULL DEFAULT 'OPEN',
+        resolutionNote TEXT,
+        adjustmentAmount REAL,
+        syncStatus TEXT NOT NULL DEFAULT 'PENDING',
+        lastError TEXT,
+        createdAt TEXT NOT NULL
+      )
+    `);
   }
 
   /** v61 : part de commission qui attend le versement à la caisse. */

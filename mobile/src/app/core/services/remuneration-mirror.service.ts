@@ -8,6 +8,7 @@ import {
   LocalAdvanceRequest,
   PayrollActiveScaleRuleCopy,
   PayrollDailyEarningCopy,
+  PayrollDisputeCopy,
   PayrollMirrorRepository,
   PayrollPayslipCopy,
 } from '../repositories/payroll-mirror.repository';
@@ -53,6 +54,18 @@ interface MyRemunerationPayload {
     overrideRate?: number | null;
     overrideFlat?: number | null;
   }>;
+}
+
+interface MyDisputePayload {
+  id: number;
+  dailyEarningId: number;
+  businessDate?: string | null;
+  reason: string;
+  expectedAmount?: number | null;
+  status: PayrollDisputeCopy['status'];
+  resolutionNote?: string | null;
+  adjustmentAmount?: number | null;
+  createdAt: string;
 }
 
 interface MyProfilePayload {
@@ -164,6 +177,114 @@ export class RemunerationMirrorService {
     });
 
     await this.pushPendingAdvances(username);
+    await this.pushPendingDisputes(username);
+    await this.pullDisputes(username);
+  }
+
+  /** Gardée sur le téléphone avant l'envoi ; hors ligne, elle part à la synchronisation. */
+  async requestDispute(
+    day: PayrollDailyEarningCopy,
+    reason: string,
+    expectedAmount?: number | null,
+  ): Promise<'SENT' | 'QUEUED'> {
+    const username = this.auth.currentUser?.username;
+    if (!username) {
+      throw new Error('Connectez-vous pour contester un gain.');
+    }
+    const cleanReason = reason?.trim();
+    if (!cleanReason) {
+      throw new Error('Le motif de la contestation est obligatoire.');
+    }
+    if (expectedAmount != null && expectedAmount < 0) {
+      throw new Error('Le montant attendu ne peut pas être négatif.');
+    }
+    const known = (await this.mirror.listDisputes(username)).filter(d => d.dailyEarningId === day.id);
+    if (known.some(d => d.status === 'OPEN' && d.syncStatus !== 'ERROR')) {
+      throw new Error('Une contestation est déjà en attente sur cette journée.');
+    }
+    // Une nouvelle saisie remplace la demande refusée de la même journée.
+    for (const refused of known.filter(d => d.syncStatus === 'ERROR')) {
+      await this.mirror.deleteDispute(refused.localId, username);
+    }
+    const dispute: PayrollDisputeCopy = {
+      localId: `dsp-${createRequestKey()}`,
+      commercialUsername: username,
+      dailyEarningId: day.id,
+      businessDate: day.businessDate,
+      reason: cleanReason,
+      expectedAmount: expectedAmount ?? null,
+      status: 'OPEN',
+      syncStatus: 'PENDING',
+      createdAt: new Date().toISOString(),
+    };
+    await this.mirror.saveDispute(dispute);
+    try {
+      await this.postDispute(dispute);
+    } catch (error) {
+      if (isRefusal(error)) {
+        const message = toUserErrorMessage(error, 'Le serveur a refusé la contestation.');
+        await this.mirror.saveDispute({ ...dispute, syncStatus: 'ERROR', lastError: message });
+        throw new Error(message);
+      }
+      return 'QUEUED';
+    }
+    await this.pullDisputes(username).catch(() => undefined);
+    return 'SENT';
+  }
+
+  /** Le serveur rend la contestation déjà ouverte si la même demande repart. */
+  private async postDispute(dispute: PayrollDisputeCopy): Promise<void> {
+    const saved = await firstValueFrom(this.http.post<MyDisputePayload>(`${this.payrollApi}/my-remuneration/disputes`, {
+      dailyEarningId: dispute.dailyEarningId,
+      reason: dispute.reason,
+      expectedAmount: dispute.expectedAmount ?? null,
+    }));
+    await this.mirror.saveDispute({ ...dispute, serverId: saved?.id ?? null, syncStatus: 'SYNCED', lastError: null });
+  }
+
+  private async pushPendingDisputes(username: string): Promise<void> {
+    const pending = (await this.mirror.listDisputes(username)).filter(d => d.syncStatus === 'PENDING');
+    for (const dispute of pending) {
+      try {
+        await this.postDispute(dispute);
+      } catch (error) {
+        if (isRefusal(error)) {
+          await this.mirror.saveDispute({
+            ...dispute,
+            syncStatus: 'ERROR',
+            lastError: toUserErrorMessage(error, 'Contestation refusée.'),
+          });
+          continue;
+        }
+        throw error;
+      }
+    }
+  }
+
+  private async pullDisputes(username: string): Promise<void> {
+    const rows = await firstValueFrom(
+      this.http.get<MyDisputePayload[]>(`${this.payrollApi}/my-remuneration/disputes`),
+    );
+    // Une demande envoyée garde sa ligne locale : on la retrouve par son identifiant serveur.
+    const local = new Map(
+      (await this.mirror.listDisputes(username))
+        .filter(d => d.serverId != null)
+        .map(d => [d.serverId, d.localId]),
+    );
+    await this.mirror.replaceServerDisputes(username, (rows ?? []).map(d => ({
+      localId: local.get(d.id) ?? `srv-${d.id}`,
+      commercialUsername: username,
+      serverId: d.id,
+      dailyEarningId: d.dailyEarningId,
+      businessDate: d.businessDate ? String(d.businessDate).slice(0, 10) : null,
+      reason: d.reason,
+      expectedAmount: d.expectedAmount ?? null,
+      status: d.status,
+      resolutionNote: d.resolutionNote ?? null,
+      adjustmentAmount: d.adjustmentAmount ?? null,
+      syncStatus: 'SYNCED' as const,
+      createdAt: d.createdAt,
+    })));
   }
 
   async requestAdvance(amount: number, reason: string, month: string = lomePayrollMonth()): Promise<'SENT' | 'QUEUED'> {
