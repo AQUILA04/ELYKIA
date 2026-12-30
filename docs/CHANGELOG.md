@@ -203,6 +203,11 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ## Frontend
 
+### [3.41.1] - 2026-12-30
+
+#### Corrigé
+- Le sélecteur « Agence de travail » revenait sur son libellé après le rechargement, alors que l'agence choisie restait active.
+
 ### [3.41.0] - 2026-12-30
 
 #### Ajouté
