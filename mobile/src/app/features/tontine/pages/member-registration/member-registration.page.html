@@ -49,11 +49,26 @@
       </ion-card-content>
     </ion-card>
 
+    <ng-container *ngIf="!isEditMode && offers.length > 0">
+      <p class="elyk-quarter-title">Packs (aucun : formule libre)</p>
+      <ion-card class="elyk-card" data-testid="e2e-tontine-registration-packs">
+        <ion-card-content>
+          <ion-item lines="none" *ngFor="let offer of offers">
+            <ion-checkbox labelPlacement="end" justify="start" [checked]="isPackSelected(offer)"
+              (ionChange)="togglePack(offer)">
+              {{ offer.name }} · {{ offer.associatedDailyStake }} FCFA par jour
+            </ion-checkbox>
+          </ion-item>
+        </ion-card-content>
+      </ion-card>
+    </ng-container>
+
     <p class="elyk-quarter-title">Mise par jour</p>
     <ion-card class="elyk-card">
       <ion-card-content>
         <ion-item class="elyk-field amount-input" lines="none">
-          <ion-input type="number" formControlName="amount" placeholder="Entrez le montant" min="100" max="50000000" step="100">
+          <ion-input type="number" formControlName="amount" placeholder="Entrez le montant" min="100" max="50000000" step="100"
+            [readonly]="selectedPacks.length > 0">
           </ion-input>
           <span class="currency" slot="end">FCFA</span>
         </ion-item>

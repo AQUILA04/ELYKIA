@@ -42,13 +42,15 @@ class TontinePackEnrollmentAndTrackingTest {
     @Mock private TontineSettings settings;
 
     private TontinePackEnrollmentService enrollmentService;
+    @Mock private com.optimize.elykia.tontine.infrastructure.persistence.TontineMemberPackRepository memberPackRepository;
     private TontinePackTrackingAndDeliveryService trackingService;
 
     @BeforeEach
     void setUp() {
         Clock clock = Clock.fixed(Instant.parse("2027-03-15T10:00:00Z"), ZoneOffset.UTC);
         enrollmentService = new TontinePackEnrollmentService(
-                packRepository, memberRepository, packHistoryRepository, settings, clock);
+                packRepository, memberRepository, packHistoryRepository, settings, clock,
+                memberPackRepository);
         trackingService = new TontinePackTrackingAndDeliveryService(
                 packRepository, memberRepository, sessionRepository, deliveryRepository,
                 substitutionRepository, needSnapshotRepository, articlesRepository,
@@ -309,5 +311,36 @@ class TontinePackEnrollmentAndTrackingTest {
         assertEquals(7L, member.getTontinePackId());
         // Une adhésion tardive ne relève pas la mise choisie.
         assertEquals(new BigDecimal("100"), member.getAmount());
+    }
+
+    @Test
+    void attachPacksOnEnrollment_linksTwoPacksAndKeepsTheFirstChosenAsPrimary() {
+        TontineMember member = new TontineMember();
+        member.setId(10L);
+        member.setAmount(new BigDecimal("600"));
+        TontinePack first = publishedPack(8L, "200");
+        TontinePack second = publishedPack(7L, "400");
+        when(packRepository.findByIdForUpdate(8L)).thenReturn(Optional.of(first));
+        when(packRepository.findByIdForUpdate(7L)).thenReturn(Optional.of(second));
+        when(packRepository.findById(8L)).thenReturn(Optional.of(first));
+        when(packRepository.findById(7L)).thenReturn(Optional.of(second));
+        when(settings.packMinDailyStake()).thenReturn(new BigDecimal("100"));
+
+        assertEquals(new BigDecimal("600"), enrollmentService.requiredDailyStake(java.util.List.of(8L, 7L)));
+        enrollmentService.attachPacksOnEnrollment(member, java.util.List.of(8L, 7L));
+
+        assertEquals(8L, member.getTontinePackId());
+        verify(memberPackRepository, times(2)).save(any(com.optimize.elykia.tontine.domain.TontineMemberPack.class));
+    }
+
+    private static TontinePack publishedPack(Long id, String stake) {
+        TontinePack pack = new TontinePack();
+        pack.setId(id);
+        pack.setTontineSessionId(1L);
+        pack.setName("Pack " + id);
+        pack.setStatus(TontinePackStatus.PUBLISHED);
+        pack.setScopeAllAgencies(true);
+        pack.setAssociatedDailyStake(new BigDecimal(stake));
+        return pack;
     }
 }

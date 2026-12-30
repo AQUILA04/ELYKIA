@@ -11,6 +11,14 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ## Backend
 
+### [2.57.75] - 2026-12-30
+
+#### Ajouté
+- **V2-K2 (serveur) —** plusieurs packs par membre (Flyway `V161`) : mise cumulée imposée, pack ajouté en cours d'édition, affectation des cotisations aux packs ; un versement non multiple exige de désigner les packs couverts.
+
+#### Modifié
+- La mise d'un membre en pack ne se ressaisit plus : elle est la somme des mises de ses packs.
+
 ### [2.57.72] - 2026-12-30
 
 #### Modifié
@@ -45,6 +53,11 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ## Frontend
 
+### [3.37.74] - 2026-12-30
+
+#### Ajouté
+- **V2-K2 —** choix d'un ou plusieurs packs à l'inscription, mise imposée, et désignation des packs couverts à la saisie d'une collecte.
+
 ### [3.37.31] - 2026-12-29
 
 #### Modifié
@@ -57,11 +70,21 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ## Mobile
 
+### [3.15.73] - 2026-12-30
+
+#### Ajouté
+- **V2-K2 —** packs à l'inscription et à la collecte, hors ligne : mise imposée, versement non multiple refusé avant enregistrement.
+
 ### [3.15.71] - 2026-12-30
 
 #### Modifié
 - Le reçu de collecte hors ligne ne mentionne plus la part société.
 - Le reçu de collecte imprime le **total cotisé** au lieu du solde disponible ; le reçu de commande ne montre plus le solde net.
+
+### [3.15.30] - 2026-12-29
+
+#### Modifié
+- Adhésion tontine : « Mise par jour », 100 FCFA au minimum ; une ancienne mise inchangée reste acceptée.
 
 ## Espace client
 
@@ -69,11 +92,6 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 #### Modifié
 - **V2-K8 —** le solde disponible n'est plus affiché : seul le total cotisé l'est.
-
-### [3.15.30] - 2026-12-29
-
-#### Modifié
-- Adhésion tontine : « Mise par jour », 100 FCFA au minimum ; une ancienne mise inchangée reste acceptée.
 
 ## Docs & Infra — 2026-12-29
 

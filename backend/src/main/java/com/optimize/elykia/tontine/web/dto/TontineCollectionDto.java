@@ -17,6 +17,8 @@ public class TontineCollectionDto {
     private Boolean isDeliveryCollection = Boolean.FALSE;
     private Long deliveryId;
     private String deliveryReference;
+    /** Membre à plusieurs packs : offres que ce versement couvre. Vide : tous les packs. */
+    private java.util.Set<Long> coveredPackIds;
     private String reference;
     private String notes;
     private String operationConsentCode;

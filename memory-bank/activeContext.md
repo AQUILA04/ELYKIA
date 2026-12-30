@@ -8,6 +8,7 @@ Arrêt au **2026-12-29** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de
 
 ## Travail en cours
 
+- **V2-K2 (Backend `2.57.75`, Frontend `3.37.74`, Mobile `3.15.73`, Flyway `V161`)** : `tontine_member_pack`, `tontine_collection_pack_allocation`, `GET/POST /api/v2/tontine/packs/members/{id}/packs`. Écrans web et mobile livrés (`member-packs.ts` mobile, colonnes ajoutées au démarrage, push `tontinePackUids` / `coveredPackUids`). Ajouter un pack après adhésion n’a pas encore d’écran (prévu avec G7 E06).
 - **L4-02 — agence de travail obligatoire (2026-12-29, Backend `2.57.74`, Frontend `3.37.73`)** : branche `migration/l4-02-agence-de-travail`, empilée sur G1a-18. Décision utilisateur « Refuser ». Le refus est dans `AgencyScopeFilter` (liste des exceptions : `AgencyWriteRoutes`). L’application mobile n’envoie pas `X-Agency-Id` : un profil global ne peut plus y écrire. Les E2E envoient l’en-tête (non rejoués).
 - **Recette G1a-18 — demande de stock tontine (2026-12-29, Mobile `3.15.72`)** : branche `migration/g1a18-idempotence-stock-tontine`, empilée sur G16. Le mobile envoie `clientRequestId` à `/api/v2/commercial-stock-requests` ; la clé reste la même pour une saisie inchangée. Les demandes standard et les retours n’ont pas de clé.
 - **À corriger (V2-K8, signalé le 2026-12-30 après fusion de #444)** : le client doit voir seulement le **solde net**, pas le total cotisé. #444 a fait l’inverse (reçus, API et écrans de l’espace client, jauge du pack). Non traité.

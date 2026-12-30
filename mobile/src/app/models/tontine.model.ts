@@ -61,6 +61,12 @@ export interface TontineMember {
     societyShareLocked?: boolean;
     /** Part calculée par le système (serveur), avant toute saisie. */
     societyShareComputed?: number | null;
+    tontinePackId?: number | null;
+    formulaType?: string | null;
+    packName?: string | null;
+    packPrice?: number | null;
+    /** Packs suivis, au format `MemberPack[]` sérialisé. */
+    packsJson?: string | null;
 }
 
 export interface TontineMemberView extends TontineMember {

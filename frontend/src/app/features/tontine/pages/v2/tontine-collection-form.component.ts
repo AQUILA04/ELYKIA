@@ -5,6 +5,7 @@ import { ElyPageHeaderComponent, ElyPillComponent } from '@shared/ui';
 import { AlertService } from '@shared/service/alert.service';
 import { TONTINE_PAGE_STYLES } from '../../tontine-page.styles';
 import { TontineV2Service, apiMessage, downloadBlob, fcfa } from '../../tontine-v2.service';
+import { TontineMemberPackView, TontinePackV2Service } from '../../services/tontine-pack-v2.service';
 
 @Component({
   selector: 'app-tontine-collection-form',
@@ -33,7 +34,7 @@ import { TontineV2Service, apiMessage, downloadBlob, fcfa } from '../../tontine-
           <div class="tontine-grid2">
             <label class="tontine-field">
               <span>Identifiant membre</span>
-              <input class="tontine-input tontine-mono" type="number" [(ngModel)]="memberId" placeholder="Ex. 102" />
+              <input class="tontine-input tontine-mono" type="number" [ngModel]="memberId" (ngModelChange)="onMemberChange($event)" placeholder="Ex. 102" />
             </label>
             <label class="tontine-field">
               <span>Montant (F CFA)</span>
@@ -48,6 +49,17 @@ import { TontineV2Service, apiMessage, downloadBlob, fcfa } from '../../tontine-
               <input class="tontine-input tontine-mono" type="date" [(ngModel)]="cotisationDate" />
             </label>
           </div>
+          @if (memberPacks().length > 1) {
+            <fieldset class="tontine-note" data-testid="e2e-tontine-collection-packs">
+              <legend>Packs couverts par ce versement (aucun coché : tous)</legend>
+              @for (pack of memberPacks(); track pack.packId) {
+                <label>
+                  <input type="checkbox" [checked]="coveredPackIds().includes(pack.packId)" (change)="togglePack(pack.packId)" />
+                  {{ pack.packName }} · {{ money(pack.dailyStake) }} par jour
+                </label>
+              }
+            </fieldset>
+          }
           <label class="tontine-field">
             <span>Observations (optionnel)</span>
             <input class="tontine-input" [(ngModel)]="notes" placeholder="Ex. Rattrapage validé par le chef de recouvrement" />
@@ -90,10 +102,13 @@ import { TontineV2Service, apiMessage, downloadBlob, fcfa } from '../../tontine-
 export class TontineCollectionFormComponent implements OnInit {
   private readonly api = inject(TontineV2Service);
   private readonly route = inject(ActivatedRoute);
+  private readonly packApi = inject(TontinePackV2Service);
   private readonly alerts = inject(AlertService);
 
   readonly saving = signal(false);
   readonly lastCreatedId = signal<number | null>(null);
+  readonly memberPacks = signal<TontineMemberPackView[]>([]);
+  readonly coveredPackIds = signal<number[]>([]);
 
   memberId: number | null = null;
   amount = 1000;
@@ -105,7 +120,28 @@ export class TontineCollectionFormComponent implements OnInit {
 
   ngOnInit(): void {
     const mid = this.route.snapshot.queryParamMap.get('memberId');
-    if (mid) this.memberId = Number(mid);
+    if (mid) this.onMemberChange(Number(mid));
+  }
+
+  onMemberChange(memberId: number | null): void {
+    this.memberId = memberId;
+    this.memberPacks.set([]);
+    this.coveredPackIds.set([]);
+    if (!memberId || memberId <= 0) return;
+    this.packApi.memberPacks(memberId).subscribe({
+      next: (packs) => {
+        // Une réponse tardive pour un autre membre est ignorée.
+        if (this.memberId === memberId) this.memberPacks.set(packs);
+      },
+      error: () => this.memberPacks.set([]),
+    });
+  }
+
+  togglePack(packId: number): void {
+    const current = this.coveredPackIds();
+    this.coveredPackIds.set(
+      current.includes(packId) ? current.filter((id) => id !== packId) : [...current, packId],
+    );
   }
 
   isCatchup(): boolean {
@@ -122,6 +158,7 @@ export class TontineCollectionFormComponent implements OnInit {
       .recordCollection({
         memberId: this.memberId,
         amount: this.amount,
+        coveredPackIds: this.coveredPackIds().length > 0 ? this.coveredPackIds() : undefined,
         cotisationDate: this.cotisationDate,
         receivedOn: this.receivedOn,
         reference: this.reference,

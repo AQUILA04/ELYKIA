@@ -635,7 +635,8 @@ public class MobileSyncHydratorService {
         var spec = jdbc.sql("""
                 SELECT tp.id, tp.sync_uid, tp.tontine_session_id, ts.sync_uid AS session_uid,
                        tp.code, tp.name, tp.retail_value, tp.pack_price, tp.discount_amount,
-                       tp.associated_daily_stake, tp.quota, tp.enrolled_count, tp.status
+                       tp.associated_daily_stake, tp.quota, tp.enrolled_count, tp.status,
+                       tp.enrollment_start_date, tp.enrollment_end_date
                 FROM public.tontine_pack tp
                 JOIN public.tontine_session ts ON ts.id = tp.tontine_session_id
                 WHERE upper(COALESCE(tp.status, 'PUBLISHED')) <> 'ARCHIVED'
@@ -655,6 +656,8 @@ public class MobileSyncHydratorService {
             payload.put("quota", rs.getObject("quota"));
             payload.put("enrolledCount", rs.getInt("enrolled_count"));
             payload.put("status", rs.getString("status"));
+            payload.put("enrollmentStartDate", rs.getString("enrollment_start_date"));
+            payload.put("enrollmentEndDate", rs.getString("enrollment_end_date"));
             return new SyncRecord(SyncEntityType.TONTINE_PACK.name(), rs.getObject("sync_uid", UUID.class), rs.getLong("id"), seq, payload);
         }).list();
 
@@ -723,7 +726,7 @@ public class MobileSyncHydratorService {
                 .param("commercialUsername", commercialUsername)
                 .param("limit", limit);
         spec = uids != null ? spec.param("uids", uids.toArray(UUID[]::new)) : spec.param("afterId", afterId);
-        return spec.query((rs, rowNum) -> {
+        List<SyncRecord> members = spec.query((rs, rowNum) -> {
             Map<String, Object> payload = new LinkedHashMap<>();
             payload.put("tontineSessionUid", rs.getObject("session_uid", UUID.class).toString());
             payload.put("tontineSessionServerId", rs.getLong("tontine_session_id"));
@@ -755,6 +758,33 @@ public class MobileSyncHydratorService {
             payload.put("membershipFeeSource", rs.getString("membership_fee_source"));
             return new SyncRecord(SyncEntityType.TONTINE_MEMBER.name(), rs.getObject("sync_uid", UUID.class), rs.getLong("id"), seq, payload);
         }).list();
+        addMemberPacks(members);
+        return members;
+    }
+
+    private void addMemberPacks(List<SyncRecord> members) {
+        if (members.isEmpty()) {
+            return;
+        }
+        Map<Long, List<Map<String, Object>>> packsByMember = new LinkedHashMap<>();
+        jdbc.sql("""
+                SELECT mp.tontine_member_id, mp.pack_id, tp.sync_uid AS pack_uid, tp.name, mp.daily_stake
+                FROM public.tontine_member_pack mp
+                JOIN public.tontine_pack tp ON tp.id = mp.pack_id
+                WHERE mp.ended_at IS NULL AND mp.tontine_member_id = ANY(:memberIds)
+                ORDER BY mp.id ASC
+                """)
+                .param("memberIds", members.stream().map(SyncRecord::serverId).toArray(Long[]::new))
+                .query(rs -> {
+                    Map<String, Object> pack = new LinkedHashMap<>();
+                    pack.put("packUid", rs.getObject("pack_uid", UUID.class).toString());
+                    pack.put("packServerId", rs.getLong("pack_id"));
+                    pack.put("name", rs.getString("name"));
+                    pack.put("dailyStake", rs.getBigDecimal("daily_stake"));
+                    packsByMember.computeIfAbsent(rs.getLong("tontine_member_id"), id -> new ArrayList<>()).add(pack);
+                });
+        members.forEach(member -> member.payload()
+                .put("packs", packsByMember.getOrDefault(member.serverId(), List.of())));
     }
 
     private List<SyncRecord> loadTontineCollections(Collection<UUID> uids, String commercialUsername, long afterId, int limit, long seq) {

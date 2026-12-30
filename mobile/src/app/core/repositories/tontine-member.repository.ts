@@ -33,7 +33,7 @@ export class TontineMemberRepository extends BaseRepository<TontineMember, strin
                     'amount', 'notes', 'updateScope', 'operationConsentCode', 'societyShare',
                     'availableContribution', 'validatedMonths', 'currentMonthDays',
                     'societyShareOverride', 'societyShareStatus', 'societyShareLocked',
-                    'societyShareComputed', 'tontinePackId', 'formulaType', 'packName', 'packPrice',
+                    'societyShareComputed', 'tontinePackId', 'formulaType', 'packName', 'packPrice', 'packsJson',
                     'membershipFeeAmount', 'membershipFeeSource',
                     'serverSeq', 'syncState'
                 ],
@@ -48,7 +48,7 @@ export class TontineMemberRepository extends BaseRepository<TontineMember, strin
                     member.societyShareLocked === true || member.societyShareLocked === 1 ? 1 : 0,
                     member.societyShareComputed ?? null,
                     member.tontinePackId ?? null, member.formulaType ?? 'FREE',
-                    member.packName ?? null, member.packPrice ?? null,
+                    member.packName ?? null, member.packPrice ?? null, member.packsJson ?? null,
                     member.membershipFeeAmount ?? 0, member.membershipFeeSource ?? null,
                     serverSeq, syncState
                 ],

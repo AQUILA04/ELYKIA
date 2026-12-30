@@ -265,4 +265,8 @@ public final class TontinePackDtos {
             String surplusPayoutMode
     ) {
     }
+
+    public record MemberPackView(Long packId, String packName, java.math.BigDecimal dailyStake,
+                                 java.time.LocalDate startDate) {
+    }
 }
