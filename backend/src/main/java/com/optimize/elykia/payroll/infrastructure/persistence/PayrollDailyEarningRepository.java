@@ -21,6 +21,19 @@ public interface PayrollDailyEarningRepository extends JpaRepository<PayrollDail
 
     List<PayrollDailyEarning> findByBusinessDateBetweenOrderByBusinessDateDesc(LocalDate from, LocalDate to);
 
+    List<PayrollDailyEarning> findByStaffMemberIdAndBusinessDateLessThanEqualOrderByBusinessDateAsc(
+            Long staffMemberId, LocalDate to);
+
+    /** Journées récentes, plus toute journée qui a encore une part en attente de versement. */
+    @org.springframework.data.jpa.repository.Query("""
+            SELECT DISTINCT e FROM PayrollDailyEarning e LEFT JOIN e.lines l
+            WHERE e.staffMemberId = :staffMemberId
+              AND (e.businessDate >= :from OR l.pendingAmount > 0)
+            """)
+    List<PayrollDailyEarning> findForPendingRefresh(
+            @org.springframework.data.repository.query.Param("staffMemberId") Long staffMemberId,
+            @org.springframework.data.repository.query.Param("from") LocalDate from);
+
     /** Coût variable agrégé par commercial : [commercialUsername, nombre de jours, somme netVariable]. */
     @org.springframework.data.jpa.repository.Query("""
             SELECT e.commercialUsername, COUNT(e), COALESCE(SUM(e.netVariable), 0)
