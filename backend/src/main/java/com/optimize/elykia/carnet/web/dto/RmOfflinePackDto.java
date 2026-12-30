@@ -35,4 +35,10 @@ public class RmOfflinePackDto {
      * Hors ligne, un contrôle de carnet tontine certifie le membre seulement si cette valeur est vraie.
      */
     private Boolean tontineAutoVerifyOnFieldControl;
+    /** Édition annuelle en cours, pour inscrire un membre hors ligne (V2-R1). */
+    private Long tontineSessionId;
+    /** Collecte clôturée : l'inscription exige alors le carnet (RG-43). */
+    private Boolean tontineCollectionClosed;
+    /** Droit d'entrée à encaisser à l'inscription. */
+    private Double tontineStaffFee;
 }

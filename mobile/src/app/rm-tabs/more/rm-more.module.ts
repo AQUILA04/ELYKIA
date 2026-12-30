@@ -3,6 +3,7 @@ import { RouterModule, Routes } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import {
   IonBadge,
+  IonButton,
   IonContent,
   IonIcon,
   IonItem,
@@ -17,7 +18,7 @@ import { RmSessionBarModule } from '../../features/rm/session-bar/rm-session-bar
 const routes: Routes = [{ path: '', component: RmMorePage }];
 
 @NgModule({
-  imports: [CommonModule, IonBadge, IonContent, IonIcon, IonItem, IonLabel, IonList, IonRouterLink, IonSpinner, RouterModule.forChild(routes), RmSessionBarModule],
+  imports: [CommonModule, IonBadge, IonButton, IonContent, IonIcon, IonItem, IonLabel, IonList, IonRouterLink, IonSpinner, RouterModule.forChild(routes), RmSessionBarModule],
   declarations: [RmMorePage]
 })
 export class RmMorePageModule {}

@@ -512,3 +512,12 @@ Ce montant correspond très exactement aux espèces physiques que le caissier va
 * **Plafond** : votre gestionnaire peut fixer un plafond d'encours. Au-delà, la vente est refusée.
 * **Distribution par commande** : si le paramètre est activé, vous ne distribuez plus directement ; vous créez une commande pour le client et vous vendez en la livrant.
 * **Vente refusée** : elle reste visible avec le statut **Refusée** et le motif du serveur.
+
+## Prendre en charge une inscription faite par le chef de recouvrement
+
+1. Ouvrez **Tontine**, puis le menu et **Prises en charge**.
+2. Choisissez **Prendre en charge**, ou **Refuser** en indiquant le motif.
+
+Cet écran demande une connexion. Tant que l'inscription n'est pas prise en charge, ni commande ni remise n'est possible pour ce membre.
+
+<!-- CAPTURE À INSÉRER : prises en charge du commercial -->

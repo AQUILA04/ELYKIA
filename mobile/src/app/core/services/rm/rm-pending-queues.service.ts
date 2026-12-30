@@ -9,6 +9,7 @@ import { RmCreditCarnetVerificationQueueService } from './rm-credit-carnet-verif
 import { RmFieldControlQueueService } from './rm-field-control-queue.service';
 import { RmTontineFieldControlQueueService } from './rm-tontine-field-control-queue.service';
 import { RmSocietyShareQueueService } from './rm-society-share-queue.service';
+import { RmEnrolmentQueueService } from './rm-enrolment';
 
 /**
  * Vue unique sur les files hors ligne du chef de recouvrement (isSync=false).
@@ -24,22 +25,30 @@ export class RmPendingQueuesService {
     private readonly carnetQueue: RmCarnetVerificationQueueService,
     private readonly creditCarnetQueue: RmCreditCarnetVerificationQueueService,
     private readonly assignQueue: RmCollectorAssignQueueService,
-    @Optional() private readonly societyShareQueue?: RmSocietyShareQueueService
-  ) {}
+    @Optional() private readonly societyShareQueue?: RmSocietyShareQueueService,
+    @Optional() private readonly enrolmentQueue?: RmEnrolmentQueueService
+  ) {
+    this.pendingCount$ = this.watchPending();
+  }
 
   /** Nombre d'opérations en attente, mis à jour en continu (badge). */
-  readonly pendingCount$: Observable<number> = combineLatest([
-    this.closeQueue.ops$,
-    this.contactQueue.ops$,
-    this.fieldControlQueue.ops$,
-    this.tontineFieldControlQueue.ops$,
-    this.carnetQueue.ops$,
-    this.creditCarnetQueue.ops$,
-    this.assignQueue.ops$,
-    this.societyShareQueue ? this.societyShareQueue.ops$ : of([]),
-  ]).pipe(
-    map(lists => lists.reduce((total, ops) => total + ops.filter(op => !op.isSync).length, 0))
-  );
+  readonly pendingCount$: Observable<number>;
+
+  private watchPending(): Observable<number> {
+    return combineLatest([
+      this.closeQueue.ops$,
+      this.contactQueue.ops$,
+      this.fieldControlQueue.ops$,
+      this.tontineFieldControlQueue.ops$,
+      this.carnetQueue.ops$,
+      this.creditCarnetQueue.ops$,
+      this.assignQueue.ops$,
+      this.societyShareQueue ? this.societyShareQueue.ops$ : of([]),
+      this.enrolmentQueue ? this.enrolmentQueue.ops$ : of([]),
+    ]).pipe(
+      map(lists => lists.reduce((total, ops) => total + ops.filter(op => !op.isSync).length, 0))
+    );
+  }
 
   /** Nombre total d'opérations non synchronisées. Lève si une file est illisible. */
   async pendingCount(): Promise<number> {
@@ -52,6 +61,7 @@ export class RmPendingQueuesService {
       this.creditCarnetQueue.listPending(),
       this.assignQueue.listPending(),
       this.societyShareQueue ? this.societyShareQueue.listPending() : Promise.resolve([]),
+      this.enrolmentQueue ? this.enrolmentQueue.listPending() : Promise.resolve([]),
     ]);
     return lists.reduce((total, list) => total + list.length, 0);
   }

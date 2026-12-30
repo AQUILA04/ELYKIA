@@ -50,8 +50,8 @@ export interface RmTontineEnrolmentItem {
   memberId: number;
   clientName: string;
   commercialUsername: string;
-  acknowledgementStatus: string;
-  rejectionReason?: string | null;
+  status: 'PENDING' | 'REJECTED' | 'ACKNOWLEDGED';
+  rejectedReason?: string | null;
 }
 
 export interface RmPendingPromiseItem {
@@ -133,21 +133,5 @@ export class RmHubApiService {
     return this.http
       .get<{ data: RmTontineEnrolmentItem[] }>(`${this.apiBase}/v2/tontine/rm-enrolments`)
       .pipe(map((r) => r.data ?? []));
-  }
-
-  createTontineEnrolment(payload: {
-    clientId: number;
-    commercialUsername: string;
-    dailyStake: number;
-    packOfferId?: number | null;
-    note?: string;
-  }): Promise<RmV2WriteOutcome> {
-    const localId = `enrol_${crypto.randomUUID()}`;
-    return this.v2Bridge.enqueueAndTryPush({
-      aggregateType: 'RM_TONTINE_ENROL',
-      operation: 'CREATE',
-      localId,
-      payload,
-    });
   }
 }

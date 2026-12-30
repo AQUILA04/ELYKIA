@@ -53,17 +53,6 @@ describe('RmHubApiService', () => {
     );
   });
 
-  it('enqueues tontine enrolment through Sync v2', async () => {
-    await service.createTontineEnrolment({
-      clientId: 9,
-      commercialUsername: 'COM001',
-      dailyStake: 200,
-    });
-    expect(bridgeMock.enqueueAndTryPush).toHaveBeenCalledWith(
-      expect.objectContaining({ aggregateType: 'RM_TONTINE_ENROL', operation: 'CREATE' })
-    );
-  });
-
   it('loads pending cash balance from /v2/recovery/remittances/pending-balance', () => {
     let cash: unknown;
     service.getPendingCash().subscribe((c) => (cash = c));

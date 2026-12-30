@@ -11,6 +11,14 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ## Backend
 
+### [2.58.4] - 2026-12-30
+
+#### Ajouté
+- Pack hors ligne du chef de recouvrement : édition tontine en cours, collecte clôturée ou non, droit d’entrée.
+
+#### Corrigé
+- Une inscription du chef renvoyée après une réponse perdue retrouve le membre au lieu d’être refusée.
+
 ### [2.58.3] - 2026-12-30
 
 #### Corrigé
@@ -227,9 +235,14 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ## Mobile
 
-### [3.16.4] - 2026-12-30
+### [3.16.5] - 2026-12-30
+
+#### Corrigé
+- **Espace RM Complet > Tontine —** le formulaire qui n’envoyait ni droit d’entrée ni carnet est remplacé par l’inscription depuis **Clients** ; la liste affiche le statut et le motif de refus.
 
 #### Ajouté
+- **V2-R1 —** le chef de recouvrement inscrit un client à la tontine depuis **Clients**, y compris hors ligne ; le commercial prend en charge ou refuse depuis **Tontine > Prises en charge**.
+
 - SQLite `v71` : tables locales des visites, promesses, bordereaux de remise et inscriptions tontine du chef, filtrées par l'utilisateur connecté.
 
 #### Corrigé

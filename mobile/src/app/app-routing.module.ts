@@ -128,6 +128,11 @@ const routes: Routes = [
     canActivate: [AuthGuard]
   },
   {
+    path: 'tontine/enrolments',
+    loadComponent: () => import('./features/tontine/enrolments.page').then(m => m.TontineEnrolmentsPage),
+    canActivate: [AuthGuard]
+  },
+  {
     path: 'tontine/dashboard',
     loadChildren: () => import('./features/tontine/dashboard/tontine-dashboard.module').then(m => m.TontineDashboardPageModule),
     canActivate: [AuthGuard]

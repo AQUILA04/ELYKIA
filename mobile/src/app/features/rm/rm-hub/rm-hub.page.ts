@@ -1,7 +1,7 @@
 import { CommonModule, DatePipe, DecimalPipe } from '@angular/common';
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
   AlertController,
   IonBackButton,
@@ -47,7 +47,7 @@ import {
 @Component({
   selector: 'app-rm-hub',
   standalone: true,
-  imports: [
+  imports: [RouterLink, 
     CommonModule,
     FormsModule,
     DecimalPipe,
@@ -289,33 +289,9 @@ import {
       }
 
       @if (activeSegment === 'tontine') {
-        <ion-card>
-          <ion-card-header>
-            <ion-card-title>Nouvelle inscription tontine (RM)</ion-card-title>
-          </ion-card-header>
-          <ion-card-content>
-            <ion-item>
-              <ion-input label="ID Client" labelPlacement="stacked" type="number" [(ngModel)]="tontineClientId"></ion-input>
-            </ion-item>
-            <ion-item>
-              <ion-input label="Commercial destinataire" labelPlacement="stacked" [(ngModel)]="tontineCommercial"></ion-input>
-            </ion-item>
-            <ion-item>
-              <ion-input label="Mise journalière (FCFA)" labelPlacement="stacked" type="number" [(ngModel)]="tontineDailyStake"></ion-input>
-            </ion-item>
-            <ion-item>
-              <ion-input label="Note" labelPlacement="stacked" [(ngModel)]="tontineNote"></ion-input>
-            </ion-item>
-            <ion-button
-              expand="block"
-              class="ion-margin-top"
-              (click)="createEnrolment()"
-              [disabled]="!tontineClientId || !tontineCommercial || !tontineDailyStake || submittingEnrolment"
-            >
-              {{ submittingEnrolment ? 'Enregistrement…' : 'Inscrire et transmettre au commercial' }}
-            </ion-button>
-          </ion-card-content>
-        </ion-card>
+        <ion-button expand="block" class="ion-margin" routerLink="/rm-tabs/clients" data-testid="e2e-rm-hub-enrol">
+          Inscrire un client
+        </ion-button>
 
         <ion-list>
           @for (enr of enrolments; track enr.memberId) {
@@ -323,11 +299,11 @@ import {
               <ion-label>
                 <h3>{{ enr.clientName }}</h3>
                 <p>Commercial : {{ enr.commercialUsername }}</p>
-                @if (enr.rejectionReason) {
-                  <p>Refus : {{ enr.rejectionReason }}</p>
+                @if (enr.rejectedReason) {
+                  <p>Refus : {{ enr.rejectedReason }}</p>
                 }
               </ion-label>
-              <ion-badge slot="end">{{ enr.acknowledgementStatus }}</ion-badge>
+              <ion-badge slot="end">{{ enr.status === 'REJECTED' ? 'Refusée' : 'En attente' }}</ion-badge>
             </ion-item>
           } @empty {
             <ion-item><ion-label>Aucune inscription tontine RM en attente.</ion-label></ion-item>
@@ -347,7 +323,6 @@ export class RmHubPage implements OnInit, OnDestroy {
 
   savingVisit = false;
   submittingRemittance = false;
-  submittingEnrolment = false;
 
   visitCreditId: number | null = null;
   visitChannel: 'FIELD_VISIT' | 'PHONE_CALL' | 'WHATSAPP' | 'SMS' = 'FIELD_VISIT';
@@ -356,10 +331,6 @@ export class RmHubPage implements OnInit, OnDestroy {
   promiseDueDate = new Date().toISOString().slice(0, 10);
   visitNote = '';
 
-  tontineClientId: number | null = null;
-  tontineCommercial = '';
-  tontineDailyStake: number | null = null;
-  tontineNote = '';
 
   localVisits: RmLocalVisitEntry[] = [];
   pendingPromises: RmPendingPromiseItem[] = [];
@@ -672,46 +643,6 @@ export class RmHubPage implements OnInit, OnDestroy {
       ],
     });
     await alert.present();
-  }
-
-  createEnrolment(): void {
-    if (!this.tontineClientId || !this.tontineCommercial.trim() || !this.tontineDailyStake || this.submittingEnrolment) {
-      return;
-    }
-    this.submittingEnrolment = true;
-    void this.api
-      .createTontineEnrolment({
-        clientId: this.tontineClientId,
-        commercialUsername: this.tontineCommercial.trim(),
-        dailyStake: this.tontineDailyStake,
-        note: this.tontineNote.trim() || undefined,
-      })
-      .then(async (outcome) => {
-        this.submittingEnrolment = false;
-        await this.cache.persistEnrolment(
-          outcome.mutationId || `enrol_${this.tontineClientId}`,
-          {
-            clientId: this.tontineClientId,
-            commercialUsername: this.tontineCommercial.trim(),
-            dailyStake: this.tontineDailyStake,
-            note: this.tontineNote.trim() || undefined,
-          },
-          outcome.status === 'online' ? 'online' : 'offline'
-        );
-        this.tontineClientId = null;
-        this.tontineDailyStake = null;
-        this.tontineNote = '';
-        await this.showToast(
-          outcome.status === 'online'
-            ? 'Inscription tontine transmise au commercial.'
-            : 'Inscription tontine enregistrée hors ligne (file Sync v2).'
-        );
-        void this.loadSegment();
-      })
-      .catch(async (err) => {
-        this.submittingEnrolment = false;
-        await this.showToast(err?.message || "Impossible d'enregistrer l'inscription tontine.");
-      });
   }
 
   private beginLoad(): number {
