@@ -1,17 +1,9 @@
 import { Component, EventEmitter, Input, Output, Optional, OnInit } from '@angular/core';
+import { createClientRequestId } from '../../utils/client-request-id.util';
 import { ModalController } from '@ionic/angular';
 import { CreateTontineRequestPayload, TontineRequestItemPayload } from '../../models/stock-tontine-request.model';
 import { ArticleService } from '../../../../core/services/article.service';
 import { Article } from '../../../../models/article.model';
-
-function createClientRequestId(): string {
-  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
-    return crypto.randomUUID();
-  }
-  const bytes = new Uint8Array(16);
-  crypto.getRandomValues(bytes);
-  return `tontine-${Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')}`;
-}
 
 @Component({
   selector: 'app-stock-tontine-request-form',

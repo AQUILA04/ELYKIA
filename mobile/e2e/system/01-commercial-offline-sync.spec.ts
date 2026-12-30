@@ -1,3 +1,4 @@
+import { workingAgencyHeader } from '../../../frontend/e2e/fixtures/working-agency';
 import { expect, test } from '@playwright/test';
 
 const API_URL = process.env['E2E_API_URL'] ?? 'http://localhost:8081';
@@ -39,9 +40,11 @@ function unwrapList<T>(payload: unknown): T[] {
 }
 
 async function api(path: string, token: string, init: RequestInit = {}): Promise<{ ok: boolean; status: number; data: unknown; text: string }> {
+  const write = !!init.method && init.method !== 'GET';
   const res = await fetch(`${API_URL}${path}`, {
     ...init,
     headers: {
+      ...(write ? await workingAgencyHeader(API_URL, token) : {}),
       Authorization: `Bearer ${token}`,
       ...(init.body && !(init.body instanceof FormData) ? { 'Content-Type': 'application/json' } : {}),
       ...(init.headers ?? {}),
@@ -432,5 +435,52 @@ test.describe('Layer 3 Mobile — Commercial Offline-First & Sync Contract @laye
       body: JSON.stringify({ reason: 'tentative commercial' }),
     });
     expect([401, 403]).toContain(settle.status);
+  });
+
+  test('une collecte tontine saisie hors ligne garde sa date à la synchronisation', async () => {
+    const admin = await signIn('manager', ADMIN_PASS);
+    const commercial = await signIn('COM020');
+    const { clientId } = await seedCommercialCredit();
+    const enroll = await api('/api/v1/tontines/members', admin.token, {
+      method: 'POST',
+      body: JSON.stringify({ clientId, frequency: 'DAILY', amount: 500 }),
+    });
+    expect(enroll.ok, `enroll: ${enroll.status} ${enroll.text}`).toBe(true);
+    const memberId = unwrap<{ id: number }>(enroll.data).id;
+
+    const boot = await api('/api/v2/mobile/sync/bootstrap?entityType=TONTINE_MEMBER&afterId=0&limit=200&snapshotCursor=0', commercial.token);
+    const member = unwrap<{ items: Array<{ uid: string; serverId: number }> }>(boot.data).items
+      .find((item) => item.serverId === memberId);
+    expect(member, boot.text).toBeTruthy();
+
+    const capturedOn = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
+    const push = await api('/api/v2/mobile/sync/push', commercial.token, {
+      method: 'POST',
+      body: JSON.stringify({
+        deviceId: 'e2e-offline-date',
+        mutations: [{
+          mutationId: crypto.randomUUID(),
+          aggregateType: 'TONTINE_COLLECTION',
+          aggregateUid: crypto.randomUUID(),
+          operation: 'CREATE',
+          payload: {
+            tontineMemberUid: member!.uid,
+            amount: 500,
+            cotisationDate: capturedOn,
+            receivedOn: capturedOn,
+            collectionDate: `${capturedOn}T12:00:00.000Z`,
+          },
+          dirtyFields: [],
+          baseServerSeq: null,
+          operationConsentCode: null,
+        }],
+      }),
+    });
+    expect(push.ok, push.text).toBe(true);
+
+    const collections = await api(`/api/v2/tontine/collections?memberId=${memberId}&size=5`, admin.token);
+    const rows = unwrapList<{ cotisationDate: string; receivedOn: string }>(collections.data);
+    expect(rows[0]?.cotisationDate, collections.text).toBe(capturedOn);
+    expect(rows[0]?.receivedOn).toBe(capturedOn);
   });
 });

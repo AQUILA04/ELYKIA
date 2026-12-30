@@ -56,6 +56,12 @@ test.describe('Layer 3 Customer-Space — Tontine Sessions, Packs & Client Isola
       expect(join.memberId ?? null).toBeNull();
       expect(join.requestStatus).toBe('PENDING');
       expect(Number(join.membershipFeeAmount ?? 0)).toBe(0);
+      const after = await fetch(`${API_URL}/api/customer/tontine/session/current`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const afterBody = await after.json();
+      // Une demande en attente : la session montre le droit d'entrée de la demande.
+      expect(Number((afterBody?.data ?? afterBody).membershipFeeAmount ?? 0)).toBe(Number(join.membershipFeeAmount ?? 0));
 
       const again = await fetch(`${API_URL}/api/customer/tontine/join`, {
         method: 'POST',

@@ -981,9 +981,13 @@ public class MobileSyncPushService {
         dto.setOperationConsentCode(item.operationConsentCode() != null ? item.operationConsentCode() : str(payload, "operationConsentCode"));
         dto.setConfirmedAmount(dbl(payload, "confirmedAmount"));
         dto.setSyncConsentCode(syncConsentCode);
-        dto.setCollectionDate(parseLocalDate(str(payload, "collectionDate")));
-        dto.setCotisationDate(parseLocalDate(str(payload, "cotisationDate")));
-        dto.setReceivedOn(parseLocalDate(str(payload, "receivedOn")));
+        // Un téléphone plus ancien n'envoie que la date de saisie : elle vaut date de cotisation et de réception.
+        LocalDate capturedOn = parseLocalDate(str(payload, "collectionDate"));
+        LocalDate cotisationDate = parseLocalDate(str(payload, "cotisationDate"));
+        LocalDate receivedOn = parseLocalDate(str(payload, "receivedOn"));
+        dto.setCollectionDate(capturedOn);
+        dto.setCotisationDate(cotisationDate != null ? cotisationDate : capturedOn);
+        dto.setReceivedOn(receivedOn != null ? receivedOn : capturedOn);
         dto.setOperationDate(parseLocalDateTime(str(payload, "operationDate")));
         dto.setAdvanceToNextMonth(Boolean.TRUE.equals(bool(payload, "advanceToNextMonth")));
 
@@ -1075,10 +1079,19 @@ public class MobileSyncPushService {
             d.setArticleId(resolveArticleId(ri));
             d.setQuantity(integer(ri, "quantity"));
             d.setUnitPrice(dbl(ri, "unitPrice"));
+            d.setSalePackMode(parseSalePackMode(str(ri, "salePackMode")));
+            d.setPackCount(integer(ri, "packCount"));
+            d.setUnitsPerPack(integer(ri, "unitsPerPack"));
             d.setSubstitutedFromArticleId(resolveOptionalArticleId(ri, "substitutedFromArticleUid", "substitutedFromArticleId"));
             list.add(d);
         }
         return list;
+    }
+
+    private static com.optimize.elykia.inventory.domain.SalePackMode parseSalePackMode(String raw) {
+        return raw == null || raw.isBlank()
+                ? null
+                : com.optimize.elykia.inventory.domain.SalePackMode.valueOf(raw.trim());
     }
 
     // ------------------------------------------------------------------------

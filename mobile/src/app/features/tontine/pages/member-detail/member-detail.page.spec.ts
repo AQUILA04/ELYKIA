@@ -420,7 +420,7 @@ describe('MemberDetailPage delivery menu', () => {
   it('asks for a settlement reason and refuses an empty motif', async () => {
     const { page, alertCtrl, feedback } = create();
     (page as any).authService = { currentUser: { profil: 'ADMIN', roles: [] } };
-    page.vm.member = { id: 'm2', deliveryStatus: 'SESSION_INPROGRESS' } as any;
+    page.vm.member = { id: 'm2', serverId: 42, deliveryStatus: 'SESSION_INPROGRESS' } as any;
     alertCtrl.create.mockResolvedValue({
       present: () => Promise.resolve(),
       onDidDismiss: () => Promise.resolve({ role: 'confirm', data: { values: { reason: '' } } })
@@ -432,5 +432,25 @@ describe('MemberDetailPage delivery menu', () => {
       header: 'Solder sans livraison'
     }));
     expect(feedback.error).toHaveBeenCalledWith('Un motif est obligatoire pour solder sans livraison.');
+  });
+
+  it('settles with the server id of the member, never the local one', async () => {
+    const { page, alertCtrl } = create();
+    const post = vi.fn(() => of({}));
+    (page as any).http = { post };
+    (page as any).authService = { currentUser: { profil: 'ADMIN', roles: [] } };
+    page.vm.member = { id: '0198-uuid', serverId: 42, deliveryStatus: 'SESSION_INPROGRESS' } as any;
+    page.vm.collections = [];
+    alertCtrl.create.mockResolvedValue({
+      present: () => Promise.resolve(),
+      onDidDismiss: () => Promise.resolve({ role: 'confirm', data: { values: { reason: 'Départ' } } })
+    });
+
+    await page.settleWithoutDelivery();
+
+    expect(post).toHaveBeenCalledWith(
+      expect.stringContaining('/api/v2/tontine/members/42/settle-without-delivery'),
+      { reason: 'Départ' }
+    );
   });
 });

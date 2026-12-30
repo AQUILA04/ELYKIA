@@ -100,4 +100,56 @@ class AgencyScopeFilterTest {
         assertEquals(12L, seenInChain.get());
         assertNull(AgencyContext.getCurrentAgencyId());
     }
+
+    @Test
+    void globalUserCannotWriteWithoutChosenAgency_evenWithAnAccountAgency() throws Exception {
+        authenticate("ADMIN", 3L);
+        MockHttpServletRequest req = new MockHttpServletRequest("POST", "/api/v1/credits");
+        MockHttpServletResponse res = new MockHttpServletResponse();
+        FilterChain chain = (request, response) -> {
+            throw new AssertionError("Écriture sans agence choisie");
+        };
+
+        filter.doFilter(req, res, chain);
+
+        assertEquals(HttpServletResponse.SC_BAD_REQUEST, res.getStatus());
+        assertTrue(res.getContentAsString().contains("Choisissez l'agence de travail"));
+    }
+
+    @Test
+    void globalUserStillManagesAccountsAndReadsWithoutChosenAgency() throws Exception {
+        authenticate("SUPER_ADMIN", null);
+        for (String[] call : new String[][] {
+                {"POST", "/api/v1/agencies"},
+                {"PATCH", "/api/v1/users/change-password"},
+                {"POST", "/api/v1/clients/elasticsearch"},
+                {"POST", "/api/v2/finance/deposits/preview"},
+                {"POST", "/api/v1/app-notifications/read-all"},
+                {"GET", "/api/v1/credits"}}) {
+            MockHttpServletResponse res = new MockHttpServletResponse();
+            AtomicReference<Boolean> called = new AtomicReference<>(false);
+
+            filter.doFilter(new MockHttpServletRequest(call[0], call[1]), res,
+                    (request, response) -> called.set(true));
+
+            assertTrue(called.get(), call[0] + " " + call[1]);
+        }
+    }
+
+    @Test
+    void commercialWritesWithTheirAttachedAgency() throws Exception {
+        authenticate("PROMOTER", 5L);
+        AtomicReference<Long> seenInChain = new AtomicReference<>();
+
+        filter.doFilter(new MockHttpServletRequest("POST", "/api/v1/credits"), new MockHttpServletResponse(),
+                (request, response) -> seenInChain.set(AgencyContext.getCurrentAgencyId()));
+
+        assertEquals(5L, seenInChain.get());
+    }
+
+    private static void authenticate(String profil, Long agencyId) {
+        UserDetailsImpl user = new UserDetailsImpl(1L, "user", "u@e.com", "pw", List.of(), profil, agencyId);
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken(user, null, user.getAuthorities()));
+    }
 }

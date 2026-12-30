@@ -11,7 +11,7 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ## Backend
 
-### [2.57.53] - 2026-12-30
+### [2.57.76] - 2026-12-30
 
 #### Ajouté
 - **V2-K3 —** une montée de pack attend le versement de la période écoulée (écart de mise × jours) avant de prendre effet (`POST /api/v2/tontine/packs/changes/{id}/regularize`, Flyway `V162`).
@@ -19,7 +19,7 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 #### Corrigé
 - Un changement de pack réaligne désormais la mise du membre à partir du mois en cours ; les collectes passées ne changent pas.
 
-### [2.57.52] - 2026-12-30
+### [2.57.75] - 2026-12-30
 
 #### Ajouté
 - **V2-K2 (serveur) —** plusieurs packs par membre (Flyway `V161`) : mise cumulée imposée, pack ajouté en cours d'édition, affectation des cotisations aux packs ; un versement non multiple exige de désigner les packs couverts.
@@ -27,7 +27,7 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 #### Modifié
 - La mise d'un membre en pack ne se ressaisit plus : elle est la somme des mises de ses packs.
 
-### [2.57.51] - 2026-12-30
+### [2.57.72] - 2026-12-30
 
 #### Modifié
 - **V2-K8 —** le reçu de collecte et le relevé client ne montrent plus la part société. Les vues et exports internes la gardent.
@@ -61,7 +61,7 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ## Frontend
 
-### [3.37.32] - 2026-12-30
+### [3.37.74] - 2026-12-30
 
 #### Ajouté
 - **V2-K2 —** choix d'un ou plusieurs packs à l'inscription, mise imposée, et désignation des packs couverts à la saisie d'une collecte.
@@ -78,12 +78,12 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ## Mobile
 
-### [3.15.53] - 2026-12-30
+### [3.15.73] - 2026-12-30
 
 #### Ajouté
 - **V2-K2 —** packs à l'inscription et à la collecte, hors ligne : mise imposée, versement non multiple refusé avant enregistrement.
 
-### [3.15.52] - 2026-12-30
+### [3.15.71] - 2026-12-30
 
 #### Modifié
 - Le reçu de collecte hors ligne ne mentionne plus la part société.
@@ -159,6 +159,27 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Modifié
 - **Sécurité OAuth2 par défaut** : `deploy/docker-compose.{prod,test}.yml`, `.env.contabo.{prod,test}.example`, `.github/workflows/e2e.yml` et `qa-full-system.yml` activent par défaut `SECURITY_AUTH_MODE=HYBRID` + `SECURITY_OAUTH2_PROVIDER=EMBEDDED`.
 
+## Backend — [2.57.74] — 2026-12-29
+
+### Changed
+
+- **Agence de travail obligatoire (L4-02)** : un profil global (gestionnaire, administrateur, responsable magasin) ne peut plus écrire sans avoir choisi son agence (en-tête `X-Agency-Id`). L’agence de son compte n’est plus reprise. Les comptes, profils, agences et consultations restent accessibles ; les commerciaux gardent leur agence rattachée.
+- Adhésion tontine traitée par le personnel : l’agence choisie passe avant celle du client.
+
+## Backend — [2.57.73] — 2026-12-29
+
+### Fixed
+
+- Le droit d’entrée d’une adhésion espace client est celui de la demande : un tarif de session modifié avant l’acceptation ne s’applique plus au membre.
+- Refuser (ou laisser expirer) une demande dont le droit d’entrée a été **déclaré** la place à régulariser (`REFUND_DUE`) au lieu de classer la déclaration en échec.
+- La session espace client renvoie le montant de la demande en attente.
+
+## Backend — [2.57.70] — 2026-12-29
+
+### Fixed
+
+- Une collecte tontine saisie hors ligne sur le téléphone garde sa date de cotisation et sa date de réception à la synchronisation, y compris quand elle vient d’un envoi qui ne portait que la date de saisie.
+- La synchro v2 conserve le conditionnement (unité, gros, demi-gros, lot) des lignes de commande tontine, à l’envoi comme au retour.
 ## Backend — [2.57.50] — 2026-12-29
 
 ### Added
@@ -550,6 +571,23 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 - **Lot 1 — Session tontine annuelle dès janvier** : `TontineService.ensureAnnualSession` ouvre désormais les nouvelles sessions annuelles du 1er janvier au 30 novembre (sans migrer les sessions existantes) ; `TontineProjectedBalanceCalculator.MAX_MONTHS` passé à 11 ; mois de repli du contrôle carnet et du plan terrain élargis à janvier–novembre (`1..11`).
 
+## Frontend — [3.37.73] — 2026-12-29
+
+### Changed
+
+- À la connexion, un profil global n’a plus l’agence de son compte présélectionnée : il la choisit dans l’en-tête. Guide utilisateur régénéré.
+
+## Frontend — [3.37.71] — 2026-12-29
+
+### Fixed
+
+- **Demandes d’adhésion** affiche le numéro et la référence du droit d’entrée déclaré. Guide utilisateur régénéré.
+
+## Frontend — [3.37.70] — 2026-12-29
+
+### Changed
+
+- Guide utilisateur régénéré (collecte hors ligne, prix des packs, solde sans livraison sur téléphone).
 ## Frontend — [3.37.18] — 2026-12-29
 
 ### Added
@@ -755,6 +793,19 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 - **Lot 1 — Tontine dès janvier** : `MemberDetailsComponent` étendu à 11 mois (`Janvier` → `Novembre`, `TONTINE_JS_MONTHS = 0..10`) et libellés du contrôle carnet alignés sur janvier–novembre.
 
+## Mobile — [3.15.72] — 2026-12-29
+
+### Fixed
+
+- La demande de stock tontine transmet sa clé d’idempotence : renvoyer la même saisie après une coupure réseau ne crée plus de seconde demande. Guide utilisateur régénéré.
+
+## Mobile — [3.15.70] — 2026-12-29
+
+### Fixed
+
+- **Solder sans livraison** envoie l’identifiant serveur du membre ; l’action demande une synchronisation tant que le membre ou ses cotisations ne sont pas envoyés.
+- La collecte hors ligne transmet ses deux dates.
+- Le panier tontine affiche le prix des packs de la grille tontine, et la commande envoie le conditionnement : un pack n’est plus enregistré au prix à l’unité.
 ## Mobile — [3.15.51] — 2026-12-29
 
 ### Fixed
@@ -991,6 +1042,13 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### Corrigé
 - Le téléchargement des clients demande aussi les fiches inactives (`activeOnly=false`).
 - L'écran de synchronisation revérifie la caisse à l'entrée, et la réinitialisation de synchro conserve l'état de caisse.
+
+## Customer-space — [0.27.7] — 2026-12-29
+
+### Fixed
+
+- Sur ordinateur, la confirmation d’adhésion propose les champs **Numéro d’envoi** et **Référence** pour déclarer le droit d’entrée ; une déclaration vide est refusée avant l’envoi.
+- Le droit d’entrée affiché après l’envoi est celui de la demande.
 
 ## Customer-space — [0.27.5] — 2026-12-29
 

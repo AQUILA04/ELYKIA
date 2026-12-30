@@ -1,3 +1,4 @@
+import { toPushDeliveryItem } from '../utils/tontine-delivery-item-quantity.util';
 import { SQLiteDBConnection } from '@capacitor-community/sqlite';
 import { generateUuidV7, isNumericServerId, isUuid, legacySyncUid } from './uid.util';
 import { resolveMutationPriority, SyncEntityType } from './sync-v2.models';
@@ -305,12 +306,7 @@ async function migratePendingRowsToOutbox(db: SQLiteDBConnection): Promise<void>
         payload: {
           ...d,
           clientUid: d.clientId,
-          items: (itemsRes?.values ?? []).map((it: any) => ({
-            articleUid: it.articleId,
-            quantity: it.quantity,
-            unitPrice: it.unitPrice,
-            substitutedFromArticleId: it.substitutedFromArticleId ?? null
-          }))
+          items: (itemsRes?.values ?? []).map(toPushDeliveryItem)
         },
         dependsOnUid: d.clientId ? String(d.clientId) : null,
         now
@@ -388,12 +384,7 @@ async function migratePendingRowsToOutbox(db: SQLiteDBConnection): Promise<void>
         payload: {
           ...d,
           tontineMemberUid: d.tontineMemberId,
-          items: (itemsRes?.values ?? []).map((it: any) => ({
-            articleUid: it.articleId,
-            quantity: it.quantity,
-            unitPrice: it.unitPrice,
-            substitutedFromArticleId: it.substitutedFromArticleId ?? null
-          }))
+          items: (itemsRes?.values ?? []).map(toPushDeliveryItem)
         },
         dependsOnUid: isCreate && d.tontineMemberId ? String(d.tontineMemberId) : null,
         now

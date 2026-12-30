@@ -154,6 +154,9 @@ import {
                         @if (req.membershipFeeStatus && req.membershipFeeAmount) {
                           <div class="tontine-muted">{{ feeStatusLabel(req.membershipFeeStatus) }}</div>
                         }
+                        @if (req.membershipFeeReference) {
+                          <div class="tontine-muted tontine-mono">{{ req.membershipFeePhone }} · réf. {{ req.membershipFeeReference }}</div>
+                        }
                       </td>
                       <td>
                         @if (req.status === 'PENDING') {

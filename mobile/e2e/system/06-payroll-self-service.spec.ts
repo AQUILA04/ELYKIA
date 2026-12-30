@@ -1,3 +1,4 @@
+import { workingAgencyHeader } from '../../../frontend/e2e/fixtures/working-agency';
 import { expect, test } from '@playwright/test';
 
 const API_URL = process.env['E2E_API_URL'] ?? 'http://localhost:8081';
@@ -29,9 +30,11 @@ function unwrap<T>(payload: unknown): T {
 }
 
 async function api(path: string, token: string, init: RequestInit = {}): Promise<{ ok: boolean; status: number; text: string; data: unknown }> {
+  const write = !!init.method && init.method !== 'GET';
   const res = await fetch(`${API_URL}${path}`, {
     ...init,
     headers: {
+      ...(write ? await workingAgencyHeader(API_URL, token) : {}),
       Authorization: `Bearer ${token}`,
       ...(init.body ? { 'Content-Type': 'application/json' } : {}),
       ...(init.headers ?? {}),

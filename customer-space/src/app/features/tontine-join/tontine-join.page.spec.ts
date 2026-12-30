@@ -222,6 +222,19 @@ describe('TontineJoinPage', () => {
     expect(fixture.componentInstance.success?.requestId).toBe('42');
   });
 
+  it('keeps the fee of the request and refuses an empty manual declaration', async () => {
+    await enterPage();
+    const page = fixture.componentInstance;
+    page.success = { requestId: '42', membershipFeeAmount: 300 } as typeof page.success;
+    page.session = { ...page.session!, membershipFeeAmount: 500 };
+    page.showManualPayment = true;
+
+    await page.payMembershipFee();
+
+    expect(page.membershipFee).toBe(300);
+    expect(page.feeError).toContain('référence');
+  });
+
   it('submits selected pack id and adjusts daily stake', async () => {
     await enterPage();
     fixture.componentInstance.selectPack({

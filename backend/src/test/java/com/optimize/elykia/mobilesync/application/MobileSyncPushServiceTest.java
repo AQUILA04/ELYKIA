@@ -1,5 +1,9 @@
 package com.optimize.elykia.mobilesync.application;
 
+import java.time.LocalDate;
+import com.optimize.elykia.inventory.domain.SalePackMode;
+import com.optimize.elykia.tontine.web.dto.CreateDeliveryDto;
+import com.optimize.elykia.tontine.web.dto.TontineCollectionDto;
 import com.optimize.elykia.client.dto.ClientInfoUpdateDto;
 import com.optimize.elykia.client.dto.ClientRespDto;
 import com.optimize.elykia.client.entity.Client;
@@ -399,5 +403,52 @@ class MobileSyncPushServiceTest {
         assertThat(response.results().get(1).status()).isEqualTo("APPLIED");
         verify(creditSaleService).distributeArticlesV2(any());
         assertThat(com.optimize.elykia.client.service.LocalRenewalAttemptContext.get()).isNull();
+    }
+
+    @Test
+    void tontineCollectionFromAnOlderPhoneKeepsItsEntryDayAsCotisationAndReceptionDay() {
+        UUID memberUid = UUID.randomUUID();
+        UUID collectionUid = UUID.randomUUID();
+        when(eventRepository.findReceipt(any())).thenReturn(Optional.empty());
+        when(uidResolver.resolveServerId(SyncEntityType.TONTINE_COLLECTION, collectionUid)).thenReturn(Optional.empty());
+        when(uidResolver.resolveServerId(SyncEntityType.TONTINE_MEMBER, memberUid)).thenReturn(Optional.of(50L));
+
+        pushService.push(new PushRequest(null, "dev-1", List.of(new MutationItem(
+                UUID.randomUUID(), "TONTINE_COLLECTION", collectionUid, "CREATE",
+                Map.of("tontineMemberUid", memberUid.toString(), "amount", 500.0,
+                        "collectionDate", "2026-11-12T17:30:00.000Z"),
+                List.of(), null, null))), "comm1", 1L);
+
+        ArgumentCaptor<TontineCollectionDto> captor = ArgumentCaptor.forClass(TontineCollectionDto.class);
+        verify(tontineService).recordCollection(captor.capture());
+        assertThat(captor.getValue().getCotisationDate()).isEqualTo(LocalDate.of(2026, 11, 12));
+        assertThat(captor.getValue().getReceivedOn()).isEqualTo(LocalDate.of(2026, 11, 12));
+    }
+
+    @Test
+    void tontineDeliveryLinesKeepTheirPackaging() {
+        UUID memberUid = UUID.randomUUID();
+        UUID deliveryUid = UUID.randomUUID();
+        UUID articleUid = UUID.randomUUID();
+        when(eventRepository.findReceipt(any())).thenReturn(Optional.empty());
+        when(uidResolver.resolveServerId(SyncEntityType.TONTINE_DELIVERY, deliveryUid)).thenReturn(Optional.empty());
+        when(uidResolver.resolveServerId(SyncEntityType.TONTINE_MEMBER, memberUid)).thenReturn(Optional.of(50L));
+        when(uidResolver.resolveServerId(SyncEntityType.ARTICLE, articleUid)).thenReturn(Optional.of(77L));
+
+        pushService.push(new PushRequest(null, "dev-1", List.of(new MutationItem(
+                UUID.randomUUID(), "TONTINE_DELIVERY", deliveryUid, "CREATE",
+                Map.of("tontineMemberUid", memberUid.toString(),
+                        "items", List.of(Map.of("articleUid", articleUid.toString(), "quantity", 36,
+                                "unitPrice", 3300.0, "salePackMode", "WHOLESALE", "packCount", 2,
+                                "unitsPerPack", 18))),
+                List.of(), null, null))), "comm1", 1L);
+
+        ArgumentCaptor<CreateDeliveryDto> captor = ArgumentCaptor.forClass(CreateDeliveryDto.class);
+        verify(tontineDeliveryService).createDelivery(captor.capture());
+        assertThat(captor.getValue().getItems()).singleElement().satisfies(line -> {
+            assertThat(line.getSalePackMode()).isEqualTo(SalePackMode.WHOLESALE);
+            assertThat(line.getPackCount()).isEqualTo(2);
+            assertThat(line.getUnitsPerPack()).isEqualTo(18);
+        });
     }
 }

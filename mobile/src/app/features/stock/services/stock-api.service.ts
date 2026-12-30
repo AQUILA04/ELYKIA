@@ -103,7 +103,9 @@ export class StockApiService {
   createTontineRequest(payload: CreateTontineRequestPayload): Observable<StockTontineRequest> {
     return this.postWithArticles(`${this.baseUrl}/api/v2/commercial-stock-requests`, {
       commercialUsername: payload.collector ?? this.currentCollector(),
-      activityType: 'TONTINE'
+      activityType: 'TONTINE',
+      // Sans la clé, un renvoi après une coupure réseau créait une seconde demande.
+      clientRequestId: payload.clientRequestId
     }, payload.items.map(item => ({ ref: item.article.id, quantity: item.quantity })));
   }
 
