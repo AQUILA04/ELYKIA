@@ -60,15 +60,15 @@ export class TontineMyPacksPage {
       const user = await firstValueFrom(this.store.select(selectAuthUser).pipe(filter(u => !!u)));
       const result = await this.database.query(
         `SELECT tm.id, tm.packName, tm.packPrice, tm.amount AS dailyStake, tm.availableContribution,
-                c.fullName AS clientName, s.endDate AS endDate
+                c.fullName AS clientName, tm.registrationDate, s.startDate AS startDate, s.endDate AS endDate
          FROM tontine_members tm
          JOIN tontine_sessions s ON s.id = tm.tontineSessionId AND s.status = 'ACTIVE'
          LEFT JOIN clients c ON c.id = tm.clientId
          WHERE tm.commercialUsername = ?`,
         [user!.username]
       );
-      const members = (result.values ?? []) as Array<Parameters<typeof buildMyPackRows>[0][number] & { endDate?: string }>;
-      this.rows = buildMyPackRows(members, members[0]?.endDate, new Date());
+      const members = (result.values ?? []) as Array<Parameters<typeof buildMyPackRows>[0][number] & { startDate?: string; endDate?: string }>;
+      this.rows = buildMyPackRows(members, members[0]?.startDate, members[0]?.endDate);
     } catch {
       this.rows = [];
       this.error = 'Impossible de lire les packs sur ce téléphone.';

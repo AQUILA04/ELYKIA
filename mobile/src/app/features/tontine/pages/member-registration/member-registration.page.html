@@ -58,6 +58,10 @@
               (ionChange)="togglePack(offer)">
               {{ offer.name }} · {{ offer.associatedDailyStake }} FCFA par jour
             </ion-checkbox>
+            <span slot="end" class="ion-color-warning" style="color: var(--ion-color-warning)" *ngIf="isPackSelected(offer) && shortfall(offer) > 0"
+              data-testid="e2e-tontine-registration-shortfall">
+              Manque prévu : {{ shortfall(offer) | number:'1.0-0' }} F
+            </span>
           </ion-item>
         </ion-card-content>
       </ion-card>

@@ -59,10 +59,10 @@ import {
 
       @if (summary(); as sum) {
         <section class="tontine-kpis" aria-label="Pipeline des commandes">
-          <ely-kpi-card label="En attente validation" [value]="String(sum.awaitingValidation)" tone="warn" />
-          <ely-kpi-card label="Validées" [value]="String(sum.validated)" tone="primary" />
-          <ely-kpi-card label="Prêtes (magasin)" [value]="String(sum.ready)" tone="accent" />
-          <ely-kpi-card label="Remises faites" [value]="String(sum.delivered)" [subtext]="'Total : ' + fcfa(sum.totalAmount)" tone="ok" />
+          <ely-kpi-card label="En attente validation" [value]="String(sum.awaitingValidationCount)" tone="warn" />
+          <ely-kpi-card label="Validées" [value]="String(sum.validatedCount)" tone="primary" />
+          <ely-kpi-card label="Prêtes (magasin)" [value]="String(sum.readyCount)" tone="accent" />
+          <ely-kpi-card label="Remises faites" [value]="String(sum.deliveredCount)" [subtext]="'Total des commandes : ' + fcfa(sum.totalAmount)" tone="ok" />
         </section>
       }
 
@@ -114,7 +114,7 @@ import {
                       />
                     </td>
                     <td class="tontine-mono">{{ o.reference || '#' + o.deliveryId }}</td>
-                    <td>{{ o.clientName }}</td>
+                    <td>{{ o.clientName }} @if (o.packName) { <div class="tontine-muted">Pack : {{ o.packName }}</div> }</td>
                     <td class="tontine-mono">{{ o.commercialUsername || '—' }}</td>
                     <td class="tontine-num">{{ fcfa(o.totalAmount) }}</td>
                     <td class="tontine-num">{{ fcfa(o.remainingBalance) }}</td>

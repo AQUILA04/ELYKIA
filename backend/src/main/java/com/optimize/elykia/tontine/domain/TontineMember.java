@@ -198,6 +198,13 @@ public class TontineMember extends BaseEntity<String> implements CarnetVerifiabl
     @Column(name = "formula_type", nullable = false, length = 20)
     private TontineFormulaType formulaType = TontineFormulaType.FREE;
 
+    /** Noms des packs suivis (V2-K2), pour les listes et fiches. Lecture seule. */
+    @org.hibernate.annotations.Formula("coalesce((select string_agg(p.name, ', ' order by mp.id) "
+            + "from tontine_member_pack mp join tontine_pack p on p.id = mp.pack_id "
+            + "where mp.tontine_member_id = id and mp.ended_at is null), "
+            + "(select tp.name from tontine_pack tp where tp.id = tontine_pack_id))")
+    private String packNames;
+
     @Column(name = "pack_chosen_at")
     private LocalDateTime packChosenAt;
 

@@ -22,5 +22,15 @@ public record BoardMemberRow(
         Double deliveryAmount,
         LocalDate plannedDeliveryDate,
         LocalDateTime deliveryDate,
-        String deliveryReference) {
+        String deliveryReference,
+        String packName) {
+
+    public BoardMemberRow(Long memberId, Long clientId, String clientCode, String firstname, String lastname,
+                          String phone, String quarter, String commercial, TontineMemberDeliveryStatus deliveryStatus,
+                          Double availableContribution, Double societyShare, Long deliveryId, Double deliveryAmount,
+                          LocalDate plannedDeliveryDate, LocalDateTime deliveryDate, String deliveryReference) {
+        this(memberId, clientId, clientCode, firstname, lastname, phone, quarter, commercial, deliveryStatus,
+                availableContribution, societyShare, deliveryId, deliveryAmount, plannedDeliveryDate, deliveryDate,
+                deliveryReference, null);
+    }
 }

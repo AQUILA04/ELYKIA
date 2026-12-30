@@ -28,5 +28,6 @@ public record TontineDeliveryBoardMemberDto(
         String requestReference,
         String requestStatus,
         /** Jours écoulés depuis la sortie du magasin, pour l'étape « chez le commercial ». */
-        Integer daysWithCommercial) {
+        Integer daysWithCommercial,
+        String packName) {
 }

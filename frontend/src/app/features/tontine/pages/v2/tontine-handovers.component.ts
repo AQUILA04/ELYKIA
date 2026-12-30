@@ -87,6 +87,7 @@ import {
                       } @else {
                         {{ h.clientName }}
                       }
+                      @if (h.packName) { <div class="tontine-muted">Pack : {{ h.packName }}</div> }
                     </td>
                     <td class="tontine-mono">{{ h.commercialUsername || '—' }}</td>
                     <td class="tontine-mono">{{ h.plannedDeliveryDate || '—' }}</td>

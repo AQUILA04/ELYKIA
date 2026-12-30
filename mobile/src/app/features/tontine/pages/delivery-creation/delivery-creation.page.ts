@@ -98,6 +98,8 @@ interface CartLineDetails {
     packLabel?: string;
 }
 
+import { parseMemberPacks } from '../../member-packs';
+import { PackHandover, packHandover, PackPriceRow, packReceiptLines } from '../../pack-handover';
 @Component({
     selector: 'app-delivery-creation',
     templateUrl: './delivery-creation.page.html',
@@ -380,6 +382,8 @@ export class DeliveryCreationPage implements OnInit, OnDestroy {
         try {
             const members = await this.memberRepo.findAll();
             this.vm.member = members.find(m => String(m.id) === String(this.memberId)) || null;
+            this.packPrices = (await this.dbService.query(
+                'SELECT id, packPrice, discountAmount FROM tontine_packs'))?.values ?? [];
             if (this.vm.member && this.societyShareService) {
                 // Part société saisie hors ligne sur la fiche membre : appliquée jusqu'à son envoi.
                 const before = this.vm.member;
@@ -966,6 +970,15 @@ export class DeliveryCreationPage implements OnInit, OnDestroy {
         this.vm.selectedCount = count;
     }
 
+    private packPrices: PackPriceRow[] = [];
+
+    /** V2-K5 : ce qui sera rendu en espèces ou porté au compte client ; null en formule libre. */
+    get packHandover(): PackHandover | null {
+        if (this.cashGap < 0) return null;
+        return packHandover(this.vm.availableBudget, this.vm.usedBudget,
+            parseMemberPacks(this.vm.member as { packsJson?: string | null } | null), this.packPrices);
+    }
+
     get cashGap(): number {
         return this.vm.availableBudget - this.vm.usedBudget;
     }
@@ -1325,6 +1338,7 @@ export class DeliveryCreationPage implements OnInit, OnDestroy {
 
             const receiptData: PrintableTontineDelivery = {
                 packLabel: (this.vm.member as { packName?: string | null } | undefined)?.packName ?? null,
+                packLines: packReceiptLines(this.packHandover),
                 delivery: {
                     id: savedDelivery.id,
                     requestDate: savedDelivery.requestDate,
@@ -1443,6 +1457,7 @@ export class DeliveryCreationPage implements OnInit, OnDestroy {
             commercialName: this.commercialUsername || 'Commercial',
             netContribution: this.vm.availableBudget,
             packLabel: (this.vm.member as { packName?: string | null } | undefined)?.packName ?? null,
+            packLines: packReceiptLines(this.packHandover),
             plannedDeliveryDate: delivery.plannedDeliveryDate ?? null,
             items: items.map(item => ({
                 articleName: item.salePackMode && item.salePackMode !== 'UNIT'

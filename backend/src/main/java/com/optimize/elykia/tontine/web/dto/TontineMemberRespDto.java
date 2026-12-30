@@ -39,7 +39,8 @@ public record TontineMemberRespDto(Long id, TontineSession tontineSession, Clien
                                    Double societyShareOverride,
                                    TontineSocietyShareStatus societyShareStatus,
                                    Boolean societyShareLocked,
-                                   Double societyShareComputed
+                                   Double societyShareComputed,
+                                   String packName
                                    ) {
 
     public static TontineMemberRespDto fromId(Long id) {
@@ -47,7 +48,7 @@ public record TontineMemberRespDto(Long id, TontineSession tontineSession, Clien
             return null;
         }
 
-        return new TontineMemberRespDto(id, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
+        return new TontineMemberRespDto(id, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
     }
 
     public static TontineMemberRespDto fromTontineMember(TontineMember member) {
@@ -72,7 +73,8 @@ public record TontineMemberRespDto(Long id, TontineSession tontineSession, Clien
                 TontineMoney.toNullableDouble(member.getSocietyShareOverride()),
                 member.getSocietyShareStatus() != null ? member.getSocietyShareStatus() : TontineSocietyShareStatus.AUTO,
                 Boolean.TRUE.equals(member.getSocietyShareLocked()),
-                TontineMoney.toNullableDouble(member.getSocietyShareComputed()));
+                TontineMoney.toNullableDouble(member.getSocietyShareComputed()),
+                member.getPackNames());
     }
 
     public TontineMemberRespDto withFieldControlled(Boolean controlled) {
@@ -81,7 +83,7 @@ public record TontineMemberRespDto(Long id, TontineSession tontineSession, Clien
                 frequency, amount, notes, societyShare, availableContribution, validatedMonths, currentMonthDays,
                 operationConsentCode, syncConsentCode, totalDeliveryCollections,
                 carnetVerified, carnetVerifiedAt, carnetVerifiedBy, registrationSource, selfRegistered,
-                controlled, projectedBalance, societyShareOverride, societyShareStatus, societyShareLocked, societyShareComputed);
+                controlled, projectedBalance, societyShareOverride, societyShareStatus, societyShareLocked, societyShareComputed, packName);
     }
 
     public TontineMemberRespDto withProjectedBalance(Double balance) {
@@ -90,7 +92,7 @@ public record TontineMemberRespDto(Long id, TontineSession tontineSession, Clien
                 frequency, amount, notes, societyShare, availableContribution, validatedMonths, currentMonthDays,
                 operationConsentCode, syncConsentCode, totalDeliveryCollections,
                 carnetVerified, carnetVerifiedAt, carnetVerifiedBy, registrationSource, selfRegistered,
-                fieldControlled, balance, societyShareOverride, societyShareStatus, societyShareLocked, societyShareComputed);
+                fieldControlled, balance, societyShareOverride, societyShareStatus, societyShareLocked, societyShareComputed, packName);
     }
 
     /**
@@ -106,7 +108,7 @@ public record TontineMemberRespDto(Long id, TontineSession tontineSession, Clien
                 frequency, amount, notes, societyShare, availableContribution, validatedMonths, currentMonthDays,
                 operationConsentCode, syncConsentCode, totalDeliveryCollections,
                 carnetVerified, carnetVerifiedAt, carnetVerifiedBy, registrationSource, selfRegistered,
-                fieldControlled, projectedBalance, societyShareOverride, societyShareStatus, societyShareLocked, societyShareComputed);
+                fieldControlled, projectedBalance, societyShareOverride, societyShareStatus, societyShareLocked, societyShareComputed, packName);
     }
 
     public static Page<TontineMemberRespDto> fromTontineMembers(Page<TontineMember> members) {

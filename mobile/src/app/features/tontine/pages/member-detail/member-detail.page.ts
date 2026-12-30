@@ -86,6 +86,8 @@ interface MemberDetailViewModel {
     loading: boolean;
 }
 
+import { parseMemberPacks } from '../../member-packs';
+import { packHandover, packReceiptLines } from '../../pack-handover';
 @Component({
     selector: 'app-member-detail',
     templateUrl: './member-detail.page.html',
@@ -930,6 +932,13 @@ export class MemberDetailPage implements OnInit, OnDestroy {
         const clientName = this.vm.client?.fullName
             || `${this.vm.client?.firstname || ''} ${this.vm.client?.lastname || ''}`.trim()
             || 'Client';
+        const prices = (await this.databaseService?.query(
+            'SELECT id, packPrice, discountAmount FROM tontine_packs'))?.values ?? [];
+        const handover = packHandover(
+            Number(this.vm.member?.availableContribution ?? 0),
+            Number(this.vm.delivery.totalAmount),
+            parseMemberPacks(this.vm.member as { packsJson?: string | null } | null),
+            prices);
         const data: PrintableTontineOrder = {
             reference: this.vm.delivery.reference,
             authenticityCode: code,
@@ -941,6 +950,7 @@ export class MemberDetailPage implements OnInit, OnDestroy {
             commercialName: this.commercialUsername || this.vm.delivery.commercialUsername,
             netContribution: this.vm.member?.availableContribution ?? null,
             packLabel: this.vm.member?.packName ?? null,
+            packLines: packReceiptLines(handover),
             plannedDeliveryDate: this.vm.delivery.plannedDeliveryDate ?? null,
             items: this.vm.deliveryItems.map(item => ({
                 articleName: item.salePackMode && item.salePackMode !== 'UNIT' && item.packLabel

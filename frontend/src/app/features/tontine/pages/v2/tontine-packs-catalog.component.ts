@@ -11,6 +11,7 @@ import { TontinePackOfferDialogComponent } from './tontine-pack-offer-dialog.com
 import { TontineSessionService } from '../../services/tontine-session.service';
 import { TontineSession, TontineSessionStatus } from '../../types/tontine.types';
 import { TontinePackStatus, TontinePackV2Service, TontinePackView } from '../../services/tontine-pack-v2.service';
+import { printPackSheet } from '../../services/tontine-pack-sheet';
 
 /**
  * Packs de l'édition (`/tontine/packs`) : offres construites sur les packs de Stock > Packs.
@@ -160,7 +161,7 @@ import { TontinePackStatus, TontinePackV2Service, TontinePackView } from '../../
                       <div class="tp-muted">{{ p.description }}</div>
                     }
                   </td>
-                  <td>{{ p.items.length }} article(s)</td>
+                  <td>{{ p.items.length }} article(s) <button type="button" class="tp-btn" (click)="printSheet(p)">Fiche PDF</button></td>
                   <td class="tp-mono">{{ p.retailValue | number:'1.0-0' }} F</td>
                   <td class="tp-mono"><strong>{{ p.packPrice | number:'1.0-0' }} F</strong></td>
                   <td class="tp-mono">{{ p.discountAmount | number:'1.0-0' }} F ({{ p.discountPercent | number:'1.0-1' }} %)</td>
@@ -302,6 +303,12 @@ export class TontinePacksCatalogComponent implements OnInit {
 
   totalEnrolled(): number {
     return this.packs().reduce((acc, p) => acc + (p.enrolledCount || 0), 0);
+  }
+
+  printSheet(pack: TontinePackView): void {
+    if (!printPackSheet(pack)) {
+      this.alerts.showError('Le navigateur a bloqué la fenêtre d\'impression.');
+    }
   }
 
   openOfferDialog(offer?: TontinePackView): void {

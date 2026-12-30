@@ -527,3 +527,9 @@ Cet écran demande une connexion. Tant que l'inscription n'est pas prise en char
 Dans **Tontine**, ouvrez **Options** puis **Mes packs**. Les membres en retard sont en tête, avec le manque prévu à la fin de la session. L'écran fonctionne sans réseau ; il donne une estimation à partir des données du téléphone. Touchez un membre pour ouvrir sa fiche.
 
 <!-- CAPTURE À INSÉRER : Mes packs -->
+
+## Inscrire et remettre un pack
+
+À l'inscription, le **manque prévu** s'affiche à côté du pack coché. Après l'enregistrement, **Imprimer le reçu** donne le reçu d'adhésion.
+
+À la remise, l'écran indique les **espèces à rendre** (à partir d'une mise de 200 F par jour) ou le montant **porté au compte client**. C'est un aperçu : le serveur fixe le montant définitif.

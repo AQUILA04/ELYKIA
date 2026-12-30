@@ -143,6 +143,7 @@ public class TontineOrderReceiptPdfService {
                 .refundableBalance(formatMoney(money, balance.refundableBalance()))
                 .lines(lines)
                 .packLabel(packLabel(member, money))
+                .cashReturned(cashReturned(delivery, money))
                 .build();
     }
 
@@ -167,6 +168,13 @@ public class TontineOrderReceiptPdfService {
                             : label;
                 })
                 .orElse(null);
+    }
+
+    /** Surplus rendu en espèces : seulement quand V2-K5 l'a autorisé à la remise. */
+    private String cashReturned(TontineDelivery delivery, NumberFormat money) {
+        return "CASH".equals(delivery.getSurplusPayoutMode()) && TontineMoney.isPositive(delivery.getSurplusAmount())
+                ? formatMoney(money, TontineMoney.toDouble(delivery.getSurplusAmount()))
+                : null;
     }
 
     static String statusLabel(TontineMemberDeliveryStatus status) {

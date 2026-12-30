@@ -26,7 +26,10 @@ public class TontineDeliveryBoardQuery {
                        c.firstname, c.lastname, c.phone, c.quarter,
                        COALESCE(NULLIF(d.commercial_username, ''), c.tontine_commercial_username, c.commercial_username, c.collector) AS commercial,
                        tm.delivery_status, tm.available_contribution, tm.society_share,
-                       d.id AS delivery_id, d.total_amount, d.planned_delivery_date, d.delivery_date, d.reference
+                       d.id AS delivery_id, d.total_amount, d.planned_delivery_date, d.delivery_date, d.reference,
+                       (SELECT string_agg(p.name, ', ' ORDER BY mp.id) FROM tontine_member_pack mp
+                        JOIN tontine_pack p ON p.id = mp.pack_id
+                        WHERE mp.tontine_member_id = tm.id AND mp.ended_at IS NULL) AS pack_names
                 FROM tontine_member tm
                 JOIN tontine_session ts ON ts.id = tm.tontine_session_id
                 JOIN client c ON c.id = tm.client_id
@@ -50,7 +53,8 @@ public class TontineDeliveryBoardQuery {
                 rs.getObject("total_amount") == null ? null : rs.getDouble("total_amount"),
                 date(rs.getDate("planned_delivery_date")),
                 timestamp(rs.getTimestamp("delivery_date")),
-                rs.getString("reference")));
+                rs.getString("reference"),
+                rs.getString("pack_names")));
     }
 
     public List<BoardLinkRow> links(int year) {

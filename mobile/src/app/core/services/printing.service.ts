@@ -4,7 +4,9 @@ import { CompanyBrandingService } from './company-branding.service';
 import { getTontineDeliveryStatusLabel } from '../utils/tontine-delivery-status.util';
 import { formatPlannedDate } from '../utils/tontine-planned-date.util';
 import { receiptArticleName } from '../utils/receipt-article-name.util';
-import { buildTontineReceiptLines, renderTontineReceiptHtml } from '../utils/recu-tontine.util';
+import {
+  buildTontineMembershipLines, buildTontineReceiptLines, renderTontineReceiptHtml, TontineMembershipReceiptModel
+} from '../utils/recu-tontine.util';
 import { Printer } from '@bcyesil/capacitor-plugin-printer';
 import { Distribution } from '../../models/distribution.model';
 import { Client } from '../../models/client.model';
@@ -119,6 +121,7 @@ export interface PrintableTontineCollection {
 }
 
 export interface PrintableTontineDelivery {
+  packLines?: string[];
   packLabel?: string | null;
   delivery: {
     id: string;
@@ -175,6 +178,7 @@ export interface PrintableOrder {
 }
 
 export interface PrintableTontineOrder {
+  packLines?: string[];
   packLabel?: string | null;
   reference?: string | null;
   authenticityCode?: string | null;
@@ -692,6 +696,7 @@ export class PrintingService {
       companyName: this.companyName(),
       title: 'RECU DE LIVRAISON',
       packLabel: data.packLabel,
+      packLines: data.packLines,
       reference: data.delivery.id,
       date: hasDate ? deliveryDate.toLocaleDateString('fr-FR') : deliveryDateStr,
       time: hasDate ? deliveryDate.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '',
@@ -850,6 +855,18 @@ export class PrintingService {
     `;
   }
 
+  async printTontineMembershipReceipt(
+    data: Omit<TontineMembershipReceiptModel, 'companyName'>
+  ): Promise<void> {
+    await Printer.print({
+      content: renderTontineReceiptHtml(
+        buildTontineMembershipLines({ ...data, companyName: this.companyName() }),
+        "Recu d'adhesion tontine"
+      ),
+      name: 'recu_adhesion_tontine'
+    });
+  }
+
   async printTontineOrderReceipt(order: PrintableTontineOrder): Promise<void> {
     const htmlContent = this.generateTontineOrderReceiptHTML(order);
     const reference = order.reference || 'commande-tontine';
@@ -870,6 +887,7 @@ export class PrintingService {
       companyName: this.companyName(),
       title: 'RECU DE COMMANDE',
       packLabel: order.packLabel,
+      packLines: order.packLines,
       reference: order.reference || 'N/A',
       date: dateLabel,
       time: timeLabel,

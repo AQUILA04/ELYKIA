@@ -122,6 +122,7 @@ import {
                     <td>
                       <a class="tontine-link" [routerLink]="['/tontine/members', m.id]">{{ m.clientName }}</a>
                       <div class="tontine-muted">{{ m.clientPhone || '—' }}</div>
+                      @if (m.packName) { <div class="tontine-muted">Pack : {{ m.packName }}</div> }
                     </td>
                     <td>{{ m.sessionName || '—' }}</td>
                     <td class="tontine-mono">{{ m.commercialUsername || '—' }}</td>

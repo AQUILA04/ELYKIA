@@ -95,6 +95,7 @@ export interface TontineSessionRow {
 }
 
 export interface TontineMemberRow {
+  packName?: string | null;
   id: number;
   sessionId: number | null;
   sessionName: string | null;
@@ -229,6 +230,7 @@ export interface TontineSyncRejectionRow {
 }
 
 export interface TontineOrderRow {
+  packName?: string | null;
   deliveryId: number;
   reference: string | null;
   authenticityCode: string | null;
@@ -252,11 +254,11 @@ export interface TontineOrderRow {
 }
 
 export interface TontineOrdersSummary {
-  total: number;
-  awaitingValidation: number;
-  validated: number;
-  ready: number;
-  delivered: number;
+  totalCount: number;
+  awaitingValidationCount: number;
+  validatedCount: number;
+  readyCount: number;
+  deliveredCount: number;
   totalAmount: number;
   totalReliquat: number;
 }

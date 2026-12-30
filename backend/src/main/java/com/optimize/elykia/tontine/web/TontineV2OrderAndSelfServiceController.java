@@ -359,7 +359,8 @@ public class TontineV2OrderAndSelfServiceController {
                     d.getReadyBy(),
                     d.getDeliveryDate(),
                     d.getStockRequestId(),
-                    d.getItems() != null ? d.getItems().size() : 0));
+                    d.getItems() != null ? d.getItems().size() : 0,
+                    m != null ? m.getPackNames() : null));
         }
         result.sort(Comparator.comparing(OrderRowView::id).reversed());
         return result;
@@ -399,7 +400,8 @@ public class TontineV2OrderAndSelfServiceController {
             String readyBy,
             LocalDateTime deliveryDate,
             Long stockRequestId,
-            int itemCount) {}
+            int itemCount,
+            String packName) {}
 
     public record OrdersSummaryView(
             long totalCount,
