@@ -123,7 +123,7 @@ export class DatabaseService {
     // 2. Migrations incrémentielles (natif uniquement).
     // Sur le web, createTables() porte le schéma complet ; on aligne user_version sans rejouer les ALTER.
     const currentVersion = await this.db.getVersion();
-    const targetVersion = 69; // v69 : volumes du jour du serveur pour l'estimation de la paie (G4).
+    const targetVersion = 70; // v70 : contestations de gain gardées sur le téléphone.
     const dbVersion = currentVersion.version ?? 2;
 
     console.log('=== DATABASE VERSION CHECK ===');
@@ -807,6 +807,22 @@ export class DatabaseService {
             syncStatus TEXT NOT NULL DEFAULT 'PENDING',
             createdAt TEXT NOT NULL,
             lastError TEXT
+        );
+
+        CREATE TABLE IF NOT EXISTS payroll_dispute_local (
+          localId TEXT PRIMARY KEY,
+          commercialUsername TEXT NOT NULL,
+          serverId INTEGER,
+          dailyEarningId INTEGER NOT NULL,
+          businessDate TEXT,
+          reason TEXT NOT NULL,
+          expectedAmount REAL,
+          status TEXT NOT NULL DEFAULT 'OPEN',
+          resolutionNote TEXT,
+          adjustmentAmount REAL,
+          syncStatus TEXT NOT NULL DEFAULT 'PENDING',
+          lastError TEXT,
+          createdAt TEXT NOT NULL
         );
 
         CREATE TABLE IF NOT EXISTS payroll_payslip_copy (
@@ -2487,6 +2503,23 @@ export class DatabaseService {
     await this.db.execute(`
       CREATE UNIQUE INDEX IF NOT EXISTS uq_payroll_daily_earning_copy_user_date
         ON payroll_daily_earning_copy (commercialUsername, businessDate)
+    `);
+    await this.db.execute(`
+      CREATE TABLE IF NOT EXISTS payroll_dispute_local (
+        localId TEXT PRIMARY KEY,
+        commercialUsername TEXT NOT NULL,
+        serverId INTEGER,
+        dailyEarningId INTEGER NOT NULL,
+        businessDate TEXT,
+        reason TEXT NOT NULL,
+        expectedAmount REAL,
+        status TEXT NOT NULL DEFAULT 'OPEN',
+        resolutionNote TEXT,
+        adjustmentAmount REAL,
+        syncStatus TEXT NOT NULL DEFAULT 'PENDING',
+        lastError TEXT,
+        createdAt TEXT NOT NULL
+      )
     `);
   }
 

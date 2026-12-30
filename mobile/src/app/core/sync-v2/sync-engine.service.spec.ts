@@ -104,6 +104,16 @@ describe('SyncEngineService (Sync Engine v2)', () => {
         },
         statement: { statement: 'INSERT INTO sync_outbox ...', values: [] }
       })),
+      findById: vi.fn(async (mutationId: string) => ({
+        mutationId,
+        commercialUsername: 'comm1',
+        aggregateType: 'CLIENT',
+        aggregateUid: 'uid',
+        operation: 'CREATE',
+        payload: {},
+        dirtyFields: [],
+        status: 'PENDING'
+      })),
       enqueue: vi.fn(async (input: any) => ({
         mutationId: 'mut-2',
         commercialUsername: input.commercialUsername,

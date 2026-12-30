@@ -3,6 +3,7 @@ import { capSQLiteSet } from '@capacitor-community/sqlite';
 import { DatabaseService } from './database.service';
 import { Article } from '../../models/article.model';
 import { generateUuidV7 } from '../sync-v2/uid.util';
+import { OutboxSendGuard } from '../sync-v2/outbox-send-guard';
 
 /** États dans lesquels le serveur n'a pas la pièce : elle peut encore changer sur le téléphone. */
 const UNSENT_STATUSES = ['PENDING', 'FAILED_PERMANENT', 'BLOCKED_BY_PARENT'];
@@ -31,7 +32,10 @@ interface PendingLine {
  */
 @Injectable({ providedIn: 'root' })
 export class PendingDistributionService {
-  constructor(private readonly db: DatabaseService) {}
+  constructor(
+    private readonly db: DatabaseService,
+    private readonly sendGuard: OutboxSendGuard = new OutboxSendGuard()
+  ) {}
 
   /**
    * Articles proposés à la modification : le disponible compte ce que la distribution détient déjà,
@@ -66,7 +70,15 @@ export class PendingDistributionService {
       .filter((article: Article) => article.stockQuantity > 0);
   }
 
-  async update(distributionId: string, commercialUsername: string, change: PendingDistributionChange): Promise<void> {
+  update(distributionId: string, commercialUsername: string, change: PendingDistributionChange): Promise<void> {
+    return this.sendGuard.run(() => this.applyUpdate(distributionId, commercialUsername, change));
+  }
+
+  remove(distributionId: string, commercialUsername: string): Promise<void> {
+    return this.sendGuard.run(() => this.applyRemove(distributionId, commercialUsername));
+  }
+
+  private async applyUpdate(distributionId: string, commercialUsername: string, change: PendingDistributionChange): Promise<void> {
     const mutation = await this.assertEditable(distributionId, commercialUsername);
     const previous = new Map((await this.lines(distributionId)).map(line => [line.articleId, line]));
     const wanted = change.articles.filter(item => item.quantity > 0);
@@ -156,7 +168,7 @@ export class PendingDistributionService {
     await this.db.executeSet(statements);
   }
 
-  async remove(distributionId: string, commercialUsername: string): Promise<void> {
+  private async applyRemove(distributionId: string, commercialUsername: string): Promise<void> {
     const mutation = await this.assertEditable(distributionId, commercialUsername);
     const previous = new Map((await this.lines(distributionId)).map(line => [line.articleId, line]));
     const previousTotal = [...previous.values()].reduce((sum, line) => sum + line.unitPrice * line.quantity, 0);
@@ -190,7 +202,8 @@ export class PendingDistributionService {
       [commercialUsername, distributionId]
     )).values ?? [];
     const mutation = mutations[0];
-    if (!mutation || !UNSENT_STATUSES.includes(String(mutation.status))) {
+    if (!mutation || !UNSENT_STATUSES.includes(String(mutation.status))
+      || this.sendGuard.isSending(String(mutation.mutationId))) {
       throw new Error('Cette distribution est déjà envoyée ou en cours d\'envoi : elle ne change plus sur le téléphone.');
     }
     const recovery = (await this.db.query(

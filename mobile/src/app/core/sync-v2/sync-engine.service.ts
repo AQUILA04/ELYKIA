@@ -20,6 +20,7 @@ import { OnlineWriteError, WriteErrorKind } from '../services/online-first-write
 import { SyncV2ApiService } from './sync-api.service';
 import { SyncApplierService } from './sync-applier.service';
 import { EnqueueMutationInput, SyncOutboxRepository } from './sync-outbox.repository';
+import { OutboxSendGuard } from './outbox-send-guard';
 import {
   OutboxMutation,
   PushMutationResult,
@@ -109,7 +110,8 @@ export class SyncEngineService {
     private readonly applier: SyncApplierService,
     private readonly store: Store,
     private readonly log: LoggerService,
-    @Optional() private readonly syncConsentPresenter?: SyncConsentPresenterService
+    @Optional() private readonly syncConsentPresenter?: SyncConsentPresenterService,
+    private readonly sendGuard: OutboxSendGuard = new OutboxSendGuard()
   ) {}
 
   /**
@@ -251,10 +253,18 @@ export class SyncEngineService {
         ConnectivityService.WRITE_PING_MAX_AGE_MS
       );
       if (reachable) {
+        // La saisie a pu changer pendant le test de connexion : on envoie la version enregistrée.
+        const claimed = await this.sendGuard.claim(async () => {
+          const current = await this.outboxRepo.findById(mutation.mutationId);
+          return current ? [current] : [];
+        });
+        if (claimed.length === 0) {
+          return { data: localResult, mutationId: mutation.mutationId, mode: 'offline' };
+        }
         try {
           const pushResp = await this.api.pushBatch({
             syncConsentCode: null,
-            mutations: [await this.toWireMutation(mutation)]
+            mutations: [await this.toWireMutation(claimed[0])]
           });
           const res = pushResp.results?.[0];
           if (res?.status === 'APPLIED') {
@@ -304,6 +314,8 @@ export class SyncEngineService {
           } else {
             void this.log.log(`[SyncEngine] Fast-path fallback offline for ${mutation.aggregateType}:${mutation.aggregateUid}`);
           }
+        } finally {
+          this.sendGuard.release(claimed);
         }
       }
     }
@@ -511,7 +523,7 @@ export class SyncEngineService {
 
     while (guard < 40) {
       guard++;
-      const batch = await this.outboxRepo.fetchReadyBatch(username, batchSize);
+      const batch = await this.sendGuard.claim(() => this.outboxRepo.fetchReadyBatch(username, batchSize));
       if (batch.length === 0) {
         break;
       }
@@ -564,6 +576,8 @@ export class SyncEngineService {
         }
         summary.errors.push({ message: err?.message ?? 'Erreur réseau lors du push' });
         break;
+      } finally {
+        this.sendGuard.release(batch);
       }
     }
   }

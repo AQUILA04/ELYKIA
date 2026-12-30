@@ -295,8 +295,21 @@ public class DailyEarningsCalculator {
         if (!me.getId().equals(earning.getStaffMemberId())) {
             throw new CustomValidationException("Vous ne pouvez contester que vos propres gains.");
         }
+        if (reason.trim().length() > 600) {
+            throw new CustomValidationException("Le motif ne doit pas dépasser 600 caractères.");
+        }
+        if (expectedAmount != null && expectedAmount.signum() < 0) {
+            throw new CustomValidationException("Le montant attendu ne peut pas être négatif.");
+        }
         if (disputeRepository.existsByDailyEarningIdAndStatus(dailyEarningId, PayrollDisputeStatus.OPEN)) {
-            throw new CustomValidationException("Une contestation est déjà ouverte sur cette journée.");
+            // Renvoi après une réponse perdue : la même demande rend la contestation déjà ouverte.
+            return disputeRepository.findByStaffMemberIdOrderByCreatedAtDesc(me.getId()).stream()
+                    .filter(d -> d.getStatus() == PayrollDisputeStatus.OPEN
+                            && dailyEarningId.equals(d.getDailyEarningId())
+                            && reason.trim().equals(d.getReason()))
+                    .findFirst()
+                    .orElseThrow(() -> new CustomValidationException(
+                            "Une contestation est déjà ouverte sur cette journée."));
         }
         PayrollEarningDispute dispute = new PayrollEarningDispute();
         dispute.setDailyEarningId(dailyEarningId);
@@ -312,9 +325,16 @@ public class DailyEarningsCalculator {
     public PayrollEarningDispute resolveDispute(Long disputeId, boolean approved, String resolutionNote, BigDecimal adjustmentAmount) {
         PayrollEarningDispute dispute = disputeRepository.findById(disputeId)
                 .orElseThrow(() -> new ResourceNotFoundException("Contestation introuvable."));
-        staffDirectoryService.getById(dispute.getStaffMemberId());
+        StaffMember claimant = staffDirectoryService.getById(dispute.getStaffMemberId());
         if (dispute.getStatus() != PayrollDisputeStatus.OPEN) {
             throw new CustomValidationException("Cette contestation a déjà été traitée.");
+        }
+        User current = userService.getCurrentUser();
+        if (current != null && current.getId() != null && current.getId().equals(claimant.getUserId())) {
+            throw new CustomValidationException("Vous ne pouvez pas décider votre propre contestation.");
+        }
+        if (!approved && !StringUtils.hasText(resolutionNote)) {
+            throw new CustomValidationException("Le motif du rejet est obligatoire.");
         }
         dispute.setStatus(approved ? PayrollDisputeStatus.APPROVED : PayrollDisputeStatus.REJECTED);
         dispute.setResolutionNote(resolutionNote);
@@ -332,18 +352,6 @@ public class DailyEarningsCalculator {
             ));
         }
         return disputeRepository.save(dispute);
-    }
-
-    public List<PayrollEarningDispute> listDisputes(PayrollDisputeStatus status) {
-        if (status != null) {
-            return disputeRepository.findByStatusOrderByCreatedAtDesc(status);
-        }
-        return disputeRepository.findAll();
-    }
-
-    public List<PayrollEarningDispute> listMyDisputes() {
-        StaffMember me = staffDirectoryService.getMyProfile();
-        return disputeRepository.findByStaffMemberIdOrderByCreatedAtDesc(me.getId());
     }
 
     private String currentUsername() {
