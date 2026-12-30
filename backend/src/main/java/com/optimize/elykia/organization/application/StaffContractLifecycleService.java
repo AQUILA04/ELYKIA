@@ -205,11 +205,21 @@ public class StaffContractLifecycleService {
     @Transactional
     public StaffContractAmendment requestAmendment(Long contractId, AmendmentCommand cmd) {
         StaffContract contract = getById(contractId);
-        if (contract.getStatus() != StaffContractStatus.ACTIVE) {
+        if (!contract.getStatus().isInForce()) {
             throw new CustomValidationException("Un avenant ne peut être demandé que sur un contrat actif.");
         }
         if (cmd.effectiveDate() == null || !StringUtils.hasText(cmd.reason())) {
             throw new CustomValidationException("La date d'effet et le motif de l'avenant sont obligatoires.");
+        }
+        if (cmd.newBaseSalary() == null && !StringUtils.hasText(cmd.newJobRoleCode())
+                && cmd.newRemunerationMode() == null && cmd.newEndDate() == null) {
+            throw new CustomValidationException("Indiquez au moins un changement : salaire, poste, mode ou date de fin.");
+        }
+        if (cmd.effectiveDate().isBefore(contract.getStartDate())) {
+            throw new CustomValidationException("La date d'effet ne peut pas précéder le début du contrat.");
+        }
+        if (cmd.newEndDate() != null && cmd.newEndDate().isBefore(cmd.effectiveDate())) {
+            throw new CustomValidationException("La nouvelle date de fin ne peut pas précéder la date d'effet.");
         }
         if (cmd.newBaseSalary() != null && cmd.newBaseSalary().signum() < 0) {
             throw new CustomValidationException("Le nouveau salaire de base ne peut pas être négatif.");
@@ -241,6 +251,18 @@ public class StaffContractLifecycleService {
         StaffContract contract = getById(amendment.getStaffContractId());
         if (amendment.getStatus() != StaffAmendmentStatus.PENDING_VALIDATION) {
             throw new CustomValidationException("Cet avenant a déjà été statué.");
+        }
+        if (approved) {
+            if (!contract.getStatus().isInForce()) {
+                throw new CustomValidationException("Le contrat n'est plus actif : l'avenant ne peut qu'être rejeté.");
+            }
+            // Un avenant approuvé modifie le contrat tout de suite : pas avant sa date d'effet.
+            if (amendment.getEffectiveDate().isAfter(LocalDate.now(clock))) {
+                throw new CustomValidationException(
+                        "Cet avenant ne peut être approuvé qu'à partir de sa date d'effet (" + amendment.getEffectiveDate() + ").");
+            }
+        } else if (!StringUtils.hasText(decisionNote)) {
+            throw new CustomValidationException("Le motif du rejet est obligatoire.");
         }
         amendment.setDecidedBy(currentUsername());
         amendment.setDecidedAt(LocalDateTime.now(clock));
