@@ -394,6 +394,10 @@
 
     <table class="totals" role="presentation">
         <tr>
+            <td class="totals-body line-label">Solde net cotisé</td>
+            <td class="totals-body line-value" th:text="${doc.netContribution}">0 FCFA</td>
+        </tr>
+        <tr>
             <td class="totals-body line-label" th:text="${doc.delivered} ? 'Total utilisé' : 'Montant de la commande'">Montant de la commande</td>
             <td class="totals-body line-value" th:text="${doc.totalAmount}">0 FCFA</td>
         </tr>

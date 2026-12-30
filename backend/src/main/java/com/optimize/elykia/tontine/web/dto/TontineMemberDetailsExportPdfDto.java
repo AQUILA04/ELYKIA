@@ -17,11 +17,10 @@ public class TontineMemberDetailsExportPdfDto {
     private String registrationDate;
     private String generationDate;
     private double dailyStake;
-    private double totalContribution;
+    private double availableContribution;
     private int validatedMonths;
     private int currentMonthDays;
     private List<TontineCollectionExportRowDto> collections;
-    private double collectionsTotal;
     private int collectionsCount;
 
     @Data

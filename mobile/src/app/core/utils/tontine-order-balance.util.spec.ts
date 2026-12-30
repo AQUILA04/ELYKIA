@@ -29,7 +29,7 @@ describe('tontine-order-balance.util', () => {
   });
 
   it('switches to contributed / used / remaining once delivered', () => {
-    expect(tontineOrderBalanceLabels(true).net).toBe('Total cotisé (net)');
+    expect(tontineOrderBalanceLabels(true).net).toBe('Solde net cotisé');
     expect(tontineOrderBalanceLabels(true).refundable).toBe('Total restant');
     expect(tontineOrderBalanceLabels(false).refundable).toBe('Reliquat à restituer');
   });

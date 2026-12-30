@@ -12,7 +12,7 @@ import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** V2-K8 : ce qui est remis au client ne montre jamais la part société. */
+/** V2-K8 : ce qui est remis au client montre le solde net, jamais la part société ni le total cotisé. */
 class TontineClientDocumentsHideSocietyShareTest {
 
     @Test
@@ -30,7 +30,7 @@ class TontineClientDocumentsHideSocietyShareTest {
         assertThat(html).containsIgnoringCase("Montant encaissé").doesNotContainIgnoringCase("part société");
     }
 
-    /** Total cotisé et solde net côte à côte donnent la part société par différence : seul le total sort. */
+    /** Total cotisé et solde net côte à côte donnent la part société par différence : seul le net sort. */
     @Test
     void clientTemplatesUseNeitherTheShareNorTheNetBalance() throws java.io.IOException {
         for (String name : java.util.List.of("tontine-collection-receipt", "tontine-order-receipt",
@@ -38,14 +38,15 @@ class TontineClientDocumentsHideSocietyShareTest {
             try (var stream = getClass().getResourceAsStream("/templates/" + name + ".html")) {
                 String template = new String(stream.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
                 assertThat(template).as(name).doesNotContainIgnoringCase("part société")
-                        .doesNotContain("societyShare", "availableContribution", "memberAvailable",
-                                "netContribution", "Solde net", "Solde disponible", "Total disponible");
+                        .doesNotContain("societyShare", "totalContribution", "memberTotal", "collectionsTotal",
+                                "Total cotisé", "Total contribué")
+                        .containsIgnoringCase("Solde net");
             }
         }
     }
 
     @Test
-    void customerApiExposesNeitherTheShareNorTheNetBalance() {
+    void customerApiExposesNeitherTheShareNorTheTotalContributed() {
         Stream.of(com.optimize.elykia.customer.web.dto.CustomerTontineContributionSummaryDto.class,
                         com.optimize.elykia.customer.web.dto.CustomerTontineContributionDetailDto.class,
                         com.optimize.elykia.customer.web.dto.CustomerTontinePackProgressDto.class,
@@ -56,7 +57,7 @@ class TontineClientDocumentsHideSocietyShareTest {
                 .flatMap(type -> Arrays.stream(type.getDeclaredFields()))
                 .map(java.lang.reflect.Field::getName)
                 .forEach(name -> assertThat(name.toLowerCase())
-                        .doesNotContain("society", "available", "netcontribution"));
+                        .doesNotContain("society", "totalcontribution"));
     }
 
     @Test
@@ -65,6 +66,6 @@ class TontineClientDocumentsHideSocietyShareTest {
                         TontineMembershipRequestService.CollectionStatementLine.class)
                 .flatMap(type -> Arrays.stream(type.getRecordComponents()))
                 .map(RecordComponent::getName)
-                .forEach(name -> assertThat(name).doesNotContainIgnoringCase("society"));
+                .forEach(name -> assertThat(name.toLowerCase()).doesNotContain("society", "totalcontribution"));
     }
 }

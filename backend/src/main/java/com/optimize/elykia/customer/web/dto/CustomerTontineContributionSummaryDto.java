@@ -13,7 +13,7 @@ public class CustomerTontineContributionSummaryDto {
     private Integer sessionYear;
     private String deliveryStatus;
     private Double dailyStake;
-    private Double totalContribution;
+    private Double availableContribution;
     private Integer validatedMonths;
     private Integer currentMonthDays;
     private String registrationDate;
@@ -38,7 +38,7 @@ public class CustomerTontineContributionSummaryDto {
             Integer sessionYear,
             TontineMemberDeliveryStatus deliveryStatus,
             Double dailyStake,
-            Double totalContribution,
+            Double availableContribution,
             Integer validatedMonths,
             Integer currentMonthDays,
             LocalDateTime registrationDate,
@@ -50,7 +50,7 @@ public class CustomerTontineContributionSummaryDto {
         this.sessionYear = sessionYear;
         this.deliveryStatus = deliveryStatus != null ? deliveryStatus.name() : null;
         this.dailyStake = dailyStake;
-        this.totalContribution = totalContribution;
+        this.availableContribution = availableContribution;
         this.validatedMonths = validatedMonths;
         this.currentMonthDays = currentMonthDays;
         this.registrationDate = registrationDate != null ? registrationDate.toString() : null;

@@ -41,6 +41,6 @@ export function tontineOrderBalanceLabels(delivered: boolean): {
   refundable: string;
 } {
   return delivered
-    ? { net: 'Total cotisé (net)', total: 'Total utilisé', due: 'Reste à payer', refundable: 'Total restant' }
+    ? { net: 'Solde net cotisé', total: 'Total utilisé', due: 'Reste à payer', refundable: 'Total restant' }
     : { net: 'Solde net cotisé', total: 'Montant de la commande', due: 'Reste à payer', refundable: 'Reliquat à restituer' };
 }

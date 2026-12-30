@@ -651,7 +651,7 @@ export class PrintingService {
           </div>
 
           <div class="row total-row">
-            <span>SOLDE DISPONIBLE:</span>
+            <span>SOLDE NET:</span>
             <span class="value">${totalToDate.toLocaleString('fr-FR')} FCFA</span>
           </div>
           

@@ -60,6 +60,10 @@
 
     <section class="balance-block" *ngIf="balance" data-testid="e2e-tontine-order-receipt-balance">
       <div class="balance-row">
+        <span>{{ labels.net }}</span>
+        <b class="elyk-amount">{{ balance.netContribution | number:'1.0-0' }} FCFA</b>
+      </div>
+      <div class="balance-row">
         <span>{{ labels.total }}</span>
         <b class="elyk-amount">{{ balance.orderTotal | number:'1.0-0' }} FCFA</b>
       </div>

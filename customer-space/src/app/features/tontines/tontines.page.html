@@ -163,7 +163,7 @@
         <div class="elyk-progress" aria-hidden="true">
           <div class="elyk-progress__bar" [style.width.%]="progressPercent()"></div>
         </div>
-        <span class="member-progress__amount">{{ current.totalContribution | number:'1.0-0' }} FCFA</span>
+        <span class="member-progress__amount">{{ current.availableContribution | number:'1.0-0' }} FCFA</span>
         <p>Mise {{ current.dailyStake | number:'1.0-0' }} FCFA/jour</p>
         <p>Fin prévue : {{ formatFrDate(current.sessionEndDate || session?.endDate) }}</p>
         <a
@@ -211,7 +211,7 @@
           <span class="tc-year">{{ contributionHeading(t) }}</span>
           <span class="tc-status" data-testid="e2e-tontine-status">{{ statusLabel(t.deliveryStatus, t.deliveryStatusLabel) }}</span>
         </div>
-        <div class="tc-amount">{{ t.totalContribution | number:'1.0-0' }} FCFA</div>
+        <div class="tc-amount">{{ t.availableContribution | number:'1.0-0' }} FCFA</div>
         <div class="tc-meta">
           <span>Mise : {{ t.dailyStake | number:'1.0-0' }} FCFA/jour</span>
         </div>
