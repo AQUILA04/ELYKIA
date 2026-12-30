@@ -3,6 +3,7 @@ package com.optimize.elykia.carnet.application;
 import com.optimize.elykia.carnet.web.dto.RecoveryManagerActivityDto;
 import com.optimize.elykia.sale.infrastructure.persistence.CreditFieldControlRepository;
 import com.optimize.elykia.sale.infrastructure.persistence.CreditRecoveryQueryRepository;
+import com.optimize.common.securities.security.agency.AgencyContext;
 import com.optimize.elykia.carnet.infrastructure.persistence.RecoveryManagerOperationRepository;
 import com.optimize.elykia.tontine.infrastructure.persistence.TontineMemberFieldControlRepository;
 import com.optimize.elykia.tontine.infrastructure.persistence.TontineMemberRepository;
@@ -76,7 +77,8 @@ public class RecoveryManagerActivityService {
     }
 
     private int countPartial(LocalDate startDate, LocalDate endDate, String observer, String commercial, boolean partial) {
-        Integer count = operationRepository.countOperationsByPartial(startDate, endDate, observer, commercial, partial);
+        Integer count = operationRepository.countOperationsByPartial(
+                startDate, endDate, observer, commercial, partial, AgencyContext.getCurrentAgencyId());
         return count != null ? count : 0;
     }
 

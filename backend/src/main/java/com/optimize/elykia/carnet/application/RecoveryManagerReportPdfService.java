@@ -6,6 +6,7 @@ import com.itextpdf.html2pdf.HtmlConverter;
 import com.optimize.elykia.carnet.web.dto.CommercialRemittanceDto;
 import com.optimize.elykia.carnet.web.dto.RecoveryManagerReportSummaryDto;
 import com.optimize.elykia.carnet.domain.RecoveryManagerOperation;
+import com.optimize.common.securities.security.agency.AgencyContext;
 import com.optimize.elykia.carnet.infrastructure.persistence.RecoveryManagerOperationRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -36,7 +37,9 @@ public class RecoveryManagerReportPdfService {
         RecoveryManagerReportSummaryDto summary = buildSummary(startDate, endDate, recoveryManagerUsername, commercialUsername);
 
         Page<RecoveryManagerOperation> operationsPage = operationRepository
-                .findByFilters(startDate, endDate, recoveryManagerUsername, commercialUsername, PageRequest.of(0, 1000, Sort.by("operationDate").descending()));
+                .findByFilters(startDate, endDate, recoveryManagerUsername, commercialUsername,
+                        AgencyContext.getCurrentAgencyId(),
+                        PageRequest.of(0, 1000, Sort.by("operationDate").descending()));
 
         DateTimeFormatter dateFmt = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
@@ -71,11 +74,12 @@ public class RecoveryManagerReportPdfService {
                                    String commercialUsername, Double amount, String type) {}
 
     private RecoveryManagerReportSummaryDto buildSummary(LocalDate startDate, LocalDate endDate, String recoveryManagerUsername, String commercialUsername) {
-        Double totalCollected = operationRepository.sumAmountCollected(startDate, endDate, recoveryManagerUsername, commercialUsername);
-        Integer totalOps = operationRepository.countOperations(startDate, endDate, recoveryManagerUsername, commercialUsername);
-        Integer commercialsCount = operationRepository.countDistinctCommercials(startDate, endDate, recoveryManagerUsername, commercialUsername);
+        Long agencyId = AgencyContext.getCurrentAgencyId();
+        Double totalCollected = operationRepository.sumAmountCollected(startDate, endDate, recoveryManagerUsername, commercialUsername, agencyId);
+        Integer totalOps = operationRepository.countOperations(startDate, endDate, recoveryManagerUsername, commercialUsername, agencyId);
+        Integer commercialsCount = operationRepository.countDistinctCommercials(startDate, endDate, recoveryManagerUsername, commercialUsername, agencyId);
 
-        List<Object[]> remittanceData = operationRepository.findRemittanceByCommercial(startDate, endDate, recoveryManagerUsername, commercialUsername);
+        List<Object[]> remittanceData = operationRepository.findRemittanceByCommercial(startDate, endDate, recoveryManagerUsername, commercialUsername, agencyId);
         List<CommercialRemittanceDto> remittances = remittanceData.stream()
                 .map(row -> CommercialRemittanceDto.builder()
                         .commercialUsername((String) row[0])

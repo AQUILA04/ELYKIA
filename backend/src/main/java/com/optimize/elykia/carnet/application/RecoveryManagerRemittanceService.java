@@ -68,7 +68,7 @@ public class RecoveryManagerRemittanceService {
     @Transactional(readOnly = true)
     public PendingBalanceView getPendingBalance(String requestedRmUsername) {
         String rmUsername = resolveTargetRm(requestedRmUsername);
-        Long agencyId = AgencyContext.getCurrentAgencyId();
+        Long agencyId = requireAgencyId();
         List<RecoveryManagerOperation> pendingOps = operationRepository.findPendingForRemittance(agencyId, rmUsername);
         return toPendingBalance(rmUsername, agencyId, pendingOps);
     }
@@ -136,6 +136,9 @@ public class RecoveryManagerRemittanceService {
         }
         BigDecimal received = request.receivedAmount().setScale(2, RoundingMode.HALF_UP);
         BigDecimal gap = received.subtract(remittance.getExpectedAmount()).setScale(2, RoundingMode.HALF_UP);
+        if (gap.compareTo(BigDecimal.ZERO) != 0 && !StringUtils.hasText(request.note())) {
+            throw new CustomValidationException("Indiquez une note lorsque le montant reçu diffère du montant attendu.");
+        }
 
         List<RecoveryManagerOperation> linkedOps = operationRepository.findByRemittanceId(remittanceId);
         List<RmCashRemittanceCommand.CommercialShare> shares = new ArrayList<>();
@@ -465,7 +468,7 @@ public class RecoveryManagerRemittanceService {
 
     private void assertAgency(Long entityAgencyId) {
         Long current = AgencyContext.getCurrentAgencyId();
-        if (current != null && entityAgencyId != null && !current.equals(entityAgencyId)) {
+        if (current != null && (entityAgencyId == null || !current.equals(entityAgencyId))) {
             throw new ResourceNotFoundException("Pièce introuvable dans cette agence.");
         }
     }
@@ -478,7 +481,7 @@ public class RecoveryManagerRemittanceService {
 
     private boolean canSeeOperation(RecoveryManagerOperation op) {
         Long current = AgencyContext.getCurrentAgencyId();
-        if (current != null && op.getAgencyId() != null && !current.equals(op.getAgencyId())) {
+        if (current != null && (op.getAgencyId() == null || !current.equals(op.getAgencyId()))) {
             return false;
         }
         if (isRecoveryManagerOnly() && !currentUsername().equalsIgnoreCase(op.getRecoveryManagerUsername())) {
@@ -489,7 +492,7 @@ public class RecoveryManagerRemittanceService {
 
     private boolean canSeeRemittance(RecoveryManagerRemittance rem) {
         Long current = AgencyContext.getCurrentAgencyId();
-        if (current != null && rem.getAgencyId() != null && !current.equals(rem.getAgencyId())) {
+        if (current != null && (rem.getAgencyId() == null || !current.equals(rem.getAgencyId()))) {
             return false;
         }
         if (isRecoveryManagerOnly() && !currentUsername().equalsIgnoreCase(rem.getRecoveryManagerUsername())) {

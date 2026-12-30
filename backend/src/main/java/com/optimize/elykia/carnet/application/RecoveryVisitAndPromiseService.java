@@ -309,7 +309,7 @@ public class RecoveryVisitAndPromiseService {
     public List<VisitView> listVisitsForCredit(Long creditId) {
         Long agencyId = AgencyContext.getCurrentAgencyId();
         return visitRepository.findByCreditIdOrderByVisitDateDescIdDesc(creditId).stream()
-                .filter(v -> agencyId == null || agencyId.equals(v.getAgencyId()))
+                .filter(v -> agencyId == null || (v.getAgencyId() != null && agencyId.equals(v.getAgencyId())))
                 .filter(v -> !isRecoveryManagerOnly() || currentUsername().equalsIgnoreCase(v.getRecoveryManagerUsername()))
                 .map(v -> toVisitView(v, null))
                 .toList();
@@ -330,7 +330,7 @@ public class RecoveryVisitAndPromiseService {
     public List<PromiseView> listPromisesForCredit(Long creditId) {
         Long agencyId = AgencyContext.getCurrentAgencyId();
         return promiseRepository.findByCreditIdOrderByDueDateDescIdDesc(creditId).stream()
-                .filter(p -> agencyId == null || agencyId.equals(p.getAgencyId()))
+                .filter(p -> agencyId == null || (p.getAgencyId() != null && agencyId.equals(p.getAgencyId())))
                 .filter(p -> !isRecoveryManagerOnly() || currentUsername().equalsIgnoreCase(p.getRecoveryManagerUsername()))
                 .map(this::toPromiseView)
                 .toList();
@@ -350,7 +350,7 @@ public class RecoveryVisitAndPromiseService {
         return caseStatusRepository.findById(creditId)
                 .filter(c -> {
                     Long agencyId = AgencyContext.getCurrentAgencyId();
-                    return agencyId == null || agencyId.equals(c.getAgencyId());
+                    return agencyId == null || (c.getAgencyId() != null && agencyId.equals(c.getAgencyId()));
                 })
                 .filter(c -> !isRecoveryManagerOnly()
                         || !StringUtils.hasText(c.getAssignedRmUsername())
@@ -405,7 +405,7 @@ public class RecoveryVisitAndPromiseService {
 
     private void assertAgency(Long entityAgencyId) {
         Long current = AgencyContext.getCurrentAgencyId();
-        if (current != null && entityAgencyId != null && !current.equals(entityAgencyId)) {
+        if (current != null && (entityAgencyId == null || !current.equals(entityAgencyId))) {
             throw new ResourceNotFoundException("Dossier introuvable dans cette agence.");
         }
     }

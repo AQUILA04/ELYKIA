@@ -72,9 +72,9 @@ class RecoveryBoardServiceTest {
                         .totalAmountCollected(50_000d).totalOperationsCount(3).commercialsCount(2)
                         .remittanceByCommercial(List.of()).build());
         when(activityService.getActivity(any(), any(), any(), any())).thenReturn(activity(10, 100, 5, 50));
-        when(operationRepository.sumByDay(any(), any(), any(), any())).thenReturn(List.of());
-        when(operationRepository.summarizeByRecoveryManager(any(), any(), any())).thenReturn(List.of());
-        when(operationRepository.findLastOperationDateByRecoveryManager(any())).thenReturn(List.of());
+        when(operationRepository.sumByDay(any(), any(), any(), any(), any())).thenReturn(List.of());
+        when(operationRepository.summarizeByRecoveryManager(any(), any(), any(), any())).thenReturn(List.of());
+        when(operationRepository.findLastOperationDateByRecoveryManager(any(), any())).thenReturn(List.of());
         when(planRepository.findByPlanDate(any())).thenReturn(List.of());
         when(ecartService.listPendingForBoard(any())).thenReturn(List.of());
         when(creditLateService.getLateCredits(isNull(), isNull(), isNull())).thenReturn(List.of());
@@ -103,9 +103,9 @@ class RecoveryBoardServiceTest {
         when(userRepository.findByUserAccount_userProfil_nameAndUserAccount_activeIsTrueOrderByUserAccount_username(
                 RecoveryBoardService.RECOVERY_MANAGER_PROFILE)).thenReturn(List.of(recov001));
         // recov009 n'a plus le profil mais a des opérations sur la période : il reste affiché.
-        when(operationRepository.summarizeByRecoveryManager(eq(today), eq(today), isNull()))
+        when(operationRepository.summarizeByRecoveryManager(eq(today), eq(today), isNull(), isNull()))
                 .thenReturn(List.<Object[]>of(new Object[]{"recov001", 2L, 30_000d}, new Object[]{"recov009", 1L, 20_000d}));
-        when(operationRepository.findLastOperationDateByRecoveryManager(any()))
+        when(operationRepository.findLastOperationDateByRecoveryManager(any(), any()))
                 .thenReturn(List.<Object[]>of(new Object[]{"recov001", today}));
 
         RecoveryBoardDto board = service.getBoard(today, today, "  ", null);
@@ -210,7 +210,7 @@ class RecoveryBoardServiceTest {
     @Test
     void trendCoversThirtyDaysEndingOnThePeriodEnd() {
         when(access.isSupervisor()).thenReturn(true);
-        when(operationRepository.sumByDay(any(), eq(today), isNull(), isNull()))
+        when(operationRepository.sumByDay(any(), eq(today), isNull(), isNull(), isNull()))
                 .thenReturn(List.<Object[]>of(new Object[]{today.minusDays(1), 2L, 7_000d}));
 
         RecoveryBoardDto board = service.getBoard(today, today, null, null);

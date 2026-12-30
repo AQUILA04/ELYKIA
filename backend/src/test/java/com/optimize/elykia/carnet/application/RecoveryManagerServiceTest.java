@@ -90,6 +90,27 @@ class RecoveryManagerServiceTest {
     }
 
     @Test
+    void closeCredits_rejectsCreditFromAnotherAgencyWithoutRecordingCash() {
+        com.optimize.common.securities.security.agency.AgencyContext.setCurrentAgencyId(1L);
+        try {
+            CreditCloseItemDto item = item(13L, 50_000.0, false, null);
+            Credit credit = credit(13L, CreditStatus.INPROGRESS, LocalDate.now().minusDays(1), 50_000.0);
+            credit.setAgencyId(2L);
+            when(creditService.getById(13L)).thenReturn(credit);
+
+            CloseCreditsResponseDto result = service.closeCredits(request(item), "recovery.manager");
+
+            assertEquals(0, result.getSuccesses().size());
+            assertEquals(1, result.getFailures().size());
+            assertEquals("Crédit introuvable dans cette agence", result.getFailures().get(0).getErrorMessage());
+            verify(operationRepository, never()).save(org.mockito.ArgumentMatchers.any());
+            verify(creditRecoveryUseCase, never()).recordRecovery(org.mockito.ArgumentMatchers.any());
+        } finally {
+            com.optimize.common.securities.security.agency.AgencyContext.clear();
+        }
+    }
+
+    @Test
     void closeCredits_rejectsInProgressCreditWhoseExpectedEndDateIsNotExceeded() {
         // Given
         CreditCloseItemDto item = item(12L, 50_000.0, false, null);
@@ -112,8 +133,8 @@ class RecoveryManagerServiceTest {
         YearMonth ym = YearMonth.of(2026, 9);
         LocalDate start = ym.atDay(1);
         LocalDate end = ym.atEndOfMonth();
-        when(operationRepository.sumAmountCollected(start, end, "chef.rm", null)).thenReturn(250_000.0);
-        when(operationRepository.countOperations(start, end, "chef.rm", null)).thenReturn(4);
+        when(operationRepository.sumAmountCollected(start, end, "chef.rm", null, null)).thenReturn(250_000.0);
+        when(operationRepository.countOperations(start, end, "chef.rm", null, null)).thenReturn(4);
         when(creditLateService.getSummary(null, null, null)).thenReturn(CreditLateSummaryDTO.builder()
                 .totalLate(12)
                 .totalDelai(10)
@@ -136,9 +157,9 @@ class RecoveryManagerServiceTest {
     @Test
     void getMonthlyRecoveryRate_returnsZeroPercentWhenLiveDelaiDueIsZero() {
         YearMonth ym = YearMonth.of(2026, 9);
-        when(operationRepository.sumAmountCollected(ym.atDay(1), ym.atEndOfMonth(), "chef.rm", null))
+        when(operationRepository.sumAmountCollected(ym.atDay(1), ym.atEndOfMonth(), "chef.rm", null, null))
                 .thenReturn(0.0);
-        when(operationRepository.countOperations(ym.atDay(1), ym.atEndOfMonth(), "chef.rm", null))
+        when(operationRepository.countOperations(ym.atDay(1), ym.atEndOfMonth(), "chef.rm", null, null))
                 .thenReturn(0);
         when(creditLateService.getSummary(null, null, null)).thenReturn(CreditLateSummaryDTO.builder()
                 .totalLate(0)
