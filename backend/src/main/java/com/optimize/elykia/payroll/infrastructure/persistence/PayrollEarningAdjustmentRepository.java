@@ -13,4 +13,6 @@ public interface PayrollEarningAdjustmentRepository extends JpaRepository<Payrol
 
     List<PayrollEarningAdjustment> findByStaffMemberIdAndAppliedInRunIdIsNullAndTargetDateLessThanEqual(
             Long staffMemberId, LocalDate to);
+
+    List<PayrollEarningAdjustment> findBySourceReferenceIn(java.util.Collection<String> sourceReferences);
 }

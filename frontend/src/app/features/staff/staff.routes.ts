@@ -22,6 +22,11 @@ export const STAFF_ROUTES: Routes = [
       import('./pages/payroll-daily/payroll-daily.component').then((m) => m.PayrollDailyComponent),
   },
   {
+    path: 'remuneration/disputes',
+    loadComponent: () =>
+      import('./pages/payroll-disputes/payroll-disputes.component').then((m) => m.PayrollDisputesComponent),
+  },
+  {
     path: 'deductions',
     loadComponent: () =>
       import('./pages/payroll-deductions/payroll-deductions.component').then((m) => m.PayrollDeductionsComponent),
