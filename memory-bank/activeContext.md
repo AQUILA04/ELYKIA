@@ -8,6 +8,7 @@ Arrêt au **2026-12-29** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de
 
 ## Travail en cours
 
+- **Refus de vente en synchro v2 (2026-12-30, Backend `2.57.78`, branche `migration/echecs-synchro-vente-v2`)** : inscrits dans `sale_sync_failure` (onglet **Échecs**). **Choix par défaut à confirmer** : les litiges `sales/sync-disputes` restent dépréciés (décision du 2026-11-30), aucun écran Accepter / Refuser malgré le plan de fin §2.2.
 - **À revoir (V2-K3, choix par défaut du 2026-12-30)** : montée de pack due = (nouvelle mise − ancienne) × jours calendaires écoulés ; annuler le versement ne ramène pas à l’ancien pack ; aucun écran avant G7.
 - **Recette G4 — paie mobile (2026-12-29, Backend `2.57.77`, Mobile `3.15.74`, SQLite v69, Flyway V170)** : branche `migration/g4-recette-paie-mobile`, partie de `migration/v2-p1-commissions`. PR #430 a été fusionnée dans la branche g13 après la fusion de #429 : ses commits n’étaient pas dans `migration-develop`.
 - **V2-K3 (Backend `2.57.76`, Flyway `V162`)** : montée de pack = statut `PENDING_REGULARIZATION` puis versement de (nouvelle mise − ancienne) × jours écoulés ; la mise du membre suit le pack. Écran de changement de pack prévu avec G7 E06.
