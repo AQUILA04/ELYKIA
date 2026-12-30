@@ -166,6 +166,15 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ## Mobile
 
+### [3.16.3] - 2026-12-30
+
+#### Corrigé
+- **Durcissement production-ready `RmHubPage` & `RmHubCacheService`** :
+  - Annulation des requêtes HTTP en vol + garde anti race condition (`loadSeq`) lors de changements rapides d'onglet ou de file d'écarts, et nettoyage propre dans `ngOnDestroy`.
+  - Distinction entre vrai mode hors ligne (`status === 0` / `!navigator.onLine`) et erreur serveur/autorisation (`401`/`403`/`500` affichée dans un bandeau d'erreur dédié au lieu d'un faux bandeau hors ligne).
+  - Réinitialisation de `lastSyncAt` à chaque changement d'onglet/file, réactivité aux navigations répétées (`route.queryParamMap` + `ionViewWillEnter`), rechargement après restauration backup (`watchRestore`), et verrous anti double-clic (`savingVisit`, `submittingRemittance`, `submittingEnrolment`).
+  - Refus de lecture/écriture SQLite sans utilisateur connecté (pas de clé `anonymous`), résilience `try/catch` SQLite, et réconciliation `markLocalVisitsSynced` ; ajout de `rm-hub.page.spec.ts` et extension de `rm-hub-cache.service.spec.ts`.
+
 ### [3.16.2] - 2026-12-30
 
 #### Ajouté

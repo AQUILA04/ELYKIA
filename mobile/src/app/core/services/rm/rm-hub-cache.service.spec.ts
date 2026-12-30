@@ -1,27 +1,29 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthService } from '../auth.service';
 import { RmLocalStore } from './rm-local-store.service';
 import { RmHubCacheService } from './rm-hub-cache.service';
 
 describe('RmHubCacheService', () => {
   let memory: Map<string, string>;
-  let currentUsername: string;
+  let currentUsername: string | null;
+  let storeMock: RmLocalStore;
   let service: RmHubCacheService;
 
   beforeEach(() => {
     memory = new Map<string, string>();
     currentUsername = 'recov001';
 
-    const storeMock = {
-      loadScope: async (key: string) => memory.get(key) ?? null,
-      saveScope: async (key: string, payload: string) => {
+    storeMock = {
+      loadScope: vi.fn(async (key: string) => memory.get(key) ?? null),
+      saveScope: vi.fn(async (key: string, payload: string) => {
         memory.set(key, payload);
-      },
+      }),
+      watchRestore: vi.fn(),
     } as unknown as RmLocalStore;
 
     const authMock = {
       get currentUser() {
-        return { username: currentUsername };
+        return currentUsername ? { username: currentUsername } : null;
       },
     } as unknown as AuthService;
 
@@ -70,7 +72,7 @@ describe('RmHubCacheService', () => {
     expect((await service.loadTontineEnrolments())?.data).toHaveLength(1);
     expect((await service.loadPendingPromises())?.data).toHaveLength(1);
 
-    // User isolation: switching RM user must never leak recov001's cached data.
+    // Isolation stricte : un autre chef ne voit jamais les données du premier.
     currentUsername = 'recov002';
     expect(await service.loadPendingCash()).toBeNull();
     expect(await service.loadCarnetGaps('PENDING')).toBeNull();
@@ -78,7 +80,25 @@ describe('RmHubCacheService', () => {
     expect(await service.loadPendingPromises()).toBeNull();
   });
 
-  it('stores and deduplicates local visits newest first', async () => {
+  it('refuses to read or write SQLite when no user is logged in (no anonymous leakage)', async () => {
+    currentUsername = null;
+    await service.saveTontineEnrolments([
+      { memberId: 9, clientName: 'Test', commercialUsername: 'COM001', acknowledgementStatus: 'PENDING' },
+    ]);
+    expect(memory.size).toBe(0);
+    expect(await service.loadTontineEnrolments()).toBeNull();
+  });
+
+  it('degrades gracefully without throwing when SQLite fails', async () => {
+    (storeMock.loadScope as ReturnType<typeof vi.fn>).mockRejectedValueOnce(new Error('SQLITE_BUSY'));
+    (storeMock.saveScope as ReturnType<typeof vi.fn>).mockRejectedValueOnce(new Error('SQLITE_FULL'));
+
+    expect(await service.loadPendingCash()).toBeNull();
+    const snap = await service.saveTontineEnrolments([]);
+    expect(snap.data).toEqual([]);
+  });
+
+  it('stores, deduplicates and reconciles synced local visits', async () => {
     await service.appendLocalVisit({
       localId: 'v1',
       creditId: 10,
@@ -99,6 +119,8 @@ describe('RmHubCacheService', () => {
     });
 
     expect(list.map((v) => v.localId)).toEqual(['v2', 'v1']);
-    expect((await service.loadLocalVisits()).length).toBe(2);
+    const reconciled = await service.markLocalVisitsSynced(['v1']);
+    expect(reconciled.find((v) => v.localId === 'v1')?.status).toBe('online');
+    expect((await service.loadLocalVisits()).find((v) => v.localId === 'v1')?.status).toBe('online');
   });
 });

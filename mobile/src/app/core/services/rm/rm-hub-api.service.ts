@@ -54,6 +54,16 @@ export interface RmTontineEnrolmentItem {
   rejectionReason?: string | null;
 }
 
+export interface RmPendingPromiseItem {
+  id: number;
+  creditId: number;
+  clientName: string;
+  creditReference: string;
+  promisedAmount: number;
+  dueDate: string;
+  status: string;
+}
+
 @Injectable({ providedIn: 'root' })
 export class RmHubApiService {
   private readonly apiBase = `${environment.apiUrl}/api`;
@@ -108,26 +118,10 @@ export class RmHubApiService {
     });
   }
 
-  listPendingPromises(): Observable<Array<{
-    id: number;
-    creditId: number;
-    clientName: string;
-    creditReference: string;
-    promisedAmount: number;
-    dueDate: string;
-    status: string;
-  }>> {
+  listPendingPromises(): Observable<RmPendingPromiseItem[]> {
     const params = new HttpParams().set('status', 'PENDING').set('size', '20');
     return this.http
-      .get<{ data?: { content?: Array<{
-        id: number;
-        creditId: number;
-        clientName: string;
-        creditReference: string;
-        promisedAmount: number;
-        dueDate: string;
-        status: string;
-      }> } }>(`${this.apiBase}/v2/recovery/promises`, { params })
+      .get<{ data?: { content?: RmPendingPromiseItem[] } }>(`${this.apiBase}/v2/recovery/promises`, { params })
       .pipe(map((r) => r.data?.content ?? []));
   }
 

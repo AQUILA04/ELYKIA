@@ -1,5 +1,5 @@
 import { CommonModule, DatePipe, DecimalPipe } from '@angular/common';
-import { Component, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import {
@@ -29,17 +29,19 @@ import {
   IonToolbar,
   ToastController,
 } from '@ionic/angular';
+import { Subject, Subscription } from 'rxjs';
+import { takeUntil } from 'rxjs/operators';
 import {
   RmCarnetGapItem,
   RmHubApiService,
   RmPendingCashView,
+  RmPendingPromiseItem,
   RmTontineEnrolmentItem,
 } from '../../../core/services/rm/rm-hub-api.service';
 import {
   RmCarnetGapQueue,
   RmHubCacheService,
   RmLocalVisitEntry,
-  RmPendingPromiseItem,
 } from '../../../core/services/rm/rm-hub-cache.service';
 
 @Component({
@@ -82,7 +84,7 @@ import {
         </ion-buttons>
         <ion-title>Espace RM Complet</ion-title>
         <ion-buttons slot="end">
-          <ion-button (click)="refreshCurrentSegment()">Actualiser</ion-button>
+          <ion-button (click)="refreshCurrentSegment()" [disabled]="loading">Actualiser</ion-button>
         </ion-buttons>
       </ion-toolbar>
       <ion-toolbar>
@@ -103,6 +105,14 @@ import {
             @if (lastSyncAt) {
               (dernière synchro : {{ lastSyncAt | date:'dd/MM/yyyy HH:mm' }})
             }
+          </ion-card-content>
+        </ion-card>
+      }
+
+      @if (loadError) {
+        <ion-card color="danger">
+          <ion-card-content>
+            <strong>Erreur serveur</strong> — {{ loadError }}
           </ion-card-content>
         </ion-card>
       }
@@ -145,8 +155,8 @@ import {
             <ion-item>
               <ion-textarea label="Note" labelPlacement="stacked" [(ngModel)]="visitNote"></ion-textarea>
             </ion-item>
-            <ion-button expand="block" class="ion-margin-top" (click)="saveVisit()" [disabled]="!visitCreditId">
-              Enregistrer la visite (Sync v2)
+            <ion-button expand="block" class="ion-margin-top" (click)="saveVisit()" [disabled]="!visitCreditId || savingVisit">
+              {{ savingVisit ? 'Enregistrement…' : 'Enregistrer la visite (Sync v2)' }}
             </ion-button>
           </ion-card-content>
         </ion-card>
@@ -213,8 +223,8 @@ import {
               </ion-item>
             }
             @if ((pendingCash?.operationsCount ?? 0) > 0) {
-              <ion-button expand="block" class="ion-margin-top" (click)="submitRemittance()">
-                Soumettre le bordereau à la caisse
+              <ion-button expand="block" class="ion-margin-top" (click)="submitRemittance()" [disabled]="submittingRemittance">
+                {{ submittingRemittance ? 'Envoi…' : 'Soumettre le bordereau à la caisse' }}
               </ion-button>
             }
           </ion-card-content>
@@ -300,9 +310,9 @@ import {
               expand="block"
               class="ion-margin-top"
               (click)="createEnrolment()"
-              [disabled]="!tontineClientId || !tontineCommercial || !tontineDailyStake"
+              [disabled]="!tontineClientId || !tontineCommercial || !tontineDailyStake || submittingEnrolment"
             >
-              Inscrire et transmettre au commercial
+              {{ submittingEnrolment ? 'Enregistrement…' : 'Inscrire et transmettre au commercial' }}
             </ion-button>
           </ion-card-content>
         </ion-card>
@@ -327,11 +337,17 @@ import {
     </ion-content>
   `,
 })
-export class RmHubPage implements OnInit {
+export class RmHubPage implements OnInit, OnDestroy {
   activeSegment: 'visit' | 'cash' | 'gaps' | 'tontine' = 'visit';
   gapQueue: RmCarnetGapQueue = 'PENDING';
+  loading = false;
   offlineFallback = false;
+  loadError: string | null = null;
   lastSyncAt: string | null = null;
+
+  savingVisit = false;
+  submittingRemittance = false;
+  submittingEnrolment = false;
 
   visitCreditId: number | null = null;
   visitChannel: 'FIELD_VISIT' | 'PHONE_CALL' | 'WHATSAPP' | 'SMS' = 'FIELD_VISIT';
@@ -351,24 +367,48 @@ export class RmHubPage implements OnInit {
   gaps: RmCarnetGapItem[] = [];
   enrolments: RmTontineEnrolmentItem[] = [];
 
+  private readonly destroy$ = new Subject<void>();
+  private activeLoadSub: Subscription | null = null;
+  private loadSeq = 0;
+  private destroyed = false;
+
   constructor(
     private readonly api: RmHubApiService,
     private readonly cache: RmHubCacheService,
     private readonly route: ActivatedRoute,
     private readonly alertCtrl: AlertController,
     private readonly toastCtrl: ToastController
-  ) {}
+  ) {
+    this.cache.watchRestore(async () => {
+      if (!this.destroyed) {
+        await this.loadSegment();
+      }
+    });
+  }
 
   ngOnInit(): void {
-    const seg = this.route.snapshot.queryParamMap.get('segment');
-    if (seg === 'visit' || seg === 'cash' || seg === 'gaps' || seg === 'tontine') {
-      this.activeSegment = seg;
-    }
-    const creditId = Number(this.route.snapshot.queryParamMap.get('creditId'));
-    if (Number.isFinite(creditId) && creditId > 0) {
-      this.visitCreditId = creditId;
-    }
+    this.route.queryParamMap.pipe(takeUntil(this.destroy$)).subscribe((params) => {
+      const seg = params.get('segment');
+      if (seg === 'visit' || seg === 'cash' || seg === 'gaps' || seg === 'tontine') {
+        this.activeSegment = seg;
+      }
+      const creditId = Number(params.get('creditId'));
+      if (Number.isFinite(creditId) && creditId > 0) {
+        this.visitCreditId = creditId;
+      }
+      void this.loadSegment();
+    });
+  }
+
+  ionViewWillEnter(): void {
     void this.loadSegment();
+  }
+
+  ngOnDestroy(): void {
+    this.destroyed = true;
+    this.cancelActiveLoad();
+    this.destroy$.next();
+    this.destroy$.complete();
   }
 
   onSegmentChange(): void {
@@ -384,91 +424,120 @@ export class RmHubPage implements OnInit {
   }
 
   async loadGaps(): Promise<void> {
+    const seq = this.beginLoad();
     const queue = this.gapQueue;
     const cached = await this.cache.loadCarnetGaps(queue);
+    if (!this.isCurrentLoad(seq)) return;
     if (cached) {
       this.gaps = cached.data;
       this.lastSyncAt = cached.updatedAt;
     } else {
       this.gaps = [];
     }
-    this.api.getMyCarnetGaps(queue).subscribe({
+    this.activeLoadSub = this.api.getMyCarnetGaps(queue).subscribe({
       next: async (res) => {
+        if (!this.isCurrentLoad(seq)) return;
         const items = res ?? [];
         this.gaps = items;
+        this.loading = false;
         this.offlineFallback = false;
+        this.loadError = null;
         const saved = await this.cache.saveCarnetGaps(queue, items);
-        this.lastSyncAt = saved.updatedAt;
+        if (this.isCurrentLoad(seq)) {
+          this.lastSyncAt = saved.updatedAt;
+        }
       },
-      error: () => {
-        this.offlineFallback = true;
-      },
+      error: (err) => this.handleLoadError(seq, err, 'Impossible de charger les écarts de carnet.'),
     });
   }
 
-  private async loadSegment(): Promise<void> {
-    this.offlineFallback = false;
+  async loadSegment(): Promise<void> {
+    if (this.activeSegment === 'gaps') {
+      await this.loadGaps();
+      return;
+    }
+    const seq = this.beginLoad();
     if (this.activeSegment === 'visit') {
-      this.localVisits = await this.cache.loadLocalVisits();
-      const cached = await this.cache.loadPendingPromises();
+      const [visits, cached] = await Promise.all([
+        this.cache.loadLocalVisits(),
+        this.cache.loadPendingPromises(),
+      ]);
+      if (!this.isCurrentLoad(seq)) return;
+      this.localVisits = visits;
       if (cached) {
         this.pendingPromises = cached.data;
         this.lastSyncAt = cached.updatedAt;
+      } else {
+        this.pendingPromises = [];
       }
-      this.api.listPendingPromises().subscribe({
+      this.activeLoadSub = this.api.listPendingPromises().subscribe({
         next: async (res) => {
+          if (!this.isCurrentLoad(seq)) return;
           const items = res ?? [];
           this.pendingPromises = items;
+          this.loading = false;
           this.offlineFallback = false;
+          this.loadError = null;
           const saved = await this.cache.savePendingPromises(items);
-          this.lastSyncAt = saved.updatedAt;
+          if (this.isCurrentLoad(seq)) {
+            this.lastSyncAt = saved.updatedAt;
+          }
         },
-        error: () => {
-          this.offlineFallback = true;
-        },
+        error: (err) => this.handleLoadError(seq, err, 'Impossible de charger les promesses en cours.'),
       });
     } else if (this.activeSegment === 'cash') {
       const cached = await this.cache.loadPendingCash();
+      if (!this.isCurrentLoad(seq)) return;
       if (cached) {
         this.pendingCash = cached.data;
         this.lastSyncAt = cached.updatedAt;
+      } else {
+        this.pendingCash = null;
       }
-      this.api.getPendingCash().subscribe({
+      this.activeLoadSub = this.api.getPendingCash().subscribe({
         next: async (res) => {
+          if (!this.isCurrentLoad(seq)) return;
           this.pendingCash = res;
+          this.loading = false;
           this.offlineFallback = false;
+          this.loadError = null;
           const saved = await this.cache.savePendingCash(res);
-          this.lastSyncAt = saved.updatedAt;
+          if (this.isCurrentLoad(seq)) {
+            this.lastSyncAt = saved.updatedAt;
+          }
         },
-        error: () => {
-          this.offlineFallback = true;
-        },
+        error: (err) => this.handleLoadError(seq, err, 'Impossible de charger le solde caisse RM.'),
       });
-    } else if (this.activeSegment === 'gaps') {
-      await this.loadGaps();
     } else if (this.activeSegment === 'tontine') {
       const cached = await this.cache.loadTontineEnrolments();
+      if (!this.isCurrentLoad(seq)) return;
       if (cached) {
         this.enrolments = cached.data;
         this.lastSyncAt = cached.updatedAt;
+      } else {
+        this.enrolments = [];
       }
-      this.api.listTontineEnrolments().subscribe({
+      this.activeLoadSub = this.api.listTontineEnrolments().subscribe({
         next: async (res) => {
+          if (!this.isCurrentLoad(seq)) return;
           const items = res ?? [];
           this.enrolments = items;
+          this.loading = false;
           this.offlineFallback = false;
+          this.loadError = null;
           const saved = await this.cache.saveTontineEnrolments(items);
-          this.lastSyncAt = saved.updatedAt;
+          if (this.isCurrentLoad(seq)) {
+            this.lastSyncAt = saved.updatedAt;
+          }
         },
-        error: () => {
-          this.offlineFallback = true;
-        },
+        error: (err) => this.handleLoadError(seq, err, 'Impossible de charger les inscriptions tontine RM.'),
       });
     }
   }
 
   async saveVisit(): Promise<void> {
-    if (!this.visitCreditId) return;
+    if (!this.visitCreditId || this.savingVisit) return;
+    this.savingVisit = true;
     const localId = `visit_${this.visitCreditId}_${Date.now()}`;
     const payload = {
       creditId: this.visitCreditId,
@@ -500,18 +569,27 @@ export class RmHubPage implements OnInit {
       void this.loadSegment();
     } catch {
       await this.showToast("Erreur lors de l'enregistrement de la visite.");
+    } finally {
+      this.savingVisit = false;
     }
   }
 
   submitRemittance(): void {
-    if (!this.pendingCash) return;
+    if (!this.pendingCash || this.submittingRemittance) return;
+    this.submittingRemittance = true;
     this.api.submitCashRemittance(this.pendingCash.totalCashInHand, 'Soumis depuis mobile RM').subscribe({
       next: async () => {
+        this.submittingRemittance = false;
         await this.showToast('Bordereau soumis à la caisse agence.');
         void this.loadSegment();
       },
-      error: async () => {
-        await this.showToast('Impossible de soumettre le bordereau (réseau requis).');
+      error: async (err) => {
+        this.submittingRemittance = false;
+        await this.showToast(
+          this.isNetworkOfflineError(err)
+            ? 'Réseau requis pour soumettre le bordereau à la caisse.'
+            : (err?.error?.message || 'Impossible de soumettre le bordereau.')
+        );
       },
     });
   }
@@ -548,8 +626,8 @@ export class RmHubPage implements OnInit {
                 void this.showToast("Demande d'annulation transmise au gestionnaire.");
                 void this.loadSegment();
               },
-              error: () => {
-                void this.showToast("Impossible d'envoyer la demande d'annulation.");
+              error: (err) => {
+                void this.showToast(err?.error?.message || "Impossible d'envoyer la demande d'annulation.");
               },
             });
             return true;
@@ -578,8 +656,8 @@ export class RmHubPage implements OnInit {
                 void this.showToast('Écart escaladé au gestionnaire.');
                 void this.loadGaps();
               },
-              error: () => {
-                void this.showToast("L'escalade a échoué.");
+              error: (err) => {
+                void this.showToast(err?.error?.message || "L'escalade a échoué.");
               },
             });
             return true;
@@ -591,7 +669,10 @@ export class RmHubPage implements OnInit {
   }
 
   createEnrolment(): void {
-    if (!this.tontineClientId || !this.tontineCommercial.trim() || !this.tontineDailyStake) return;
+    if (!this.tontineClientId || !this.tontineCommercial.trim() || !this.tontineDailyStake || this.submittingEnrolment) {
+      return;
+    }
+    this.submittingEnrolment = true;
     this.api
       .createTontineEnrolment({
         clientId: this.tontineClientId,
@@ -601,16 +682,64 @@ export class RmHubPage implements OnInit {
       })
       .subscribe({
         next: async () => {
+          this.submittingEnrolment = false;
           this.tontineClientId = null;
           this.tontineDailyStake = null;
           this.tontineNote = '';
           await this.showToast('Inscription tontine transmise au commercial.');
           void this.loadSegment();
         },
-        error: async () => {
-          await this.showToast("Impossible d'enregistrer l'inscription tontine.");
+        error: async (err) => {
+          this.submittingEnrolment = false;
+          await this.showToast(
+            this.isNetworkOfflineError(err)
+              ? "Réseau requis pour enregistrer l'inscription tontine."
+              : (err?.error?.message || "Impossible d'enregistrer l'inscription tontine.")
+          );
         },
       });
+  }
+
+  private beginLoad(): number {
+    this.cancelActiveLoad();
+    this.loadSeq += 1;
+    this.loading = true;
+    this.offlineFallback = false;
+    this.loadError = null;
+    this.lastSyncAt = null;
+    return this.loadSeq;
+  }
+
+  private isCurrentLoad(seq: number): boolean {
+    return !this.destroyed && seq === this.loadSeq;
+  }
+
+  private cancelActiveLoad(): void {
+    if (this.activeLoadSub) {
+      this.activeLoadSub.unsubscribe();
+      this.activeLoadSub = null;
+    }
+  }
+
+  private handleLoadError(seq: number, err: unknown, fallbackMessage: string): void {
+    if (!this.isCurrentLoad(seq)) return;
+    this.loading = false;
+    if (this.isNetworkOfflineError(err)) {
+      this.offlineFallback = true;
+      this.loadError = null;
+    } else {
+      this.offlineFallback = false;
+      const serverMsg = (err as { error?: { message?: string } })?.error?.message;
+      this.loadError = serverMsg || fallbackMessage;
+    }
+  }
+
+  private isNetworkOfflineError(err: unknown): boolean {
+    const status = (err as { status?: number })?.status;
+    if (status === 0) {
+      return true;
+    }
+    return typeof navigator !== 'undefined' && navigator.onLine === false;
   }
 
   private async showToast(message: string): Promise<void> {

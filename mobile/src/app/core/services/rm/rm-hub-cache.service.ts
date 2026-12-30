@@ -5,22 +5,15 @@ import {
   RmCarnetGapItem,
   RmFieldVisitPayload,
   RmPendingCashView,
+  RmPendingPromiseItem,
   RmTontineEnrolmentItem,
 } from './rm-hub-api.service';
+
+export type { RmPendingPromiseItem } from './rm-hub-api.service';
 
 export interface RmCachedSnapshot<T> {
   updatedAt: string;
   data: T;
-}
-
-export interface RmPendingPromiseItem {
-  id: number;
-  creditId: number;
-  clientName: string;
-  creditReference: string;
-  promisedAmount: number;
-  dueDate: string;
-  status: string;
 }
 
 export interface RmLocalVisitEntry {
@@ -41,7 +34,8 @@ const MAX_LOCAL_VISITS = 50;
 
 /**
  * Miroir SQLite local-first (table `rm_scope` gérée par `RmLocalStore`) pour l'Espace RM Complet.
- * Toutes les clés sont isolées par l'utilisateur connecté (`AuthService.currentUser.username`).
+ * Toutes les clés sont strictement isolées par l'utilisateur connecté (`AuthService.currentUser.username`).
+ * Si aucun utilisateur n'est connecté, aucune lecture/écriture n'est effectuée afin d'éviter toute fuite.
  */
 @Injectable({ providedIn: 'root' })
 export class RmHubCacheService {
@@ -50,8 +44,15 @@ export class RmHubCacheService {
     private readonly auth: AuthService
   ) {}
 
-  private scopeKey(suffix: string): string {
-    const username = (this.auth.currentUser?.username || 'anonymous').trim().toLowerCase();
+  watchRestore(reload: () => Promise<void>): void {
+    this.store.watchRestore(reload);
+  }
+
+  private scopeKey(suffix: string): string | null {
+    const username = this.auth.currentUser?.username?.trim().toLowerCase();
+    if (!username) {
+      return null;
+    }
     return `rm_hub:${username}:${suffix}`;
   }
 
@@ -109,12 +110,36 @@ export class RmHubCacheService {
     return next;
   }
 
+  async markLocalVisitsSynced(syncedLocalIds: Iterable<string>): Promise<RmLocalVisitEntry[]> {
+    const idSet = new Set(syncedLocalIds);
+    const existing = await this.loadLocalVisits();
+    if (!idSet.size || !existing.length) {
+      return existing;
+    }
+    let changed = false;
+    const next = existing.map((entry) => {
+      if (entry.status !== 'online' && idSet.has(entry.localId)) {
+        changed = true;
+        return { ...entry, status: 'online' as const };
+      }
+      return entry;
+    });
+    if (changed) {
+      await this.writeSnapshot('local_visits', next);
+    }
+    return next;
+  }
+
   private async readSnapshot<T>(suffix: string): Promise<RmCachedSnapshot<T> | null> {
-    const raw = await this.store.loadScope(this.scopeKey(suffix));
-    if (!raw) {
+    const key = this.scopeKey(suffix);
+    if (!key) {
       return null;
     }
     try {
+      const raw = await this.store.loadScope(key);
+      if (!raw) {
+        return null;
+      }
       const parsed = JSON.parse(raw) as RmCachedSnapshot<T>;
       if (!parsed || typeof parsed !== 'object' || !('data' in parsed)) {
         return null;
@@ -130,7 +155,15 @@ export class RmHubCacheService {
       updatedAt: new Date().toISOString(),
       data,
     };
-    await this.store.saveScope(this.scopeKey(suffix), JSON.stringify(snapshot));
+    const key = this.scopeKey(suffix);
+    if (!key) {
+      return snapshot;
+    }
+    try {
+      await this.store.saveScope(key, JSON.stringify(snapshot));
+    } catch {
+      // Dégradation silencieuse : l'état mémoire reste cohérent si SQLite est indisponible.
+    }
     return snapshot;
   }
 }
