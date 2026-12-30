@@ -596,16 +596,22 @@ export class SyncApplierService {
           for (const it of items) {
             stmts.push({
               statement: `INSERT INTO tontine_delivery_items (
-                id, tontineDeliveryId, articleId, quantity, unitPrice, totalPrice, substitutedFromArticleId
-              ) VALUES (?, ?, ?, ?, ?, ?, ?)
+                id, tontineDeliveryId, articleId, quantity, unitPrice, totalPrice, substitutedFromArticleId,
+                salePackMode, packCount, unitsPerPack, packLabel
+              ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
               ON CONFLICT(id) DO UPDATE SET
                 quantity = excluded.quantity,
                 unitPrice = excluded.unitPrice,
-                totalPrice = excluded.totalPrice`,
+                totalPrice = excluded.totalPrice,
+                salePackMode = excluded.salePackMode,
+                packCount = excluded.packCount,
+                unitsPerPack = excluded.unitsPerPack,
+                packLabel = excluded.packLabel`,
               values: [
                 it.uid ?? generateUuidV7(), record.uid, it.articleUid ?? null,
                 it.quantity ?? 0, it.unitPrice ?? 0, it.totalPrice ?? 0,
-                it.substitutedFromArticleId ?? null
+                it.substitutedFromArticleId ?? null,
+                it.salePackMode ?? null, it.packCount ?? null, it.unitsPerPack ?? null, it.packLabel ?? null
               ]
             });
           }
