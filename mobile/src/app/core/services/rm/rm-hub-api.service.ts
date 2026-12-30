@@ -56,7 +56,7 @@ export interface RmTontineEnrolmentItem {
 
 @Injectable({ providedIn: 'root' })
 export class RmHubApiService {
-  private readonly apiBase = environment.apiUrl;
+  private readonly apiBase = `${environment.apiUrl}/api`;
 
   constructor(
     private readonly http: HttpClient,
@@ -96,10 +96,39 @@ export class RmHubApiService {
       .pipe(map((r) => r.data));
   }
 
+  requestOperationCancel(operationId: number, reason: string): Observable<unknown> {
+    return this.http
+      .post<{ data: unknown }>(`${this.apiBase}/v2/recovery/operations/${operationId}/cancel-request`, { reason })
+      .pipe(map((r) => r.data));
+  }
+
   downloadOperationReceiptPdf(operationId: number): Observable<Blob> {
     return this.http.get(`${this.apiBase}/v2/recovery/operations/${operationId}/receipt/pdf`, {
       responseType: 'blob',
     });
+  }
+
+  listPendingPromises(): Observable<Array<{
+    id: number;
+    creditId: number;
+    clientName: string;
+    creditReference: string;
+    promisedAmount: number;
+    dueDate: string;
+    status: string;
+  }>> {
+    const params = new HttpParams().set('status', 'PENDING').set('size', '20');
+    return this.http
+      .get<{ data?: { content?: Array<{
+        id: number;
+        creditId: number;
+        clientName: string;
+        creditReference: string;
+        promisedAmount: number;
+        dueDate: string;
+        status: string;
+      }> } }>(`${this.apiBase}/v2/recovery/promises`, { params })
+      .pipe(map((r) => r.data?.content ?? []));
   }
 
   listTontineEnrolments(): Observable<RmTontineEnrolmentItem[]> {

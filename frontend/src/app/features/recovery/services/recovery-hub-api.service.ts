@@ -30,8 +30,8 @@ interface ApiEnvelope<T> {
 @Injectable({ providedIn: 'root' })
 export class RecoveryHubApiService {
   private readonly http = inject(HttpClient);
-  private readonly baseV2 = `${environment.apiUrl}/v2/recovery`;
-  private readonly baseV1 = `${environment.apiUrl}/v1/recovery-manager`;
+  private readonly baseV2 = `${environment.apiUrl}/api/v2/recovery`;
+  private readonly baseV1 = `${environment.apiUrl}/api/v1/recovery-manager`;
 
   getAging(commercialUsername?: string, locality?: string): Observable<AgingSummaryView> {
     let params = new HttpParams();
@@ -96,6 +96,24 @@ export class RecoveryHubApiService {
     return this.http
       .post<ApiEnvelope<VisitView>>(`${this.baseV2}/visits`, request)
       .pipe(map((r) => r.data));
+  }
+
+  getVisitsForCredit(creditId: number): Observable<VisitView[]> {
+    return this.http
+      .get<ApiEnvelope<VisitView[]>>(`${this.baseV2}/credits/${creditId}/visits`)
+      .pipe(map((r) => r.data ?? []));
+  }
+
+  getPromisesForCredit(creditId: number): Observable<PromiseView[]> {
+    return this.http
+      .get<ApiEnvelope<PromiseView[]>>(`${this.baseV2}/credits/${creditId}/promises`)
+      .pipe(map((r) => r.data ?? []));
+  }
+
+  getCaseForCredit(creditId: number): Observable<CaseStatusView | null> {
+    return this.http
+      .get<ApiEnvelope<CaseStatusView | null>>(`${this.baseV2}/cases/${creditId}`)
+      .pipe(map((r) => r.data ?? null));
   }
 
   searchPromises(status?: RecoveryPromiseStatus, page = 0, size = 30): Observable<PageResult<PromiseView>> {

@@ -29,7 +29,7 @@ public class CarnetEcartController {
     private final CarnetEcartDecisionService decisionService;
 
     @GetMapping
-    @PreAuthorize("hasAnyRole('PROMOTER','RECOVERY_MANAGER','GESTIONNAIRE','ADMIN','SUPER_ADMIN','ROOT')")
+    @PreAuthorize("hasAnyRole('PROMOTER','RECOVERY_MANAGER','GESTIONNAIRE','ADMIN','SUPER_ADMIN','ROOT') or @recoveryReportAccess.canWork()")
     public ResponseEntity<List<CarnetEcartItemDto>> list(
             @RequestParam(required = false, defaultValue = "PENDING") String queue,
             @RequestParam(required = false) CarnetEcartDomain domain,
@@ -52,7 +52,7 @@ public class CarnetEcartController {
     }
 
     @PostMapping("/{decisionId}/escalate")
-    @PreAuthorize("hasAnyRole('RECOVERY_MANAGER','GESTIONNAIRE','ADMIN','SUPER_ADMIN','ROOT')")
+    @PreAuthorize("hasAnyRole('RECOVERY_MANAGER','GESTIONNAIRE','ADMIN','SUPER_ADMIN','ROOT') or @recoveryReportAccess.canWork()")
     public ResponseEntity<CarnetEcartOutcomeDto> escalate(
             @PathVariable Long decisionId,
             @RequestBody(required = false) CarnetEcartKeysRequest request) {

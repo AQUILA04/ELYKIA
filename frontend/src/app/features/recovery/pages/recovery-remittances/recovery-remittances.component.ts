@@ -1,17 +1,17 @@
-import { CommonModule, DecimalPipe } from '@angular/common';
+import { CommonModule, DatePipe, DecimalPipe } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { forkJoin, of } from 'rxjs';
+import { Observable, forkJoin, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
-import { AlertService } from '@core/services/alert.service';
+import { AlertService } from '@shared/service/alert.service';
 import { RecoveryHubApiService } from '../../services/recovery-hub-api.service';
 import { CancelRequestView, PendingBalanceView, RemittanceView } from '../../models/recovery.models';
 
 @Component({
   selector: 'app-recovery-remittances',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, DecimalPipe],
+  imports: [CommonModule, FormsModule, RouterLink, DecimalPipe, DatePipe],
   styleUrls: ['../../styles/_recovery-hub.scss'],
   template: `
     <div class="recovery-page">
@@ -99,6 +99,13 @@ import { CancelRequestView, PendingBalanceView, RemittanceView } from '../../mod
                   <td>{{ op.amountCollected | number:'1.0-0' }} F</td>
                   <td>
                     <button type="button" class="btn-secondary" (click)="downloadOpReceipt(op.id)">Reçu PDF</button>
+                    <button type="button" class="btn-secondary" (click)="startCancel(op.id)">Demander annulation</button>
+                    @if (cancelOperationId() === op.id) {
+                      <div class="form-grid">
+                        <input type="text" [(ngModel)]="cancelReason" placeholder="Motif de l'annulation (obligatoire)" />
+                        <button type="button" class="btn-primary" (click)="submitCancel(op.id)" [disabled]="submitting()">Envoyer</button>
+                      </div>
+                    }
                   </td>
                 </tr>
               }
@@ -123,6 +130,7 @@ import { CancelRequestView, PendingBalanceView, RemittanceView } from '../../mod
                 <th>Statut</th>
                 <th>Code reçu</th>
                 <th>PDF</th>
+                <th>Validation caisse</th>
               </tr>
             </thead>
             <tbody>
@@ -149,12 +157,71 @@ import { CancelRequestView, PendingBalanceView, RemittanceView } from '../../mod
                   <td>
                     <button type="button" class="btn-secondary" (click)="downloadRemittancePdf(rem.id)">Bordereau</button>
                   </td>
+                  <td>
+                    @if (rem.status === 'SUBMITTED') {
+                      <input type="number" [ngModel]="receivedFor(rem)" (ngModelChange)="receivedAmounts[rem.id] = $event" placeholder="Montant reçu" />
+                      <input type="text" [ngModel]="decisionNotes[rem.id] || ''" (ngModelChange)="decisionNotes[rem.id] = $event" placeholder="Note / motif" />
+                      <button type="button" class="btn-primary" (click)="validate(rem)" [disabled]="submitting()">Valider</button>
+                      <button type="button" class="btn-secondary" (click)="reject(rem)" [disabled]="submitting()">Rejeter</button>
+                    } @else {
+                      —
+                    }
+                  </td>
                 </tr>
               }
             </tbody>
           </table>
         } @else {
           <div class="empty-state">Aucun bordereau de remise enregistré.</div>
+        }
+      </section>
+
+      <section class="panel-card">
+        <h2>Demandes d'annulation de reçus</h2>
+        @if (cancelRequests().length) {
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Crédit / Client</th>
+                <th>Montant</th>
+                <th>Demandeur</th>
+                <th>Motif</th>
+                <th>Statut</th>
+                <th>Décision</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (req of cancelRequests(); track req.id) {
+                <tr>
+                  <td>{{ req.requestedAt | date:'dd/MM/yyyy HH:mm' }}</td>
+                  <td><strong>{{ req.creditReference }}</strong><br /><small>{{ req.clientName }}</small></td>
+                  <td>{{ req.amountCollected | number:'1.0-0' }} F</td>
+                  <td>{{ req.requestedBy }}</td>
+                  <td>{{ req.reason }}</td>
+                  <td>
+                    <span
+                      class="badge"
+                      [class.badge-success]="req.status === 'APPROVED'"
+                      [class.badge-warning]="req.status === 'PENDING'"
+                      [class.badge-danger]="req.status === 'REJECTED'"
+                    >{{ req.status }}</span>
+                  </td>
+                  <td>
+                    @if (req.status === 'PENDING') {
+                      <input type="text" [ngModel]="decisionNotes['c' + req.id] || ''" (ngModelChange)="decisionNotes['c' + req.id] = $event" placeholder="Note de décision" />
+                      <button type="button" class="btn-primary" (click)="decideCancel(req, true)" [disabled]="submitting()">Approuver</button>
+                      <button type="button" class="btn-secondary" (click)="decideCancel(req, false)" [disabled]="submitting()">Rejeter</button>
+                    } @else {
+                      {{ req.decidedBy }} — {{ req.decisionNote || '' }}
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        } @else {
+          <div class="empty-state">Aucune demande d'annulation.</div>
         }
       </section>
     </div>
@@ -170,8 +237,71 @@ export class RecoveryRemittancesComponent implements OnInit {
   readonly remittances = signal<RemittanceView[]>([]);
   readonly cancelRequests = signal<CancelRequestView[]>([]);
 
+  readonly cancelOperationId = signal<number | null>(null);
+
   declaredAmount = 0;
   remittanceNote = '';
+  cancelReason = '';
+  receivedAmounts: Record<number, number> = {};
+  decisionNotes: Record<string, string> = {};
+
+  receivedFor(rem: RemittanceView): number {
+    return this.receivedAmounts[rem.id] ?? rem.declaredAmount;
+  }
+
+  startCancel(operationId: number): void {
+    this.cancelReason = '';
+    this.cancelOperationId.set(this.cancelOperationId() === operationId ? null : operationId);
+  }
+
+  submitCancel(operationId: number): void {
+    const reason = this.cancelReason.trim();
+    if (!reason) {
+      this.alert.showError("Le motif de l'annulation est obligatoire.");
+      return;
+    }
+    this.runAction(this.api.requestOperationCancel(operationId, reason), "Demande d'annulation transmise au gestionnaire.", () =>
+      this.cancelOperationId.set(null),
+    );
+  }
+
+  validate(rem: RemittanceView): void {
+    this.runAction(
+      this.api.validateRemittance(rem.id, this.receivedFor(rem), this.decisionNotes[rem.id] || undefined),
+      'Remise validée par la caisse.',
+    );
+  }
+
+  reject(rem: RemittanceView): void {
+    const reason = (this.decisionNotes[rem.id] || '').trim();
+    if (!reason) {
+      this.alert.showError('Un motif est obligatoire pour rejeter une remise.');
+      return;
+    }
+    this.runAction(this.api.rejectRemittance(rem.id, reason), 'Remise rejetée.');
+  }
+
+  decideCancel(req: CancelRequestView, approve: boolean): void {
+    const note = this.decisionNotes['c' + req.id] || undefined;
+    const call = approve ? this.api.approveCancelRequest(req.id, note) : this.api.rejectCancelRequest(req.id, note);
+    this.runAction(call, approve ? 'Annulation approuvée : encaissement extourné.' : 'Demande rejetée.');
+  }
+
+  private runAction(call: Observable<unknown>, successMessage: string, after?: () => void): void {
+    this.submitting.set(true);
+    call.subscribe({
+      next: () => {
+        this.submitting.set(false);
+        this.alert.showSuccess(successMessage);
+        after?.();
+        this.load();
+      },
+      error: (err) => {
+        this.submitting.set(false);
+        this.alert.showError(err?.error?.message || "L'opération a échoué (droits ou état invalide).");
+      },
+    });
+  }
 
   ngOnInit(): void {
     this.load();

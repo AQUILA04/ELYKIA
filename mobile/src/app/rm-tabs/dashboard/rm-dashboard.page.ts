@@ -209,6 +209,13 @@ export class RmDashboardPage implements OnInit, OnDestroy {
     await modal.onDidDismiss();
   }
 
+  openVisit(item: RmCreditLate, event?: Event): void {
+    event?.stopPropagation();
+    void this.router.navigate(['/rm-tabs/hub'], {
+      queryParams: { segment: 'visit', creditId: item.id }
+    });
+  }
+
   async toggleCreditCarnet(item: RmCreditLate, event?: Event): Promise<void> {
     event?.stopPropagation();
     const next = !item.carnetVerified;

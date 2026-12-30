@@ -36,6 +36,7 @@ class RecoveryManagerRemittanceServiceTest {
     @Mock private RecoveryManagerRemittanceRepository remittanceRepository;
     @Mock private RecoveryOperationCancelRequestRepository cancelRequestRepository;
     @Mock private UserService userService;
+    @Mock private com.optimize.elykia.sale.api.CreditRecoveryUseCase creditRecoveryUseCase;
     @Mock private AppNotificationFacade notificationFacade;
     @Mock private ApplicationEventPublisher eventPublisher;
 
@@ -46,7 +47,7 @@ class RecoveryManagerRemittanceServiceTest {
         Clock clock = Clock.fixed(Instant.parse("2026-12-30T10:00:00Z"), ZoneOffset.UTC);
         service = new RecoveryManagerRemittanceService(
                 operationRepository, remittanceRepository, cancelRequestRepository,
-                userService, notificationFacade, eventPublisher, new ObjectMapper(), clock);
+                userService, creditRecoveryUseCase, notificationFacade, eventPublisher, new ObjectMapper(), clock);
     }
 
     @Test
@@ -116,6 +117,7 @@ class RecoveryManagerRemittanceServiceTest {
         op.setId(10L);
         op.setCommercialUsername("COM001");
         op.setAmountCollected(8000.0);
+        op.setCreditTimelineId(77L);
         op.setStatus(RecoveryManagerOperationStatus.ACTIVE);
 
         when(cancelRequestRepository.findById(3L)).thenReturn(Optional.of(req));
@@ -126,6 +128,7 @@ class RecoveryManagerRemittanceServiceTest {
 
         assertThat(result.status()).isEqualTo(RmCancelRequestStatus.APPROVED);
         assertThat(op.getStatus()).isEqualTo(RecoveryManagerOperationStatus.CANCELLED);
+        verify(creditRecoveryUseCase).cancelRecovery(77L);
         verify(eventPublisher).publishEvent(any(RecoveryManagerCollectionEvent.class));
     }
 }

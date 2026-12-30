@@ -3,7 +3,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { forkJoin, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
-import { AlertService } from '@core/services/alert.service';
+import { AlertService } from '@shared/service/alert.service';
 import { RecoveryHubApiService } from '../../services/recovery-hub-api.service';
 import {
   AgingSummaryView,
@@ -126,18 +126,32 @@ import {
                   <th>Échéance</th>
                   <th>Restant</th>
                   <th>Alerte</th>
+                  <th>Actions</th>
                 </tr>
               </thead>
               <tbody>
                 @for (item of preDelinquency(); track item.creditId) {
                   <tr>
-                    <td><strong>{{ item.reference }}</strong></td>
+                    <td>
+                      <a [routerLink]="['/credit/details', item.creditId]">
+                        <strong>{{ item.reference }}</strong>
+                      </a>
+                    </td>
                     <td>{{ item.clientName }}</td>
                     <td>{{ item.quarter || '—' }}</td>
                     <td>{{ item.commercialUsername }}</td>
                     <td>{{ item.expectedEndDate }} (J-{{ item.daysToDue }})</td>
                     <td>{{ item.remainingAmount | number:'1.0-0' }} F</td>
                     <td><span class="badge badge-warning">{{ item.riskReason }}</span></td>
+                    <td>
+                      <a
+                        class="btn-secondary"
+                        [routerLink]="['/recovery/promises']"
+                        [queryParams]="{ creditId: item.creditId }"
+                      >
+                        Relancer / Promesse
+                      </a>
+                    </td>
                   </tr>
                 }
               </tbody>
@@ -160,6 +174,7 @@ import {
                   <th>Encours retard</th>
                   <th>Écarts carnet ouverts</th>
                   <th>Promesses cassées</th>
+                  <th>Action</th>
                 </tr>
               </thead>
               <tbody>
@@ -170,6 +185,15 @@ import {
                     <td>{{ row.lateRemainingAmount | number:'1.0-0' }} F</td>
                     <td>{{ row.pendingEcartsCount }}</td>
                     <td>{{ row.brokenPromisesCount }}</td>
+                    <td>
+                      <a
+                        class="btn-secondary"
+                        [routerLink]="['/recovery/tours']"
+                        [queryParams]="{ commercial: row.key }"
+                      >
+                        Planifier tournée
+                      </a>
+                    </td>
                   </tr>
                 }
               </tbody>
@@ -188,6 +212,7 @@ import {
                   <th>Localité</th>
                   <th>Crédits en retard</th>
                   <th>Encours retard</th>
+                  <th>Action</th>
                 </tr>
               </thead>
               <tbody>
@@ -196,6 +221,15 @@ import {
                     <td><strong>{{ row.label }}</strong></td>
                     <td>{{ row.lateCreditsCount }}</td>
                     <td>{{ row.lateRemainingAmount | number:'1.0-0' }} F</td>
+                    <td>
+                      <a
+                        class="btn-secondary"
+                        [routerLink]="['/recovery/tours']"
+                        [queryParams]="{ quarter: row.key }"
+                      >
+                        Planifier zone
+                      </a>
+                    </td>
                   </tr>
                 }
               </tbody>

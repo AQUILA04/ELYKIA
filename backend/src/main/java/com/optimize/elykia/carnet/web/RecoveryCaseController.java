@@ -28,8 +28,8 @@ import java.time.LocalDate;
 @CrossOrigin
 public class RecoveryCaseController {
 
-    private static final String RM_OR_MANAGER = "hasAnyRole('RECOVERY_MANAGER','GESTIONNAIRE','ADMIN','SUPER_ADMIN','ROOT')";
-    private static final String MANAGER_ONLY = "hasAnyRole('GESTIONNAIRE','ADMIN','SUPER_ADMIN','ROOT')";
+    private static final String RM_OR_MANAGER = "@recoveryReportAccess.canWork()";
+    private static final String MANAGER_ONLY = "@recoveryReportAccess.canSupervise()";
 
     private final RecoveryVisitAndPromiseService crmService;
 

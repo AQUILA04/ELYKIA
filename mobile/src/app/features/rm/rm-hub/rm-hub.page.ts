@@ -1,7 +1,34 @@
 import { CommonModule, DecimalPipe } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { IonicModule, ToastController } from '@ionic/angular';
+import { ActivatedRoute } from '@angular/router';
+import {
+  AlertController,
+  IonBackButton,
+  IonBadge,
+  IonButton,
+  IonButtons,
+  IonCard,
+  IonCardContent,
+  IonCardHeader,
+  IonCardSubtitle,
+  IonCardTitle,
+  IonContent,
+  IonHeader,
+  IonInput,
+  IonItem,
+  IonLabel,
+  IonList,
+  IonNote,
+  IonSegment,
+  IonSegmentButton,
+  IonSelect,
+  IonSelectOption,
+  IonTextarea,
+  IonTitle,
+  IonToolbar,
+  ToastController,
+} from '@ionic/angular';
 import {
   RmCarnetGapItem,
   RmHubApiService,
@@ -12,7 +39,34 @@ import {
 @Component({
   selector: 'app-rm-hub',
   standalone: true,
-  imports: [CommonModule, FormsModule, IonicModule, DecimalPipe],
+  imports: [
+    CommonModule,
+    FormsModule,
+    DecimalPipe,
+    IonBackButton,
+    IonBadge,
+    IonButton,
+    IonButtons,
+    IonCard,
+    IonCardContent,
+    IonCardHeader,
+    IonCardSubtitle,
+    IonCardTitle,
+    IonContent,
+    IonHeader,
+    IonInput,
+    IonItem,
+    IonLabel,
+    IonList,
+    IonNote,
+    IonSegment,
+    IonSegmentButton,
+    IonSelect,
+    IonSelectOption,
+    IonTextarea,
+    IonTitle,
+    IonToolbar,
+  ],
   template: `
     <ion-header>
       <ion-toolbar color="primary">
@@ -75,6 +129,25 @@ import {
             </ion-button>
           </ion-card-content>
         </ion-card>
+
+        @if (pendingPromises.length > 0) {
+          <ion-card>
+            <ion-card-header>
+              <ion-card-title>Promesses en cours ({{ pendingPromises.length }})</ion-card-title>
+            </ion-card-header>
+            <ion-list>
+              @for (p of pendingPromises; track p.id) {
+                <ion-item button (click)="prefillCredit(p.creditId)">
+                  <ion-label>
+                    <h3>{{ p.clientName }} ({{ p.creditReference }})</h3>
+                    <p>Échéance {{ p.dueDate }} · {{ p.promisedAmount | number:'1.0-0' }} FCFA</p>
+                  </ion-label>
+                  <ion-badge slot="end" color="warning">{{ p.status }}</ion-badge>
+                </ion-item>
+              }
+            </ion-list>
+          </ion-card>
+        }
       }
 
       @if (activeSegment === 'cash') {
@@ -101,9 +174,39 @@ import {
             }
           </ion-card-content>
         </ion-card>
+
+        @if ((pendingCash?.operations?.length ?? 0) > 0) {
+          <ion-card>
+            <ion-card-header>
+              <ion-card-title>Encaissements non remis &amp; Reçus</ion-card-title>
+            </ion-card-header>
+            <ion-list>
+              @for (op of pendingCash!.operations; track op.id) {
+                <ion-item>
+                  <ion-label>
+                    <h3>{{ op.clientName }} — {{ op.amountCollected | number:'1.0-0' }} F</h3>
+                    <p>{{ op.operationDate }} · {{ op.commercialUsername }} · {{ op.receiptNumber || op.reference }}</p>
+                    @if (op.authenticityCode) {
+                      <p>Code reçu : <strong>{{ op.authenticityCode }}</strong></p>
+                    }
+                  </ion-label>
+                  <ion-button slot="end" fill="outline" size="small" (click)="downloadReceipt(op.id)">Reçu</ion-button>
+                  <ion-button slot="end" fill="clear" color="danger" size="small" (click)="requestCancel(op.id)">Annuler</ion-button>
+                </ion-item>
+              }
+            </ion-list>
+          </ion-card>
+        }
       }
 
       @if (activeSegment === 'gaps') {
+        <ion-segment [(ngModel)]="gapQueue" (ionChange)="loadGaps()" class="ion-margin-bottom">
+          <ion-segment-button value="PENDING"><ion-label>Attente</ion-label></ion-segment-button>
+          <ion-segment-button value="REJECTED"><ion-label>Rejetés</ion-label></ion-segment-button>
+          <ion-segment-button value="ESCALATED"><ion-label>Escaladés</ion-label></ion-segment-button>
+          <ion-segment-button value="ACCEPTED"><ion-label>Acceptés</ion-label></ion-segment-button>
+        </ion-segment>
+
         <ion-list>
           @for (gap of gaps; track gap.key) {
             <ion-item>
@@ -114,7 +217,15 @@ import {
                   <p>Rejet : {{ gap.rejectionNote }}</p>
                 }
               </ion-label>
-              <ion-badge slot="end" [color]="gap.status === 'REJECTED' ? 'danger' : 'warning'">{{ gap.status }}</ion-badge>
+              @if (gap.status === 'REJECTED' && !gap.escalated && gap.decisionId) {
+                <ion-button slot="end" size="small" color="warning" (click)="escalateGap(gap)">
+                  Escalader
+                </ion-button>
+              } @else {
+                <ion-badge slot="end" [color]="gap.status === 'REJECTED' ? 'danger' : 'warning'">
+                  {{ gap.escalated ? 'ESCALADÉ' : gap.status }}
+                </ion-badge>
+              }
             </ion-item>
           } @empty {
             <ion-item><ion-label>Aucun écart de carnet à afficher.</ion-label></ion-item>
@@ -123,6 +234,34 @@ import {
       }
 
       @if (activeSegment === 'tontine') {
+        <ion-card>
+          <ion-card-header>
+            <ion-card-title>Nouvelle inscription tontine (RM)</ion-card-title>
+          </ion-card-header>
+          <ion-card-content>
+            <ion-item>
+              <ion-input label="ID Client" labelPlacement="stacked" type="number" [(ngModel)]="tontineClientId"></ion-input>
+            </ion-item>
+            <ion-item>
+              <ion-input label="Commercial destinataire" labelPlacement="stacked" [(ngModel)]="tontineCommercial"></ion-input>
+            </ion-item>
+            <ion-item>
+              <ion-input label="Mise journalière (FCFA)" labelPlacement="stacked" type="number" [(ngModel)]="tontineDailyStake"></ion-input>
+            </ion-item>
+            <ion-item>
+              <ion-input label="Note" labelPlacement="stacked" [(ngModel)]="tontineNote"></ion-input>
+            </ion-item>
+            <ion-button
+              expand="block"
+              class="ion-margin-top"
+              (click)="createEnrolment()"
+              [disabled]="!tontineClientId || !tontineCommercial || !tontineDailyStake"
+            >
+              Inscrire et transmettre au commercial
+            </ion-button>
+          </ion-card-content>
+        </ion-card>
+
         <ion-list>
           @for (enr of enrolments; track enr.memberId) {
             <ion-item>
@@ -145,6 +284,7 @@ import {
 })
 export class RmHubPage implements OnInit {
   activeSegment: 'visit' | 'cash' | 'gaps' | 'tontine' = 'visit';
+  gapQueue: 'PENDING' | 'REJECTED' | 'ESCALATED' | 'ACCEPTED' = 'PENDING';
 
   visitCreditId: number | null = null;
   visitChannel: 'FIELD_VISIT' | 'PHONE_CALL' | 'WHATSAPP' | 'SMS' = 'FIELD_VISIT';
@@ -153,16 +293,40 @@ export class RmHubPage implements OnInit {
   promiseDueDate = new Date().toISOString().slice(0, 10);
   visitNote = '';
 
+  tontineClientId: number | null = null;
+  tontineCommercial = '';
+  tontineDailyStake: number | null = null;
+  tontineNote = '';
+
+  pendingPromises: Array<{
+    id: number;
+    creditId: number;
+    clientName: string;
+    creditReference: string;
+    promisedAmount: number;
+    dueDate: string;
+    status: string;
+  }> = [];
   pendingCash: RmPendingCashView | null = null;
   gaps: RmCarnetGapItem[] = [];
   enrolments: RmTontineEnrolmentItem[] = [];
 
   constructor(
     private readonly api: RmHubApiService,
+    private readonly route: ActivatedRoute,
+    private readonly alertCtrl: AlertController,
     private readonly toastCtrl: ToastController
   ) {}
 
   ngOnInit(): void {
+    const seg = this.route.snapshot.queryParamMap.get('segment');
+    if (seg === 'visit' || seg === 'cash' || seg === 'gaps' || seg === 'tontine') {
+      this.activeSegment = seg;
+    }
+    const creditId = Number(this.route.snapshot.queryParamMap.get('creditId'));
+    if (Number.isFinite(creditId) && creditId > 0) {
+      this.visitCreditId = creditId;
+    }
     this.loadSegment();
   }
 
@@ -170,11 +334,24 @@ export class RmHubPage implements OnInit {
     this.loadSegment();
   }
 
+  prefillCredit(creditId: number): void {
+    this.visitCreditId = creditId;
+  }
+
+  loadGaps(): void {
+    this.api.getMyCarnetGaps(this.gapQueue).subscribe({
+      next: (res) => (this.gaps = res ?? []),
+      error: () => {},
+    });
+  }
+
   private loadSegment(): void {
-    if (this.activeSegment === 'cash') {
+    if (this.activeSegment === 'visit') {
+      this.api.listPendingPromises().subscribe({ next: (res) => (this.pendingPromises = res ?? []), error: () => {} });
+    } else if (this.activeSegment === 'cash') {
       this.api.getPendingCash().subscribe({ next: (res) => (this.pendingCash = res), error: () => {} });
     } else if (this.activeSegment === 'gaps') {
-      this.api.getMyCarnetGaps('PENDING').subscribe({ next: (res) => (this.gaps = res ?? []), error: () => {} });
+      this.loadGaps();
     } else if (this.activeSegment === 'tontine') {
       this.api.listTontineEnrolments().subscribe({ next: (res) => (this.enrolments = res ?? []), error: () => {} });
     }
@@ -198,6 +375,7 @@ export class RmHubPage implements OnInit {
           ? 'Visite synchronisée avec le serveur.'
           : 'Visite enregistrée hors ligne (file Sync v2).'
       );
+      this.loadSegment();
     } catch {
       await this.showToast("Erreur lors de l'enregistrement de la visite.");
     }
@@ -214,6 +392,103 @@ export class RmHubPage implements OnInit {
         await this.showToast('Impossible de soumettre le bordereau (réseau requis).');
       },
     });
+  }
+
+  downloadReceipt(operationId: number): void {
+    this.api.downloadOperationReceiptPdf(operationId).subscribe({
+      next: (blob) => {
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `recu_recouvrement_${operationId}.pdf`;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      },
+      error: () => {
+        void this.showToast('Impossible de télécharger le reçu PDF.');
+      },
+    });
+  }
+
+  async requestCancel(operationId: number): Promise<void> {
+    const alert = await this.alertCtrl.create({
+      header: "Demande d'annulation",
+      inputs: [{ name: 'reason', type: 'text', placeholder: 'Motif obligatoire' }],
+      buttons: [
+        { text: 'Fermer', role: 'cancel' },
+        {
+          text: 'Envoyer',
+          handler: (data) => {
+            const reason = String(data?.reason ?? '').trim();
+            if (!reason) return false;
+            this.api.requestOperationCancel(operationId, reason).subscribe({
+              next: () => {
+                void this.showToast("Demande d'annulation transmise au gestionnaire.");
+                this.loadSegment();
+              },
+              error: () => {
+                void this.showToast("Impossible d'envoyer la demande d'annulation.");
+              },
+            });
+            return true;
+          },
+        },
+      ],
+    });
+    await alert.present();
+  }
+
+  async escalateGap(gap: RmCarnetGapItem): Promise<void> {
+    if (!gap.decisionId) return;
+    const decisionId = gap.decisionId;
+    const alert = await this.alertCtrl.create({
+      header: 'Escalader au gestionnaire',
+      inputs: [{ name: 'note', type: 'text', placeholder: "Motif de l'escalade (obligatoire)" }],
+      buttons: [
+        { text: 'Annuler', role: 'cancel' },
+        {
+          text: 'Escalader',
+          handler: (data) => {
+            const note = String(data?.note ?? '').trim();
+            if (!note) return false;
+            this.api.escalateCarnetGap(decisionId, note).subscribe({
+              next: () => {
+                void this.showToast('Écart escaladé au gestionnaire.');
+                this.loadGaps();
+              },
+              error: () => {
+                void this.showToast("L'escalade a échoué.");
+              },
+            });
+            return true;
+          },
+        },
+      ],
+    });
+    await alert.present();
+  }
+
+  createEnrolment(): void {
+    if (!this.tontineClientId || !this.tontineCommercial.trim() || !this.tontineDailyStake) return;
+    this.api
+      .createTontineEnrolment({
+        clientId: this.tontineClientId,
+        commercialUsername: this.tontineCommercial.trim(),
+        dailyStake: this.tontineDailyStake,
+        note: this.tontineNote.trim() || undefined,
+      })
+      .subscribe({
+        next: async () => {
+          this.tontineClientId = null;
+          this.tontineDailyStake = null;
+          this.tontineNote = '';
+          await this.showToast('Inscription tontine transmise au commercial.');
+          this.loadSegment();
+        },
+        error: async () => {
+          await this.showToast("Impossible d'enregistrer l'inscription tontine.");
+        },
+      });
   }
 
   private async showToast(message: string): Promise<void> {

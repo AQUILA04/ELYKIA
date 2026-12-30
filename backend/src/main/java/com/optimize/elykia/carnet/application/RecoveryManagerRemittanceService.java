@@ -12,6 +12,7 @@ import com.optimize.elykia.carnet.domain.RecoveryOperationCancelRequest;
 import com.optimize.elykia.carnet.domain.RmCancelRequestStatus;
 import com.optimize.elykia.carnet.domain.RmRemittanceStatus;
 import com.optimize.elykia.carnet.event.RecoveryManagerCollectionEvent;
+import com.optimize.elykia.sale.api.CreditRecoveryUseCase;
 import com.optimize.elykia.carnet.infrastructure.persistence.RecoveryManagerOperationRepository;
 import com.optimize.elykia.carnet.infrastructure.persistence.RecoveryManagerRemittanceRepository;
 import com.optimize.elykia.carnet.infrastructure.persistence.RecoveryOperationCancelRequestRepository;
@@ -54,6 +55,7 @@ public class RecoveryManagerRemittanceService {
     private final RecoveryManagerRemittanceRepository remittanceRepository;
     private final RecoveryOperationCancelRequestRepository cancelRequestRepository;
     private final UserService userService;
+    private final CreditRecoveryUseCase creditRecoveryUseCase;
     private final AppNotificationFacade notificationFacade;
     private final ApplicationEventPublisher eventPublisher;
     private final ObjectMapper objectMapper;
@@ -269,6 +271,10 @@ public class RecoveryManagerRemittanceService {
 
         LocalDateTime now = LocalDateTime.now(clock);
         String actor = currentUsername();
+        // Extourne comptable réelle : timeline soft-deleted, solde crédit rouvert, reliquats restitués.
+        if (op.getCreditTimelineId() != null) {
+            creditRecoveryUseCase.cancelRecovery(op.getCreditTimelineId());
+        }
         op.setStatus(RecoveryManagerOperationStatus.CANCELLED);
         op.setCancelledAt(now);
         op.setCancelledBy(actor);

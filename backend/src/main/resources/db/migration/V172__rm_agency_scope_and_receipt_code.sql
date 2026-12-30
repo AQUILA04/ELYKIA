@@ -32,11 +32,11 @@ ALTER TABLE public.recovery_field_day_plan
     ADD COLUMN IF NOT EXISTS agency_id BIGINT;
 
 UPDATE public.recovery_field_day_plan p
-SET agency_id = u.agency_id
-FROM public.users u
-WHERE p.recovery_manager_username = u.username
+SET agency_id = u.current_agency_id
+FROM public.uacc u
+WHERE p.recovery_manager_username = u.accuser
   AND p.agency_id IS NULL
-  AND u.agency_id IS NOT NULL;
+  AND u.current_agency_id IS NOT NULL;
 
 CREATE INDEX IF NOT EXISTS idx_rm_plan_agency_date
     ON public.recovery_field_day_plan (agency_id, plan_date);

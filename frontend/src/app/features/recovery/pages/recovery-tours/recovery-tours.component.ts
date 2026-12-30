@@ -1,10 +1,10 @@
 import { CommonModule, DecimalPipe } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { forkJoin, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
-import { AlertService } from '@core/services/alert.service';
+import { AlertService } from '@shared/service/alert.service';
 import { RecoveryHubApiService } from '../../services/recovery-hub-api.service';
 import { CollectorStatView, FieldDayPlanView, TourHistoryItemView } from '../../models/recovery.models';
 
@@ -128,6 +128,7 @@ import { CollectorStatView, FieldDayPlanView, TourHistoryItemView } from '../../
 export class RecoveryToursComponent implements OnInit {
   private readonly api = inject(RecoveryHubApiService);
   private readonly alert = inject(AlertService);
+  private readonly route = inject(ActivatedRoute);
 
   readonly loading = signal(false);
   readonly submitting = signal(false);
@@ -140,6 +141,14 @@ export class RecoveryToursComponent implements OnInit {
   quartersInput = '';
 
   ngOnInit(): void {
+    const commercial = this.route.snapshot.queryParamMap.get('commercial');
+    const quarter = this.route.snapshot.queryParamMap.get('quarter');
+    if (commercial) {
+      this.selectedCommercials.set([commercial]);
+    }
+    if (quarter) {
+      this.quartersInput = quarter;
+    }
     this.load();
   }
 
@@ -154,7 +163,7 @@ export class RecoveryToursComponent implements OnInit {
         this.todayPlan.set(res.today);
         this.collectors.set(res.collectors);
         this.history.set(res.history?.content ?? []);
-        if (res.today?.commercialUsernames?.length) {
+        if (!this.selectedCommercials().length && res.today?.commercialUsernames?.length) {
           this.selectedCommercials.set([...res.today.commercialUsernames]);
         }
         this.loading.set(false);

@@ -798,6 +798,17 @@ export const APP_MODULES: readonly AppModule[] = [
             ],
           },
           {
+            id: 'finance.remises-rm',
+            label: 'Remises Chefs de recouvrement',
+            icon: 'account_balance_wallet',
+            route: '/recovery/remittances',
+            permissions: [
+              'ROLE_FINANCE_REMITTANCE_RECEIVE',
+              'ROLE_FINANCE_DEPOSIT_RECEIVE',
+              'ROLE_FINANCE_VIEW',
+            ],
+          },
+          {
             id: 'finance.arrete',
             label: 'Arrêté de caisse',
             icon: 'event_available',

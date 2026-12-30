@@ -15,11 +15,11 @@ CREATE TABLE IF NOT EXISTS public.recovery_field_visit (
     latitude DOUBLE PRECISION,
     longitude DOUBLE PRECISION,
     photo_object_key VARCHAR(255),
-    created_date TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    created_by VARCHAR(100),
-    last_modified_date TIMESTAMP,
-    last_modified_by VARCHAR(100),
-    state VARCHAR(20) NOT NULL DEFAULT 'ENABLED'
+    date_reg TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    reg_user_id VARCHAR(50) NOT NULL DEFAULT 'system',
+    date_mod TIMESTAMP,
+    mod_user_id VARCHAR(50),
+    visibility VARCHAR(20) NOT NULL DEFAULT 'ENABLED'
 );
 
 CREATE INDEX IF NOT EXISTS idx_recovery_visit_agency_date
@@ -46,11 +46,11 @@ CREATE TABLE IF NOT EXISTS public.recovery_payment_promise (
     resolved_at TIMESTAMP,
     amount_realized NUMERIC(15, 2) NOT NULL DEFAULT 0,
     note TEXT,
-    created_date TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    created_by VARCHAR(100),
-    last_modified_date TIMESTAMP,
-    last_modified_by VARCHAR(100),
-    state VARCHAR(20) NOT NULL DEFAULT 'ENABLED'
+    date_reg TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    reg_user_id VARCHAR(50) NOT NULL DEFAULT 'system',
+    date_mod TIMESTAMP,
+    mod_user_id VARCHAR(50),
+    visibility VARCHAR(20) NOT NULL DEFAULT 'ENABLED'
 );
 
 CREATE INDEX IF NOT EXISTS idx_recovery_promise_agency_due
@@ -75,11 +75,11 @@ CREATE TABLE IF NOT EXISTS public.recovery_case_status (
     manager_decision TEXT,
     manager_decided_by VARCHAR(100),
     manager_decided_at TIMESTAMP,
-    created_date TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    created_by VARCHAR(100),
-    last_modified_date TIMESTAMP,
-    last_modified_by VARCHAR(100),
-    state VARCHAR(20) NOT NULL DEFAULT 'ENABLED'
+    date_reg TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    reg_user_id VARCHAR(50) NOT NULL DEFAULT 'system',
+    date_mod TIMESTAMP,
+    mod_user_id VARCHAR(50),
+    visibility VARCHAR(20) NOT NULL DEFAULT 'ENABLED'
 );
 
 CREATE INDEX IF NOT EXISTS idx_recovery_case_agency_stage

@@ -19,11 +19,11 @@ CREATE TABLE IF NOT EXISTS public.recovery_manager_remittance (
     received_at TIMESTAMP,
     rejection_reason TEXT,
     note TEXT,
-    created_date TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    created_by VARCHAR(100),
-    last_modified_date TIMESTAMP,
-    last_modified_by VARCHAR(100),
-    state VARCHAR(20) NOT NULL DEFAULT 'ENABLED'
+    date_reg TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    reg_user_id VARCHAR(50) NOT NULL DEFAULT 'system',
+    date_mod TIMESTAMP,
+    mod_user_id VARCHAR(50),
+    visibility VARCHAR(20) NOT NULL DEFAULT 'ENABLED'
 );
 
 CREATE INDEX IF NOT EXISTS idx_rm_remittance_agency_status
@@ -46,11 +46,11 @@ CREATE TABLE IF NOT EXISTS public.recovery_operation_cancel_request (
     decided_by VARCHAR(100),
     decided_at TIMESTAMP,
     decision_note TEXT,
-    created_date TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    created_by VARCHAR(100),
-    last_modified_date TIMESTAMP,
-    last_modified_by VARCHAR(100),
-    state VARCHAR(20) NOT NULL DEFAULT 'ENABLED'
+    date_reg TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    reg_user_id VARCHAR(50) NOT NULL DEFAULT 'system',
+    date_mod TIMESTAMP,
+    mod_user_id VARCHAR(50),
+    visibility VARCHAR(20) NOT NULL DEFAULT 'ENABLED'
 );
 
 CREATE INDEX IF NOT EXISTS idx_rm_cancel_req_agency_status

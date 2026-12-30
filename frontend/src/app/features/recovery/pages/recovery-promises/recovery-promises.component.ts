@@ -1,8 +1,8 @@
 import { CommonModule, DecimalPipe } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
-import { AlertService } from '@core/services/alert.service';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { AlertService } from '@shared/service/alert.service';
 import { RecoveryHubApiService } from '../../services/recovery-hub-api.service';
 import {
   PromiseView,
@@ -157,6 +157,7 @@ import {
 export class RecoveryPromisesComponent implements OnInit {
   private readonly api = inject(RecoveryHubApiService);
   private readonly alert = inject(AlertService);
+  private readonly route = inject(ActivatedRoute);
 
   readonly loading = signal(false);
   readonly submitting = signal(false);
@@ -179,6 +180,10 @@ export class RecoveryPromisesComponent implements OnInit {
   visitNote = '';
 
   ngOnInit(): void {
+    const prefillId = Number(this.route.snapshot.queryParamMap.get('creditId'));
+    if (Number.isFinite(prefillId) && prefillId > 0) {
+      this.visitCreditId = prefillId;
+    }
     this.load();
   }
 

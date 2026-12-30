@@ -11,6 +11,14 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ## Backend
 
+### [2.58.1] - 2026-12-30
+
+#### Corrigé
+- **Flyway `V172`–`V174` (validés sur PostgreSQL 16 via `FlywayProductionUpgradeIntegrationTest`)** : alignement des colonnes d'audit de `V173` et `V174` sur `BaseEntity` (`date_reg`, `reg_user_id`, `date_mod`, `mod_user_id`, `visibility`) et correction du backfill `agency_id` de `V172` sur `public.uacc` (`accuser` / `current_agency_id`).
+- **Sécurité `@PreAuthorize` des contrôleurs recouvrement** : bascule de `hasAnyRole('GESTIONNAIRE', ...)` vers `@recoveryReportAccess` (`canWork`, `canSupervise`, `canValidateCash`, `canReadCash`) sur `RecoveryCaseController`, `RecoveryRemittanceController`, `RecoveryAnalyticsController` et `CarnetEcartController` + `RecoveryReportAccessTest`.
+- **Extourne comptable réelle sur annulation RM** : `RecoveryManagerRemittanceService.approveCancellation` invoque désormais `CreditRecoveryUseCase.cancelRecovery(creditTimelineId)` pour rouvrir le crédit et extourner les reliquats.
+- **Pré-recouvrement paginé** : `RecoveryAnalyticsService.getPreDelinquency` parcourt toutes les pages de crédits `INPROGRESS` au lieu d'être plafonné aux 1000 premiers.
+
 ### [2.58.0] - 2026-12-30
 
 #### Ajouté
@@ -103,6 +111,17 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ## Frontend
 
+### [3.38.1] - 2026-12-30
+
+#### Ajouté
+- **Fiche crédit (`credit-details`)** : section « Suivi recouvrement (visites, promesses & contentieux) » affichant le stade du dossier, les promesses, le journal des visites et un accès direct à l'enregistrement de relance.
+- **Caisse & Remises RM (`/recovery/remittances`)** : actions complètes de validation/rejet caisse sur les bordereaux soumis, demande d'annulation sur les encaissements non remis, et tableau d'arbitrage gestionnaire des demandes d'annulation ; lien direct ajouté dans le module **Finance & Caisse** (`Remises Chefs de recouvrement`).
+- **Écarts de carnet (`/carnet-ecarts`)** : file `Escaladés`, masquage des boutons Accepter/Rejeter pour le profil `RECOVERY_MANAGER`, affichage du motif de rejet et action `Escalader`.
+- **Dossiers & Cockpit** : arbitrage gestionnaire (`Décider`) dans `/recovery/cases`, actions rapides `Relancer / Promesse` (pré-recouvrement) et `Planifier tournée / zone` (matrice de risque) avec pré-remplissage des paramètres de requête.
+
+#### Corrigé
+- **Compilation & URLs API** : correction de l'import `AlertService` (`@shared/service/alert.service`) sur les 5 pages recouvrement et ajout du préfixe `/api` dans `RecoveryHubApiService`.
+
 ### [3.38.0] - 2026-12-30
 
 #### Ajouté
@@ -146,6 +165,16 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 - **V2-C2 —** Tontine > Packs de l'édition : ajout depuis le catalogue, modification du brouillon, dates d'adhésion, filtre par édition et reprise d'édition. La saisie libre de composition et la duplication ne sont plus proposées.
 
 ## Mobile
+
+### [3.16.1] - 2026-12-30
+
+#### Ajouté
+- **Espace RM Complet (`/rm-tabs/hub`)** : promesses en cours avec pré-remplissage, liste des encaissements non remis avec reçu PDF (`ELY-XXXX-XXXX`) et demande d'annulation, filtre de file (`Attente`/`Rejetés`/`Escaladés`/`Acceptés`) + bouton `Escalader` sur les écarts rejetés, et formulaire de création d'inscription tontine RM.
+- **Onglet Retards (`rm-dashboard`)** : bouton rapide `Visite / PTP` sur chaque carte de crédit en retard ouvrant `/rm-tabs/hub` pré-rempli.
+- **Sync Engine v2** : ajout de `RM_FIELD_VISIT` et `RM_PAYMENT_PROMISE` dans `SyncEntityType`, `MUTATION_PRIORITIES` et `RM_SYNC_ENTITY_LABELS`.
+
+#### Corrigé
+- **Compilation & URLs API** : remplacement d'`IonicModule` par les imports standalone Ionic 8 dans `RmHubPage` et ajout du préfixe `/api` dans `RmHubApiService`.
 
 ### [3.16.0] - 2026-12-30
 

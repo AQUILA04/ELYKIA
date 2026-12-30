@@ -23,7 +23,7 @@ import java.time.LocalDate;
 @CrossOrigin
 public class RecoveryAnalyticsController {
 
-    private static final String ACCESS = "hasAnyRole('RECOVERY_MANAGER','GESTIONNAIRE','ADMIN','SUPER_ADMIN','ROOT','REPORT')";
+    private static final String ACCESS = "@recoveryReportAccess.canWork()";
 
     private final RecoveryAnalyticsService analyticsService;
 

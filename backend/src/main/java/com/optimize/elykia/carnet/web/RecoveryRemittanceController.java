@@ -31,9 +31,9 @@ import java.time.LocalDate;
 @CrossOrigin
 public class RecoveryRemittanceController {
 
-    private static final String RM_OR_MANAGER = "hasAnyRole('RECOVERY_MANAGER','GESTIONNAIRE','ADMIN','SUPER_ADMIN','ROOT')";
-    private static final String CASH_VALIDATOR = "hasAnyAuthority('ROLE_FINANCE_REMITTANCE_RECEIVE','ROLE_FINANCE_DEPOSIT_RECEIVE','ROLE_GESTIONNAIRE','ROLE_ADMIN','ROLE_ROOT')";
-    private static final String MANAGER_ONLY = "hasAnyRole('GESTIONNAIRE','ADMIN','SUPER_ADMIN','ROOT')";
+    private static final String RM_OR_MANAGER = "@recoveryReportAccess.canWork()";
+    private static final String CASH_VALIDATOR = "@recoveryReportAccess.canValidateCash()";
+    private static final String MANAGER_ONLY = "@recoveryReportAccess.canSupervise()";
 
     private final RecoveryManagerRemittanceService remittanceService;
     private final RecoveryOperationReceiptPdfService receiptPdfService;
@@ -45,7 +45,7 @@ public class RecoveryRemittanceController {
     }
 
     @PostMapping("/remittances")
-    @PreAuthorize("hasRole('RECOVERY_MANAGER')")
+    @PreAuthorize("@recoveryReportAccess.canWork()")
     public ResponseEntity<Response> submitRemittance(@RequestBody @Valid SubmitRemittanceRequest request) {
         return new ResponseEntity<>(
                 ResponseUtil.successResponse(remittanceService.submitRemittance(request)),
@@ -53,7 +53,7 @@ public class RecoveryRemittanceController {
     }
 
     @GetMapping("/remittances")
-    @PreAuthorize("hasAnyAuthority('ROLE_RECOVERY_MANAGER','ROLE_FINANCE_VIEW','ROLE_FINANCE_REMITTANCE_RECEIVE','ROLE_FINANCE_DEPOSIT_RECEIVE','ROLE_GESTIONNAIRE','ROLE_ADMIN','ROLE_ROOT')")
+    @PreAuthorize("@recoveryReportAccess.canReadCash()")
     public ResponseEntity<Response> searchRemittances(
             @RequestParam(required = false) String recoveryManagerUsername,
             @RequestParam(required = false) RmRemittanceStatus status,
@@ -79,7 +79,7 @@ public class RecoveryRemittanceController {
     }
 
     @GetMapping("/remittances/{id}/receipt/pdf")
-    @PreAuthorize("hasAnyAuthority('ROLE_RECOVERY_MANAGER','ROLE_FINANCE_VIEW','ROLE_GESTIONNAIRE','ROLE_ADMIN','ROLE_ROOT')")
+    @PreAuthorize("@recoveryReportAccess.canReadCash()")
     public ResponseEntity<byte[]> remittanceReceiptPdf(@PathVariable Long id) {
         byte[] bytes = receiptPdfService.generateRemittanceReceiptPdf(id);
         HttpHeaders headers = new HttpHeaders();
