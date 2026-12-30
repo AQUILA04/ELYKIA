@@ -8,7 +8,7 @@ Arrêt au **2026-12-29** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de
 
 ## Travail en cours
 
-- **V2-K2 (Backend `2.57.52`, Frontend `3.37.32`, Mobile `3.15.53`, Flyway `V161`)** : `tontine_member_pack`, `tontine_collection_pack_allocation`, `GET/POST /api/v2/tontine/packs/members/{id}/packs`. Écrans web et mobile livrés (`member-packs.ts` mobile, SQLite `v63`, push `tontinePackUids` / `coveredPackUids`). Ajouter un pack après adhésion n’a pas encore d’écran (prévu avec G7 E06).
+- **V2-K2 (Backend `2.57.52`, Frontend `3.37.32`, Mobile `3.15.53`, Flyway `V161`)** : `tontine_member_pack`, `tontine_collection_pack_allocation`, `GET/POST /api/v2/tontine/packs/members/{id}/packs`. Écrans web et mobile livrés (`member-packs.ts` mobile, colonnes ajoutées au démarrage, push `tontinePackUids` / `coveredPackUids`). Ajouter un pack après adhésion n’a pas encore d’écran (prévu avec G7 E06).
 
 
 - **V2-K8 (Backend `2.57.51`, Mobile `3.15.52`)** : aucun document remis au client (reçu de collecte, relevé) ne montre la part société ni le **solde net** (total cotisé − net = part) ; ne réintroduire ni l’un ni l’autre côté client (test `TontineClientDocumentsHideSocietyShareTest`). Reste à payer et reliquat d’un reçu de commande les laissent encore déduire.

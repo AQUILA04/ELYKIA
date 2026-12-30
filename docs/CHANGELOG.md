@@ -72,21 +72,26 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ### [3.15.53] - 2026-12-30
 
+#### Ajouté
+- **V2-K2 —** packs à l'inscription et à la collecte, hors ligne : mise imposée, versement non multiple refusé avant enregistrement.
 
+### [3.15.52] - 2026-12-30
 
-### [3.15.51] - 2026-12-30
-
-
+#### Modifié
+- Le reçu de collecte hors ligne ne mentionne plus la part société.
+- Le reçu de collecte imprime le **total cotisé** au lieu du solde disponible ; le reçu de commande ne montre plus le solde net.
 
 ### [3.15.30] - 2026-12-29
 
-
+#### Modifié
+- Adhésion tontine : « Mise par jour », 100 FCFA au minimum ; une ancienne mise inchangée reste acceptée.
 
 ## Espace client
 
 ### [0.27.6] - 2026-12-30
 
-
+#### Modifié
+- **V2-K8 —** le solde disponible n'est plus affiché : seul le total cotisé l'est.
 
 ## Docs & Infra — 2026-12-29
 
