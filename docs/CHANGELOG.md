@@ -166,6 +166,11 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ## Mobile
 
+### [3.16.2] - 2026-12-30
+
+#### Ajouté
+- **Miroirs SQLite local-first scopés par utilisateur (`RmHubCacheService`)** : les onglets **Visite/PTP**, **Caisse**, **Écarts** et **Tontine** de `RmHubPage` chargent immédiatement depuis SQLite (`rm_scope` isolé par `username` connecté), rafraîchissent en SWR lorsque le réseau est disponible, basculent sur le miroir local avec bandeau hors ligne et horodatage de dernière synchro si le réseau est absent, et journalisent localement les visites saisies hors ligne.
+
 ### [3.16.1] - 2026-12-30
 
 #### Ajouté

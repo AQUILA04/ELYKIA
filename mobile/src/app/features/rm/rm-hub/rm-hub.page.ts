@@ -1,4 +1,4 @@
-import { CommonModule, DecimalPipe } from '@angular/common';
+import { CommonModule, DatePipe, DecimalPipe } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
@@ -35,6 +35,12 @@ import {
   RmPendingCashView,
   RmTontineEnrolmentItem,
 } from '../../../core/services/rm/rm-hub-api.service';
+import {
+  RmCarnetGapQueue,
+  RmHubCacheService,
+  RmLocalVisitEntry,
+  RmPendingPromiseItem,
+} from '../../../core/services/rm/rm-hub-cache.service';
 
 @Component({
   selector: 'app-rm-hub',
@@ -43,6 +49,7 @@ import {
     CommonModule,
     FormsModule,
     DecimalPipe,
+    DatePipe,
     IonBackButton,
     IonBadge,
     IonButton,
@@ -74,6 +81,9 @@ import {
           <ion-back-button defaultHref="/rm-tabs/more"></ion-back-button>
         </ion-buttons>
         <ion-title>Espace RM Complet</ion-title>
+        <ion-buttons slot="end">
+          <ion-button (click)="refreshCurrentSegment()">Actualiser</ion-button>
+        </ion-buttons>
       </ion-toolbar>
       <ion-toolbar>
         <ion-segment [(ngModel)]="activeSegment" (ionChange)="onSegmentChange()">
@@ -86,6 +96,17 @@ import {
     </ion-header>
 
     <ion-content class="ion-padding">
+      @if (offlineFallback) {
+        <ion-card color="light">
+          <ion-card-content>
+            <strong>Mode hors ligne</strong> — affichage du miroir SQLite local
+            @if (lastSyncAt) {
+              (dernière synchro : {{ lastSyncAt | date:'dd/MM/yyyy HH:mm' }})
+            }
+          </ion-card-content>
+        </ion-card>
+      }
+
       @if (activeSegment === 'visit') {
         <ion-card>
           <ion-card-header>
@@ -129,6 +150,30 @@ import {
             </ion-button>
           </ion-card-content>
         </ion-card>
+
+        @if (localVisits.length > 0) {
+          <ion-card>
+            <ion-card-header>
+              <ion-card-title>Visites saisies localement ({{ localVisits.length }})</ion-card-title>
+            </ion-card-header>
+            <ion-list>
+              @for (v of localVisits; track v.localId) {
+                <ion-item>
+                  <ion-label>
+                    <h3>Crédit #{{ v.creditId }} · {{ v.outcome }}</h3>
+                    <p>{{ v.createdAt | date:'dd/MM HH:mm' }} · {{ v.channel }}@if (v.promisedAmount) { · {{ v.promisedAmount | number:'1.0-0' }} F }</p>
+                    @if (v.note) {
+                      <p>{{ v.note }}</p>
+                    }
+                  </ion-label>
+                  <ion-badge slot="end" [color]="v.status === 'online' ? 'success' : 'warning'">
+                    {{ v.status === 'online' ? 'Sync' : 'Hors ligne' }}
+                  </ion-badge>
+                </ion-item>
+              }
+            </ion-list>
+          </ion-card>
+        }
 
         @if (pendingPromises.length > 0) {
           <ion-card>
@@ -284,7 +329,9 @@ import {
 })
 export class RmHubPage implements OnInit {
   activeSegment: 'visit' | 'cash' | 'gaps' | 'tontine' = 'visit';
-  gapQueue: 'PENDING' | 'REJECTED' | 'ESCALATED' | 'ACCEPTED' = 'PENDING';
+  gapQueue: RmCarnetGapQueue = 'PENDING';
+  offlineFallback = false;
+  lastSyncAt: string | null = null;
 
   visitCreditId: number | null = null;
   visitChannel: 'FIELD_VISIT' | 'PHONE_CALL' | 'WHATSAPP' | 'SMS' = 'FIELD_VISIT';
@@ -298,21 +345,15 @@ export class RmHubPage implements OnInit {
   tontineDailyStake: number | null = null;
   tontineNote = '';
 
-  pendingPromises: Array<{
-    id: number;
-    creditId: number;
-    clientName: string;
-    creditReference: string;
-    promisedAmount: number;
-    dueDate: string;
-    status: string;
-  }> = [];
+  localVisits: RmLocalVisitEntry[] = [];
+  pendingPromises: RmPendingPromiseItem[] = [];
   pendingCash: RmPendingCashView | null = null;
   gaps: RmCarnetGapItem[] = [];
   enrolments: RmTontineEnrolmentItem[] = [];
 
   constructor(
     private readonly api: RmHubApiService,
+    private readonly cache: RmHubCacheService,
     private readonly route: ActivatedRoute,
     private readonly alertCtrl: AlertController,
     private readonly toastCtrl: ToastController
@@ -327,47 +368,128 @@ export class RmHubPage implements OnInit {
     if (Number.isFinite(creditId) && creditId > 0) {
       this.visitCreditId = creditId;
     }
-    this.loadSegment();
+    void this.loadSegment();
   }
 
   onSegmentChange(): void {
-    this.loadSegment();
+    void this.loadSegment();
+  }
+
+  refreshCurrentSegment(): void {
+    void this.loadSegment();
   }
 
   prefillCredit(creditId: number): void {
     this.visitCreditId = creditId;
   }
 
-  loadGaps(): void {
-    this.api.getMyCarnetGaps(this.gapQueue).subscribe({
-      next: (res) => (this.gaps = res ?? []),
-      error: () => {},
+  async loadGaps(): Promise<void> {
+    const queue = this.gapQueue;
+    const cached = await this.cache.loadCarnetGaps(queue);
+    if (cached) {
+      this.gaps = cached.data;
+      this.lastSyncAt = cached.updatedAt;
+    } else {
+      this.gaps = [];
+    }
+    this.api.getMyCarnetGaps(queue).subscribe({
+      next: async (res) => {
+        const items = res ?? [];
+        this.gaps = items;
+        this.offlineFallback = false;
+        const saved = await this.cache.saveCarnetGaps(queue, items);
+        this.lastSyncAt = saved.updatedAt;
+      },
+      error: () => {
+        this.offlineFallback = true;
+      },
     });
   }
 
-  private loadSegment(): void {
+  private async loadSegment(): Promise<void> {
+    this.offlineFallback = false;
     if (this.activeSegment === 'visit') {
-      this.api.listPendingPromises().subscribe({ next: (res) => (this.pendingPromises = res ?? []), error: () => {} });
+      this.localVisits = await this.cache.loadLocalVisits();
+      const cached = await this.cache.loadPendingPromises();
+      if (cached) {
+        this.pendingPromises = cached.data;
+        this.lastSyncAt = cached.updatedAt;
+      }
+      this.api.listPendingPromises().subscribe({
+        next: async (res) => {
+          const items = res ?? [];
+          this.pendingPromises = items;
+          this.offlineFallback = false;
+          const saved = await this.cache.savePendingPromises(items);
+          this.lastSyncAt = saved.updatedAt;
+        },
+        error: () => {
+          this.offlineFallback = true;
+        },
+      });
     } else if (this.activeSegment === 'cash') {
-      this.api.getPendingCash().subscribe({ next: (res) => (this.pendingCash = res), error: () => {} });
+      const cached = await this.cache.loadPendingCash();
+      if (cached) {
+        this.pendingCash = cached.data;
+        this.lastSyncAt = cached.updatedAt;
+      }
+      this.api.getPendingCash().subscribe({
+        next: async (res) => {
+          this.pendingCash = res;
+          this.offlineFallback = false;
+          const saved = await this.cache.savePendingCash(res);
+          this.lastSyncAt = saved.updatedAt;
+        },
+        error: () => {
+          this.offlineFallback = true;
+        },
+      });
     } else if (this.activeSegment === 'gaps') {
-      this.loadGaps();
+      await this.loadGaps();
     } else if (this.activeSegment === 'tontine') {
-      this.api.listTontineEnrolments().subscribe({ next: (res) => (this.enrolments = res ?? []), error: () => {} });
+      const cached = await this.cache.loadTontineEnrolments();
+      if (cached) {
+        this.enrolments = cached.data;
+        this.lastSyncAt = cached.updatedAt;
+      }
+      this.api.listTontineEnrolments().subscribe({
+        next: async (res) => {
+          const items = res ?? [];
+          this.enrolments = items;
+          this.offlineFallback = false;
+          const saved = await this.cache.saveTontineEnrolments(items);
+          this.lastSyncAt = saved.updatedAt;
+        },
+        error: () => {
+          this.offlineFallback = true;
+        },
+      });
     }
   }
 
   async saveVisit(): Promise<void> {
     if (!this.visitCreditId) return;
     const localId = `visit_${this.visitCreditId}_${Date.now()}`;
+    const payload = {
+      creditId: this.visitCreditId,
+      channel: this.visitChannel,
+      outcome: this.visitOutcome,
+      note: this.visitNote || undefined,
+      promisedAmount: this.visitOutcome === 'PROMISE_TO_PAY' && this.promisedAmount ? this.promisedAmount : undefined,
+      promiseDueDate: this.visitOutcome === 'PROMISE_TO_PAY' ? this.promiseDueDate : undefined,
+    };
     try {
-      const outcome = await this.api.recordFieldVisitOfflineFirst(localId, {
-        creditId: this.visitCreditId,
-        channel: this.visitChannel,
-        outcome: this.visitOutcome,
-        note: this.visitNote || undefined,
-        promisedAmount: this.visitOutcome === 'PROMISE_TO_PAY' && this.promisedAmount ? this.promisedAmount : undefined,
-        promiseDueDate: this.visitOutcome === 'PROMISE_TO_PAY' ? this.promiseDueDate : undefined,
+      const outcome = await this.api.recordFieldVisitOfflineFirst(localId, payload);
+      this.localVisits = await this.cache.appendLocalVisit({
+        localId,
+        creditId: payload.creditId,
+        channel: payload.channel,
+        outcome: payload.outcome,
+        promisedAmount: payload.promisedAmount,
+        promiseDueDate: payload.promiseDueDate,
+        note: payload.note,
+        status: outcome.status === 'online' ? 'online' : 'offline',
+        createdAt: new Date().toISOString(),
       });
       this.visitNote = '';
       await this.showToast(
@@ -375,7 +497,7 @@ export class RmHubPage implements OnInit {
           ? 'Visite synchronisée avec le serveur.'
           : 'Visite enregistrée hors ligne (file Sync v2).'
       );
-      this.loadSegment();
+      void this.loadSegment();
     } catch {
       await this.showToast("Erreur lors de l'enregistrement de la visite.");
     }
@@ -386,7 +508,7 @@ export class RmHubPage implements OnInit {
     this.api.submitCashRemittance(this.pendingCash.totalCashInHand, 'Soumis depuis mobile RM').subscribe({
       next: async () => {
         await this.showToast('Bordereau soumis à la caisse agence.');
-        this.loadSegment();
+        void this.loadSegment();
       },
       error: async () => {
         await this.showToast('Impossible de soumettre le bordereau (réseau requis).');
@@ -424,7 +546,7 @@ export class RmHubPage implements OnInit {
             this.api.requestOperationCancel(operationId, reason).subscribe({
               next: () => {
                 void this.showToast("Demande d'annulation transmise au gestionnaire.");
-                this.loadSegment();
+                void this.loadSegment();
               },
               error: () => {
                 void this.showToast("Impossible d'envoyer la demande d'annulation.");
@@ -454,7 +576,7 @@ export class RmHubPage implements OnInit {
             this.api.escalateCarnetGap(decisionId, note).subscribe({
               next: () => {
                 void this.showToast('Écart escaladé au gestionnaire.');
-                this.loadGaps();
+                void this.loadGaps();
               },
               error: () => {
                 void this.showToast("L'escalade a échoué.");
@@ -483,7 +605,7 @@ export class RmHubPage implements OnInit {
           this.tontineDailyStake = null;
           this.tontineNote = '';
           await this.showToast('Inscription tontine transmise au commercial.');
-          this.loadSegment();
+          void this.loadSegment();
         },
         error: async () => {
           await this.showToast("Impossible d'enregistrer l'inscription tontine.");
