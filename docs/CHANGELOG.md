@@ -11,6 +11,11 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ## Backend
 
+### [2.58.2] - 2026-12-30
+
+#### Corrigé
+- **`RecoveryCaseStatusRepository`** : hérite désormais de `JpaRepository<RecoveryCaseStatus, Long>` au lieu de `GenericRepository` (dont la requête dérivée `findByIdAndState` exigeait un champ `id`, absent sur `RecoveryCaseStatus` dont la clé primaire est `creditId`), corrigeant le démarrage du contexte Spring dans les tests d'intégration CI.
+
 ### [2.58.1] - 2026-12-30
 
 #### Corrigé

@@ -1,16 +1,16 @@
 package com.optimize.elykia.carnet.infrastructure.persistence;
 
-import com.optimize.common.entities.repository.GenericRepository;
 import com.optimize.elykia.carnet.domain.RecoveryCaseStage;
 import com.optimize.elykia.carnet.domain.RecoveryCaseStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 @Repository
-public interface RecoveryCaseStatusRepository extends GenericRepository<RecoveryCaseStatus, Long> {
+public interface RecoveryCaseStatusRepository extends JpaRepository<RecoveryCaseStatus, Long> {
 
     @Query("SELECT c FROM RecoveryCaseStatus c " +
             "WHERE (:agencyId IS NULL OR c.agencyId = :agencyId) " +
