@@ -1,7 +1,7 @@
 export type CarnetEcartDomain = 'CREDIT' | 'TONTINE';
 export type CarnetEcartDirection = 'NOTEBOOK_ABOVE_SYSTEM' | 'SYSTEM_ABOVE_NOTEBOOK' | 'MIXED';
 export type CarnetEcartStatus = 'PENDING' | 'ACCEPTED' | 'REJECTED' | 'REVERTED';
-export type CarnetEcartQueue = 'PENDING' | 'INVERSE' | 'ACCEPTED' | 'REJECTED';
+export type CarnetEcartQueue = 'PENDING' | 'INVERSE' | 'ACCEPTED' | 'REJECTED' | 'ESCALATED';
 
 export interface CarnetEcartMonth {
   lineId: number;
@@ -33,6 +33,12 @@ export interface CarnetEcartItem {
   commercialKnown: boolean;
   months: CarnetEcartMonth[];
   adhesionWillMoveTo?: string | null;
+  observedBy?: string | null;
+  rejectionNote?: string | null;
+  escalated?: boolean;
+  escalatedAt?: string | null;
+  escalatedBy?: string | null;
+  escalationNote?: string | null;
 }
 
 export interface CarnetEcartOutcome {

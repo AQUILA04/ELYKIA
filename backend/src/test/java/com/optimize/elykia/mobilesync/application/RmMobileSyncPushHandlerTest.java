@@ -58,6 +58,9 @@ class RmMobileSyncPushHandlerTest {
     @Mock private CreditCarnetVerificationService creditCarnetVerificationService;
     @Mock private TontineSocietyShareAdjustmentService societyShareAdjustmentService;
     @Mock private RecoveryManagerService recoveryManagerService;
+    @Mock private com.optimize.elykia.carnet.application.RecoveryVisitAndPromiseService recoveryVisitAndPromiseService;
+    @Mock private com.optimize.elykia.carnet.application.RecoveryManagerRemittanceService recoveryManagerRemittanceService;
+    @Mock private com.optimize.elykia.tontine.application.TontineRmEnrolmentService tontineRmEnrolmentService;
 
     private RmMobileSyncPushHandler handler;
 
@@ -75,7 +78,10 @@ class RmMobileSyncPushHandlerTest {
                 tontineMemberCarnetVerificationService,
                 creditCarnetVerificationService,
                 societyShareAdjustmentService,
-                recoveryManagerService
+                recoveryManagerService,
+                recoveryVisitAndPromiseService,
+                recoveryManagerRemittanceService,
+                tontineRmEnrolmentService
         );
     }
 
@@ -211,5 +217,34 @@ class RmMobileSyncPushHandlerTest {
         assertThat(result.serverId()).isEqualTo(91L);
         assertThat(result.canonicalEntity()).isNotNull();
         assertThat(result.canonicalEntity().payload()).containsEntry("carnetVerified", true);
+    }
+
+    @Test
+    void tontineEnrolMapsPackAndDailyStakeFromThePhone() {
+        authenticateWith("ROLE_TONTINE_RM_ENROL");
+        var saved = new ObjectMapper().convertValue(
+                Map.of("id", 77L),
+                com.optimize.elykia.tontine.web.dto.TontineMemberRespDto.class);
+        when(tontineRmEnrolmentService.enrol(any())).thenReturn(saved);
+
+        MutationItem item = new MutationItem(
+                UUID.randomUUID(),
+                RmMobileSyncPushHandler.RM_TONTINE_ENROL,
+                UUID.randomUUID(),
+                "CREATE",
+                Map.of("clientId", 12, "dailyStake", 200, "packOfferId", 5, "note", "marché"),
+                List.of(), 0L, null
+        );
+
+        MutationResult result = handler.handle(item, item.payload(), "rm001");
+
+        ArgumentCaptor<com.optimize.elykia.tontine.web.dto.RmEnrolmentDtos.EnrolRequest> captor =
+                ArgumentCaptor.forClass(com.optimize.elykia.tontine.web.dto.RmEnrolmentDtos.EnrolRequest.class);
+        verify(tontineRmEnrolmentService).enrol(captor.capture());
+        assertThat(captor.getValue().member().getClientId()).isEqualTo(12L);
+        assertThat(captor.getValue().member().getAmount()).isEqualTo(200.0);
+        assertThat(captor.getValue().member().getTontinePackId()).isEqualTo(5L);
+        assertThat(result.status()).isEqualTo("APPLIED");
+        assertThat(result.serverId()).isEqualTo(77L);
     }
 }

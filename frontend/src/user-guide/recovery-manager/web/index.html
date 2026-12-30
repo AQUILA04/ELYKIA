@@ -1727,6 +1727,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#recouvrement-terrain" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Recouvrement terrain
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2209,6 +2220,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#recouvrement-terrain" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Recouvrement terrain
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2311,7 +2333,7 @@
 <p>La liste des membres et la fiche affichent le badge <strong>Déjà contrôlé</strong> lorsqu’un contrôle de carnet terrain a déjà été enregistré.</p>
 <p>La vérification administrative du carnet est une action distincte du contrôle terrain. Le badge <strong>Carnet vérifié</strong> peut être appliqué ou retiré seulement si vous disposez des habilitations nécessaires ; il atteste la vérification physique du carnet sans modifier les montants des collectes ni l’état du contrôle terrain. Si l’agence a activé la vérification automatique, l’enregistrement du contrôle marque aussi le carnet comme vérifié. Si ce réglage est désactivé, seul le contrôle est enregistré.</p>
 <h2 id="piloter-le-recouvrement-terrain">Piloter le recouvrement terrain</h2>
-<p>Ouvrez <strong>Rapport Journalier</strong> : un Chef de recouvrement arrive directement sur l’écran <strong>Recouvrement terrain</strong> (adresse <code>/report/daily/recovery</code>) ; un gestionnaire y accède par le bouton <strong>Recouvrement terrain</strong> du cockpit, sur la même période. L’écran est réservé au Chef de recouvrement et au gestionnaire.</p>
+<p>Ouvrez <strong>Rapport Journalier</strong> : un Chef de recouvrement arrive directement sur l’écran <strong>Recouvrement terrain</strong> ; un gestionnaire y accède par le bouton <strong>Recouvrement terrain</strong> du cockpit, sur la même période.</p>
 <ul>
 <li><strong>Période</strong> : <strong>Aujourd’hui</strong>, <strong>Semaine</strong>, <strong>Mois</strong>, ou <strong>Dates</strong> puis <strong>Appliquer</strong>. <strong>Commercial</strong> : vide pour toute l’équipe, ou un commercial. Les filtres restent dans l’adresse de la page.</li>
 <li>Le Chef de recouvrement ne voit que ses propres chiffres. Le gestionnaire arrive sur <strong>Tous les chefs</strong> et peut choisir un <strong>Chef de recouvrement</strong> dans la liste (voir plus bas).</li>
@@ -2459,7 +2481,50 @@
 </tbody>
 </table>
 <p>La ligne <strong>Équipe</strong> totalise les chefs ; sa couverture compte une seule fois un dossier contrôlé par deux chefs. Un point d’attention signale aussi un chef <strong>sans opération depuis 5 jours</strong> ou plus. Le nom d’un chef ouvre sa vue ; choisissez <strong>Tous les chefs</strong> dans la liste pour revenir. L’activité terrain, le détail des opérations et l’export PDF ne s’affichent que pour un chef choisi.</p>
-<p>Utilisez l’export uniquement après contrôle de la période et des filtres. Un montant de recouvrement terrain n’est pas automatiquement une remise au gestionnaire : la remise suit son propre circuit de trésorerie.</p>
+<p>Utilisez l’export uniquement après contrôle de la période et des filtres. Un montant de recouvrement terrain fait désormais l'objet d'un <strong>bordereau de remise RM</strong> dédié vers la caisse agence.</p>
+<h2 id="recouvrement-terrain">Recouvrement terrain</h2>
+<p>Dans le module <strong>Ventes &amp; Recouvrement</strong>, ouvrez <strong>Recouvrement terrain</strong>. Les écrans suivants sont disponibles :</p>
+<table>
+<thead>
+<tr>
+<th>Écran</th>
+<th>Utilisation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Cockpit Recouvrement</strong></td>
+<td>Balance âgée des retards (1 à 7 jours, 8 à 30, 31 à 60, 61 à 90, plus de 90), dossiers en <strong>pré-recouvrement</strong> (relance avant échéance, sans encaissement), et matrice de risque par commercial et par localité.</td>
+</tr>
+<tr>
+<td><strong>Tournées &amp; Plans du jour</strong></td>
+<td>Préparer ou clôturer la tournée du jour depuis le bureau, synchronisée avec l'application mobile, et consulter l'historique (visites, clôtures, encaissé).</td>
+</tr>
+<tr>
+<td><strong>Promesses &amp; Relances</strong></td>
+<td>Consigner une visite, un appel ou un message WhatsApp/SMS, créer une promesse de paiement et suivre les promesses en cours, tenues ou non tenues.</td>
+</tr>
+<tr>
+<td><strong>Dossiers &amp; Contentieux</strong></td>
+<td>Classer un dossier (à surveiller, injoignable, contesté, contentieux, proposition de passage en perte), l'escalader au gestionnaire et lire la décision.</td>
+</tr>
+<tr>
+<td><strong>Caisse &amp; Remises RM</strong></td>
+<td>Consulter le cash en main ventilé par commercial, soumettre un bordereau de remise à la caisse agence, télécharger les reçus clients et le bordereau PDF, et suivre les demandes d'annulation. En bas du reçu figure la mention <strong>vérif. reçu Elykia</strong>.</td>
+</tr>
+<tr>
+<td><strong>Écarts de carnet</strong></td>
+<td>Consulter les écarts issus de vos propres contrôles (en attente, acceptés, rejetés avec le motif du commercial) et escalader un écart rejeté au gestionnaire.</td>
+</tr>
+</tbody>
+</table>
+<p>Pour remettre les espèces :</p>
+<ol>
+<li>Ouvrez <strong>Caisse &amp; Remises RM</strong>.</li>
+<li>Vérifiez le cash en main et la ventilation par commercial.</li>
+<li>Saisissez le montant déclaré, puis cliquez sur <strong>Soumettre le bordereau</strong>.</li>
+<li>La caisse agence valide ou rejette le bordereau. Après validation, le commercial voit la remise sur son compte.</li>
+</ol>
 
 
 

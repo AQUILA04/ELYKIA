@@ -14,18 +14,30 @@ Ce guide accompagne les gestionnaires et secrétaires dans les tâches de pilota
 
 Le menu peut notamment donner accès au **Dashboard**, aux **Clients**, aux **Commerciaux**, aux **Articles**, au **Stock Commercial** (sélecteur **Crédit** / **Tontine**), aux **Ventes**, aux **Tontines**, aux **Dépenses**, à la **Configuration**, au **Rapport Journalier** et aux **Inventaires**. Certains éléments, comme les rapports mensuels, le recrutement ou ELYKIA IA, ne s’affichent que si la permission et le paramétrage nécessaires sont actifs.
 
+Dans la barre du haut, le sélecteur **Agence de travail** indique l’agence sur laquelle vous enregistrez. Choisissez-la avant une vente, une session ou une demande. Sans agence, l’enregistrement est refusé. Les gestionnaires, administrateurs et responsables magasin la choisissent à chaque connexion : l’agence de leur compte n’est pas reprise, et l’application mobile, qui n’a pas ce sélecteur, ne leur permet plus d’enregistrer. La gestion des utilisateurs et des agences reste possible sans choix. Un changement d’agence recharge les listes de stock et de tontine de l’agence choisie.
+
 | Priorité | Où intervenir | Finalité |
 |---|---|---|
 | Démarrer et contrôler l’activité | Caisse, Clients, Ventes | Sécuriser les opérations du jour et les portefeuilles. |
-| Garantir la disponibilité des articles | Articles, Inventaires, Stock Commercial | Suivre les réceptions, sorties, retours et écarts. |
+| Garantir la disponibilité des articles | Articles, Inventaires, Stock Commercial, Traçabilité des Lots, Transferts Inter-Agences | Suivre par agence le stock physique (**En stock**), les engagements (**Réservé**) et le disponible (**Disponible**), éditer le **Bon de Commande Fournisseur (PDF)**, tracer la liquidation de chaque lot et piloter les transferts inter-agences. |
 | Suivre et régler les dettes | Dettes, Stock mensuel, Rapport journalier, Inventaires | Constituer les dettes marchandise / caisse / inventaire et enregistrer les règlements. |
 | Contrôler l’argent et la performance | Rapport Journalier, Dépenses | Lire les indicateurs, les versements et les remises. |
 | Suivre l’espace client | Inscriptions clients | Valider les inscriptions de l’espace client. |
 | Paramétrer l’agence | Configuration | Maintenir les référentiels et les paramètres. |
 
+## Connexion sécurisée
+
+Selon le mode activé par votre organisation, l'écran **Connexion** propose :
+
+- la connexion par **Identifiant** et **Mot de passe** ;
+- le bouton **Se connecter via SSO (OAuth2)**, qui ouvre le portail d'authentification sécurisé puis vous ramène automatiquement sur votre espace avec vos droits habituels (profil, permissions et agence) ;
+- ou les deux options pendant une période de transition.
+
+Votre session se renouvelle automatiquement tant qu'elle reste active. À la déconnexion, la session est fermée sur l'application et, si le mode SSO est actif, sur le portail d'authentification.
+
 ## Règles de travail
 
-La gestion d’une opération doit toujours suivre son statut. Une demande de sortie créée n’est pas encore livrable ; une réception de stock en attente n’a pas encore augmenté le stock ; une vente validée n’est pas encore démarrée. Les boutons disponibles sur une ligne correspondent à l’étape atteinte et à vos droits.
+La gestion d’une opération doit toujours suivre son statut. Dès qu’une demande de sortie est **Validée**, sa quantité est réservée au magasin de l’agence (et un éventuel manquant est automatiquement alloué en FIFO à la prochaine réception) ; en cas de livraison partielle, une demande reliquat enfant est créée automatiquement au statut **Validée**. Une réception de stock en attente n’a pas encore augmenté le stock ; une vente validée n’est pas encore démarrée. Les boutons disponibles sur une ligne correspondent à l’étape atteinte et à vos droits.
 
 Consultez les pages suivantes selon la tâche à accomplir :
 
@@ -246,7 +258,7 @@ L'interface présente deux colonnes distinctes avec les reproductions visuelles 
 
 ---
 
-## 4. Opération journalière et feuille de route (Menu Caisse > Opération Journalière)
+## 4. Opération journalière et feuille de route (Menu Finance > Opération Journalière)
 
 Accessible via le menu **Caisse > Opération Journalière**, cette interface permet de superviser l'ensemble des crédits actifs dont les mises sont attendues sur la journée.
 
@@ -257,7 +269,7 @@ Accessible via le menu **Caisse > Opération Journalière**, cette interface per
   * **Reste à payer** global sur le crédit.
 * **Actions et documents** :
   * **Détails** : Ouverture de la fiche complète du crédit ciblé.
-  * **Bouton TFJ** : Accès direct à la Table Financière Journalière.
+  * **Bouton TFJ** : Accès direct à la Table Financière Journalière. En fin de saisie, **Terminer** ouvre la clôture de journée.
   * **Télécharger PDF** : Génération immédiate de la fiche de tournée et de contrôle journalier pour les agents de recouvrement.
 
 ---
@@ -315,6 +327,22 @@ Lorsque le bloc est affiché, il indique, pour chaque type, le statut, le solde 
 6. Les déclarations Mobile Money en attente figurent sous le bloc. **Valider** applique la souscription ou l'ajout au solde après contrôle du transfert. **Rejeter** écarte la déclaration.
 
 À l'ouverture d'un compte, le dépôt saisi est le solde du compte. Lorsque le bloc **Adhésions** est affiché, ce dépôt est aussi le solde de l'adhésion personnelle et le crédit personnel reste plafonné à 35 000 FCFA.
+
+### E. Validation clients, bascule annuelle et archivage (Menu Clients > Validation & Bascule)
+
+Accessible depuis le module **Clients** (fonctionnalité **Validation & Bascule**), cet écran centralise les règles de qualité des dossiers clients et les opérations de cycle annuel :
+
+1. **Règles de validation et listes de référence** :
+   * Définissez l'**âge minimum** (18 ans par défaut), la **longueur minimale du numéro de pièce**, les **préfixes téléphoniques autorisés**, les **valeurs génériques interdites** (noms, prénoms ou professions invalides) et les **types de pièces d'identité** actifs.
+   * Choisissez si la **photo de pièce d'identité** et le **renouvellement depuis le web** sont activés, ainsi que le **cycle actif** (par exemple `2027`).
+   * Les modifications enregistrées s'appliquent immédiatement sur le web et sont récupérées automatiquement par les téléphones lors de la synchronisation.
+2. **Bascule annuelle (passage en Dormant)** :
+   * Indiquez le **cycle cible** (ex. `2027`), la **date de coupure**, le choix d'inclure ou non les promoteurs et un **motif** obligatoire, puis cliquez sur **« Lancer la bascule »**.
+   * Tous les clients créés avant la date de coupure passent au statut **Dormant** : ils devront être vérifiés et renouvelés avant toute nouvelle opération, tout en gardant leurs encaissements en cours ouverts.
+   * Une même bascule ne s'exécute qu'une seule fois par cycle et par agence ; le tableau **Historique des bascules** conserve la date, l'auteur, le motif et le nombre de clients basculés.
+3. **Archivage manuel des dormants** :
+   * Saisissez une **date de référence** et un **motif**, puis lancez **« Archiver les dormants éligibles »** (ou archivez un client individuellement depuis sa fiche).
+   * **Protection des opérations en cours** : tout client ayant encore un crédit ouvert, une commande en attente, une adhésion tontine active ou un solde de compte non nul est automatiquement **exclu de l'archivage** et signalé dans le compte-rendu.
 
 ---
 
@@ -482,7 +510,9 @@ Le catalogue centralise les articles commercialisables, leurs grilles tarifaires
   * **Point de commande (Seuil d'alerte)** : Quantité minimale en deçà de laquelle l'article bascule en alerte orange *Rupture imminente*.
   * **Niveau de stock optimal** : Quantité cible recommandée en magasin.
 
-Sur la fiche d'un article, le bloc **Réservations** indique le total réservé, puis chaque origine : quantité, type, référence, commercial, client et date. L'origine peut être une vente comptant, une demande de stock commercial, un transfert entre agences ou une commande client. Une référence de vente comptant ouvre cette vente. Une ligne **Réservation antérieure** est une quantité déjà réservée dont l'origine n'a pas pu être retrouvée.
+La liste des articles affiche **En stock**, **Réservé** et **Disponible** du magasin de l'agence. Sur la fiche d'un article, le bloc **Réservations** indique le total réservé, puis chaque origine : quantité, type, référence, commercial, client et date. L'origine peut être une vente comptant, une demande de stock commercial, un transfert entre agences ou une commande client. Une référence de vente comptant ouvre cette vente. Une ligne **Réservation antérieure** est une quantité déjà réservée dont l'origine n'a pas pu être retrouvée.
+
+Le bloc **Substituts de même type** permet d’associer des articles de la même catégorie. Si le stock de l’article demandé ne suffit pas, ces substituts sont proposés à la vente, à la commande ou à la livraison. Chaque substitut garde son prix.
 
 ---
 
@@ -525,9 +555,9 @@ Pour accéder à la liste des réceptions, ouvrez le menu latéral **Stock Comme
 
 ## 3. Demandes de Sortie de Stock Commercial
 
-Pour suivre les mouvements de réapprovisionnement des commerciaux, rendez-vous dans le menu latéral **Stock Commercial**, puis cliquez sur **Demandes Sortie**.
+Pour suivre les mouvements de réapprovisionnement des commerciaux, rendez-vous dans le menu latéral **Stock Commercial**, puis cliquez sur **Demandes de sortie**.
 
-Le réapprovisionnement suit un flux rigoureux en 3 étapes : **Création $\rightarrow$ Validation $\rightarrow$ Livraison**.
+Le réapprovisionnement suit ces étapes : **À valider**, **À préparer**, **Prêtes à remettre**, puis **Remises**.
 
 <!-- CAPTURE À INSÉRER : Liste des demandes de sortie de stock commercial avec statuts Créée, Validée, Livrée et boutons d'action. -->
 
@@ -540,11 +570,12 @@ Le réapprovisionnement suit un flux rigoureux en 3 étapes : **Création $\righ
    * La demande passe à l'état **Validée**. La marchandise est alors réservée au magasin.
    * Tant que la demande n'est pas livrée, **Annuler** reste disponible dans la liste et en bas de la fenêtre **Voir**. Après confirmation, la demande passe au statut **Annulée**. Le stock du magasin ne change pas.
    * Si la demande est liée à des **commandes** (mention « Commandes liées » dans la liste), les commandes encore en attente passent automatiquement à **Validée**. Elles restent **Validée** si la demande de sortie est ensuite annulée.
-3. **Étape 3 : Livraison magasinier (Statut « Livrée »)** :
-   * Le magasinier physique remet les articles au commercial et clique sur le bouton bleu **« Livrer »**.
-   * **Conséquence instantanée** : Le stock magasin est débité et le stock personnel du commercial est crédité. La date de livraison est horodatée.
+3. **Étape 3 : Préparation puis remise** :
+   * Sur **Demandes de sortie**, l'onglet **À préparer** propose **Préparer**. Le prélèvement est saisi ligne par ligne, puis **Marquer préparée**.
+   * L'onglet **Prêtes à remettre** propose **Remettre**. Il faut indiquer **Reçu par**.
+   * À la remise, seule la quantité préparée sort du stock magasin et le stock du commercial est crédité. La demande passe à **Remises**.
 
-Une vente payée au comptoir apparaît dans cette liste déjà **Validée**, avec la mention **Vente comptant** et la référence de la vente. Le magasinier clique sur **Livrer** pour remettre les articles au client. La vente passe alors à **Clôturé**. **Annuler** avant cette remise retire l'encaissement de la caisse.
+Une vente payée au comptoir se remet depuis **Remises magasin**, avec le bouton **Remettre**. La vente est alors soldée.
 
 ### B. Détail d'une demande
 1. Cliquez sur **« Voir »**.
@@ -562,7 +593,7 @@ Une vente payée au comptoir apparaît dans cette liste déjà **Validée**, ave
 
 ## 4. Stock Tontine (sélecteur Tontine)
 
-Dans **Stock Commercial**, les écrans **Demandes Sortie**, **Stock** et **Retours** proposent le sélecteur **Crédit** / **Tontine** sous le titre.
+Dans **Stock Commercial**, les écrans **Demandes de sortie**, **Stock** et **Retours** proposent le sélecteur **Crédit** / **Tontine** sous le titre.
 
 1. Ouvrez l'écran voulu.
 2. Cliquez sur **Tontine**.
@@ -570,8 +601,8 @@ Dans **Stock Commercial**, les écrans **Demandes Sortie**, **Stock** et **Retou
 
 * Ce stock prépare les paniers de fin d'exercice des membres ayant cotisé.
 * Le cycle d'approbation (**Créée → Validée → Livrée**) et le retour (**En attente → Réceptionné**) suivent les mêmes boutons que le stock crédit.
-* Sur **Demandes Sortie**, **« Voir »** ouvre le détail : la référence est en haut. Pour une demande **Créée**, **« Valider »** et **« Refuser »** sont en bas de la fenêtre. Pour une demande **Validée**, **« Annuler »** est en bas de la fenêtre, tant qu'elle n'est pas livrée. **« Télécharger »** enregistre la fiche de cette demande.
-* Une demande créée depuis **Tontines > Livraison** affiche **Commandes liées**. À la validation, ces commandes encore en attente passent à **Validée**. Le magasinier livre le commercial en une seule opération, pour toutes les commandes regroupées.
+* Sur **Demandes de sortie**, **« Voir »** ouvre le détail : la référence est en haut. Pour une demande **Créée**, **« Valider »** et **« Refuser »** sont en bas de la fenêtre. Pour une demande validée encore à préparer, **« Annuler »** est en bas de la fenêtre. **« Télécharger »** enregistre la fiche de cette demande. La préparation et la remise suivent **Préparer**, **Marquer préparée**, puis **Remettre** avec **Reçu par**.
+* Une demande créée depuis **Tontines > Livraison** affiche **Commandes liées**. Le détail de la demande liste chaque commande : référence, membre, statut, date prévue et montant. À la validation, ces commandes encore en attente passent à **Validée**. Le magasinier livre le commercial en une seule opération, pour toutes les commandes regroupées. La fiche PDF d'une demande sélectionnée reprend ces commandes liées.
 * **Stock**, onglet **Tontine** : le stock de l'année pour toute l'équipe. Le flux **Pris = Livré + Retourné + Restant** est donné en quantités et en valeur. Le tableau a une ligne par commercial, triée par valeur restante. Dépliez une ligne pour voir ses articles, avec **Mouvements** et **Livraisons**. **PDF** télécharge le rapport tontine du commercial. Le sélecteur **Année** affiche les années précédentes. Ce stock n'a ni dette ni recouvrement.
 * **Retours** permet de **Réceptionner** un retour au statut **En attente**.
 
@@ -643,6 +674,19 @@ Cet écran présente les annulations de ventes déjà effectuées et leurs pièc
 6. Cliquez sur **Télécharger** pour récupérer le bordereau d'annulation d'une vente ou le rapport de synthèse de l'opération.
 
 <!-- CAPTURE À INSÉRER : historique des annulations de ventes et fenêtre de détail avec les pièces d'audit -->
+
+
+---
+
+## 7. Stock commercial continu, couches FIFO et réalignement de prix
+
+Le stock confié à chaque commercial est suivi en continu par activité (**Crédit** et **Tontine**), avec report naturel d'un mois sur l'autre :
+
+1. Dans **Stock Commercial > Stock**, ouvrez la fiche d'un commercial puis cliquez sur un article pour ouvrir le panneau de détail.
+2. L'onglet **Couches FIFO** affiche le stock continu en main et chaque couche ouverte avec son **Coût d'achat FIFO** (qui ne change jamais) et son **Prix de vente actif**.
+3. **Réaligner le prix de vente** : saisissez le nouveau prix et cliquez sur **« Appliquer »**. Le prix de vente des unités déjà sorties s'aligne sur le nouveau tarif sans retour magasin et sans modifier le coût d'achat.
+4. **Transférer vers le stock Tontine** : saisissez la quantité et cliquez sur **« Transférer »** pour déplacer des unités du stock Crédit du commercial vers sa poche Tontine, sans mouvement au magasin.
+5. Dans **Administration > Paramètres**, le paramètre **`CREDIT_SALE_PRICE_SOURCE`** permet de choisir entre **Prix figé sur la couche FIFO (réalignable)** et **Prix catalogue courant au moment de la vente**.
 
 
 \newpage
@@ -729,6 +773,14 @@ Pour saisir une nouvelle dépense, cliquez sur le bouton bleu **« + Nouvelle d�
 
 ---
 
+## Remises des chefs de recouvrement
+
+1. Ouvrez **Finance & Caisse**, puis **Remises Chefs de recouvrement**.
+2. La liste montre les bordereaux soumis, avec le montant attendu, le montant déclaré et le chef.
+3. Pour un bordereau **Soumis**, saisissez le montant réellement reçu, puis cliquez sur **Valider**. En cas d'écart, indiquez la note. Pour refuser, saisissez le motif puis **Rejeter**.
+4. **Bordereau** télécharge le PDF. En bas figure la mention **vérif. reçu Elykia**.
+5. Après validation, l'argent entre en caisse agence et le commercial voit la remise sur son compte.
+
 ## 4. Remise de trésorerie au gestionnaire
 
 Pour y accéder, ouvrez **Rapport Journalier**, puis le bouton **Remise au gestionnaire** en haut du cockpit. L'écran **Remise au gestionnaire** s'ouvre (adresse `/report/daily/remittance`). La même remise reste disponible dans **Versements & rapprochement**, bouton **Remise secrétaire → gérant**, et dans l'ancienne présentation, onglet **Remise**.
@@ -797,6 +849,177 @@ Le bas de page conserve le journal exhaustif de toutes les remises passées :
 * **Statut** : Badge coloré **En attente** (jaune) ou **Réceptionnée** (vert).
 * **Traçabilité** : Nom de la personne ayant soumis la remise et nom du gestionnaire ayant accusé réception avec horodatage.
 * **Déploiement accordéon (petite flèche)** : Permet d'ouvrir le détail de tous les versements individuels inclus dans la remise pour un contrôle pièce par pièce.
+
+
+---
+
+## 5. Caisse dédiée « Ventes comptant » (Rapport journalier)
+
+Les ventes au comptant réalisées en agence sont tracées dans une caisse dédiée, visible directement dans le rapport journalier :
+
+1. Ouvrez **Rapports > Rapport Journalier**, choisissez la période puis cliquez sur l'onglet **« Caisse ventes comptant »**.
+2. Les cartes en haut affichent : **Encaissements ventes comptant**, **Annulations / Extournes**, **Net encaissé caisse** et **Sessions (ouvertes)**.
+3. **Qui peut vendre en caisse** : le **Caissier**, la **Secrétaire**, le **Gestionnaire** et les **Administrateurs**. La vente est refusée tant qu'aucune session n'est ouverte pour l'agence. Chaque personne a sa propre session : deux caisses peuvent être ouvertes en même temps dans la même agence. L'encaissement reste dans cette caisse. Il n'est pas ajouté au montant à verser du commercial.
+4. **Ouverture et clôture de session** (Caissier, Gestionnaire, Administrateurs, et Secrétaire qui a la permission de caissier) :
+   * Saisissez le **Fond de caisse ouverture** puis cliquez sur **« Ouvrir la caisse »**. La caisse ne s'ouvre plus toute seule à la première vente.
+   * En fin de journée, saisissez le **Montant compté clôture** et les éventuelles **Notes clôture**, puis cliquez sur **« Clôturer la session »**. L'écart entre le solde attendu et le montant compté est calculé automatiquement. S'il y a un écart, indiquez le motif.
+
+## 6. Point de vente
+
+1. Ouvrez **Ventes & Recouvrement > Sessions de caisse**.
+2. Saisissez le fond de caisse puis cliquez sur **Ouvrir la session**.
+3. Ouvrez **Point de vente**.
+4. Indiquez le **N° de fiche client** s'il est déjà enregistré. Sinon, saisissez le nom du **Client de passage**.
+5. Cherchez l'article, cliquez sur **Ajouter**, puis ajustez la quantité.
+6. **Remise caisse** (seulement si votre compte a la permission de remise caisse) : saisissez le montant de la remise et son **motif**. La remise ne dépasse pas le plafond fixé (10 % par défaut) et le prix ne descend pas sous le coût d'achat. Elle est répartie sur les lignes du ticket. Le chiffre d'affaires est enregistré **net de remise**.
+7. Section **Paiement** : choisissez **Espèces**, **Flooz** ou **Mixx by Yas** et le montant. Flooz et Mixx by Yas demandent la référence de la transaction. **Ajouter un mode** permet un paiement mixte, si le paramètre l'autorise. Seules les espèces comptent dans le tiroir.
+8. Cliquez sur **Encaisser**. Le ticket affiche la référence et, en bas, la mention **vérif. reçu Elykia** avec son code.
+9. Le magasinier ouvre **Ventes & Recouvrement > Remises magasin** et clique sur **Remettre** quand le client récupère ses articles. La vente est alors soldée et le stock du magasin baisse.
+10. En fin de journée, revenez sur **Sessions de caisse**, saisissez le comptage, le motif s'il y a un écart, puis **Clôturer**. Le bouton **Ticket Z** puis **Télécharger le PDF** reprend les espèces, Flooz, Mixx by Yas, les remises accordées et le montant attendu dans le tiroir.
+
+La caisse ne passe par aucun commercial : une vente au comptoir ne compte ni dans le stock, ni dans les objectifs, ni dans le montant à verser d'un commercial.
+
+## 7. Registre des ventes
+
+1. Ouvrez **Ventes & Recouvrement > Vue d'ensemble** pour voir les montants du mois et le nombre de ventes encore à remettre au magasin.
+2. Ouvrez **Registre des ventes**. Filtrez par Comptant ou Crédit. Les ventes tontine restent dans le module Tontine.
+3. Cliquez sur **Fiche** pour voir les articles, les quantités, les paiements et le code du reçu.
+4. Sur la fiche, vous pouvez **Demander une annulation** ou **Demander un échange** (article défectueux remplacé à l'identique, si l'échange est activé). Il n'y a jamais de remboursement. Indiquez le motif. Une autre personne décide.
+
+## 8. À traiter
+
+1. Ouvrez **Ventes & Recouvrement > À traiter**.
+2. Onglet **Annulations** : une vente qui n'a pas encore commencé peut être annulée. Si elle a déjà démarré, la décision est refusée. Vous ne traitez pas une demande que vous avez vous-même envoyée.
+3. Onglet **Échanges** : l'article défectueux est remplacé à l'identique, sans mouvement d'argent. Pour une vente caisse, l'article rendu part en quarantaine au magasin et le remplaçant sort du magasin. Pour une vente d'un commercial, il remplace l'article depuis son stock puis rapporte l'article défectueux par un retour.
+5. Onglet **Échecs** : ventes refusées au moment de la synchronisation. Vous lisez la date, la référence, le commercial et le message renvoyé au téléphone. La correction se fait sur le téléphone, puis la vente est renvoyée.
+
+## 9. Portefeuille
+
+1. Ouvrez **Ventes & Recouvrement > Portefeuille**.
+2. Les cartes montrent le reste dû des ventes à jour, puis les retards de 1 à 7 jours, de 8 à 30 jours, de 31 à 90 jours et de plus de 90 jours.
+3. **PAR30** est la part du reste dû qui a plus de 30 jours de retard.
+4. Le tableau **Retards** liste les ventes dont la fin prévue est dépassée. Cliquez la référence pour ouvrir la fiche.
+5. Sur la fiche, section **Promesses de paiement** : saisissez le montant, la date, puis **Appel** ou **Visite**, et cliquez sur **Enregistrer la promesse**. Plus tard, marquez-la **Tenue** ou **Non tenue**.
+
+## 10. Clôture du jour
+
+1. Ouvrez **Ventes & Recouvrement > Clôture du jour**.
+2. Choisissez la date. La liste indique les sessions de caisse encore ouvertes, les journées des commerciaux qui ne sont pas encore versées, les remises de caisse encore à réceptionner, les annulations et échanges en attente, et les ventes payées dont le magasin n'a pas encore remis les articles. Les caisses encore ouvertes sont signalées : la clôture les arrête au solde calculé.
+3. Le bilan reprend le **chiffre d'affaires marchandises** de la date (caisse, crédit et tontine), les remises caisse, les espèces, Flooz et Mixx by Yas encaissés en caisse.
+4. Cliquez sur **Clôturer la journée** avant l'heure limite (21 h par défaut). La clôture est faite par le Gestionnaire, l'Administrateur, ou la Secrétaire qui en a la permission. Elle fige les ventes de la date et arrête les caisses de l'agence qui ne l'ont pas été. Si un point bloque, indiquez le motif avant de clôturer.
+5. **Télécharger le PDF** reprend les contrôles et les encaissements.
+6. Une journée close refuse une nouvelle vente de cette date.
+
+## 11. Autres écrans du module Ventes
+
+Les anciens écrans « Crédit » et « Commandes » sont remplacés. Les anciennes adresses ouvrent automatiquement le nouvel écran.
+
+| Besoin | Écran (Ventes & Recouvrement) |
+|---|---|
+| Vendre à crédit depuis le web | **Nouvelle vente à crédit** : choisissez le client ; le stock proposé est celui de son commercial, au prix du stock. La mise est calculée par le serveur (reste ÷ 30 jours au plus). |
+| Suivre les commandes | **Commandes** : onglets En attente, Acceptées, Prêtes, Livrées. **Demander le stock** crée la demande du commercial ; **Marquer prête** quand il a la marchandise ; **Livrer** crée la vente. Filtre Agence / En ligne. |
+| Crédits qui se terminent | **Échéances** : aujourd'hui, 7 jours ou une période. |
+| Mises encaissées | **Recouvrements** : période et commercial. |
+| Quantités vendues | **Articles vendus** : période, commercial, export PDF. |
+| Ventes changées de commercial | **Transfert ventes**. |
+| Données de l'année précédente | **Ancien portefeuille** : crédits, tontine, agence. |
+| Régularisation de fin de mois | **Annulation en masse** (Gestionnaire, Administrateur) : prévisualisez, indiquez le motif, puis annulez. |
+| Augmenter ou baisser une mise | Fiche vente, section **Restructurer la mise**. |
+
+## 12. Paramètres des ventes
+
+1. Ouvrez **Ventes & Recouvrement > Paramètres des ventes**.
+2. La page résume les règles en vigueur : distribution par commande uniquement, réservation des commandes, modes de paiement et paiement mixte, plafond de remise caisse, échange d'un article défectueux, heure limite de clôture. Pour les modifier, cliquez sur **Modifier les paramètres**.
+3. **Plafond d'encours par commercial** : saisissez l'identifiant du commercial et le plafond, puis **Enregistrer le plafond**. Au-delà, ses nouvelles ventes à crédit sont refusées. Sans plafond, il n'y a pas de limite. Le stock du commercial n'a pas de seuil : c'est vous qui autorisez ses demandes de stock.
+4. Le plafond d'un client dépend de son adhésion : montant fixe pour l'adhésion personnelle, solde de l'adhésion multiplié par le coefficient pour l'adhésion business ou événement.
+
+## 13. Recevoir un versement
+
+1. Ouvrez **Finance & Caisse > Journées des commerciaux**. Choisissez la date. Chaque ligne indique le commercial, l'à verser, le versé et l'écart.
+2. Cliquez sur **Voir**. Le détail reprend les encaissements. Si le commercial a signé sa journée sur le téléphone, la fiche affiche **Fin de journée signée** avec le crédit, la tontine, les adhésions, le droit d'entrée tontine, le contrôle terrain et la note. **Recevoir un versement** ouvre le guichet.
+3. Au guichet, choisissez le commercial. Le tableau rappelle les jours encore ouverts, du plus ancien au plus récent, avec le crédit, la tontine, les adhésions et le contrôle terrain.
+4. Comptez les billets et les pièces : chaque coupure a son image, sa valeur et le nombre. Ajoutez Flooz ou Mixx by Yas seulement avec la référence de la transaction.
+5. Cliquez sur **Calculer la ventilation**. L'argent est affecté d'abord au jour le plus ancien, crédit puis tontine puis adhésions. Vous pouvez corriger une ligne avant d'enregistrer. Ce qui dépasse l'attendu devient un avoir du commercial.
+6. Cliquez sur **Enregistrer le versement**. Le reçu indique le numéro, le commercial, la ventilation et le total. **Télécharger le PDF** reprend le même contenu.
+7. Dans **Versements**, saisissez le code du reçu puis **Vérifier**. S'il est inconnu, le message indique que ce reçu ne provient pas d'Elykia.
+8. Pour annuler, cliquez sur **Annuler** et indiquez le motif. Le délai dépend de votre habilitation. Une journée de caisse déjà close ne s'annule que si votre habilitation le permet. Un versement déjà compris dans une remise reçue ne s'annule plus.
+
+## 14. Trésorerie et remises
+
+1. Ouvrez **Finance & Caisse > Trésorerie**. Chaque carte indique un compte de l'agence et son solde : guichet, coffre, Flooz, Mixx by Yas, et les comptes banque.
+2. Si un plafond d'espèces est défini et que le guichet le dépasse, un message invite à faire une remise.
+3. Pour ajouter une banque, indiquez le nom et la référence, puis cliquez sur **Ajouter le compte**.
+4. Pour envoyer des espèces à la banque, choisissez **Versement banque**, le coffre, le compte banque, le montant, le numéro du bordereau et le scan (photo JPEG, PNG ou PDF, 5 Mo au plus), puis **Enregistrer**. Le versement est conservé même si l'archivage du scan prend un moment : **Voir le bordereau** l'ouvre quand même. Un retrait banque ramène l'argent de la banque vers le coffre : la référence est obligatoire. Un virement relie deux autres comptes, avec une référence.
+5. Le passage du guichet au coffre se fait par une remise, pas par un virement.
+6. Pour compter le guichet ou le coffre, choisissez le compte, saisissez le nombre de chaque coupure et, si le total diffère du solde, le motif. Cliquez sur **Valider le comptage**.
+7. Le journal reprend chaque mouvement : date, nature, comptes, montant et référence.
+8. Ouvrez **Finance & Caisse > Remises**. Une caisse clôturée apparaît dans **Caisses à réceptionner**, avec les espèces, Flooz et Mixx by Yas attendus. Saisissez les montants recomptés. S'ils diffèrent, indiquez le motif, puis **Réceptionner**.
+9. Pour la remise au gestionnaire, cliquez sur **Cette semaine** ou **Ce mois**, ou saisissez les dates. **Calculer** affiche le montant à remettre : les versements en espèces de la période et les caisses déjà réceptionnées, moins les dépenses du guichet qui comptent dans les charges de l'agence. Chaque dépense déduite est listée. **Voir le reçu** ouvre la photo ou le PDF joint. Saisissez le montant compté. S'il diffère, indiquez le motif, puis **Remettre**. La remise reste en attente.
+10. Sur la ligne en attente, une autre personne saisit le montant recompté et, s'il diffère, le motif, puis **Réceptionner**. Les espèces passent au coffre.
+11. Si la remise a déjà été faite sans saisie préalable, ouvrez **Déclarer une remise reçue**. Indiquez la secrétaire, la période et le montant, puis **Déclarer et réceptionner**.
+
+## 15. Arrêté de caisse
+
+1. Ouvrez **Finance & Caisse > Arrêté de caisse**. Choisissez la date.
+2. L'écran indique si la journée est ouverte ou close, le total des caisses déjà arrêtées, et les points du soir : remises de caisse encore à réceptionner, caisses encore ouvertes, espèces encore au guichet.
+3. Pour le guichet ou le coffre, saisissez le nombre de chaque coupure. Pour Flooz et Mixx by Yas, saisissez le montant du relevé. Si le total diffère du solde calculé, indiquez le motif, puis **Arrêter cette caisse**.
+4. Cliquez sur **Clôturer l'agence**. C'est la même clôture que **Ventes & Recouvrement > Clôture du jour** : les ventes de la date sont figées, et chaque caisse encore ouverte est arrêtée au solde calculé, avec la mention « Arrêtée par la clôture d'agence, non comptée. » Si un point bloque, indiquez le motif : la journée se ferme quand même.
+5. Cliquez sur **Télécharger l'arrêté**. Le document reprend chaque caisse (solde calculé, montant compté, note) et, pour chaque commercial, le montant à verser, le montant versé et l'écart.
+
+## 16. Écarts et avoirs
+
+1. Ouvrez **Finance & Caisse > Écarts et avoirs**. Chaque ligne indique le commercial, la date, le reste à décider et le motif déjà saisi.
+2. Un avoir du commercial couvre d'abord le manquant le plus ancien. S'il le couvre en entier, la ligne passe à **Décidé**.
+3. Pour laisser le versement à plus tard, indiquez la date limite (au plus 30 jours) et le motif, puis **Reporter**. Passé cette date, la ligne revient avec la mention **Report dépassé**.
+4. **Imputer l'avoir** utilise l'avoir encore disponible. **Mettre en dette** ouvre une dette de caisse : le motif est obligatoire. **Accorder** solde le manquant : le motif est obligatoire.
+5. La liste **Avoirs** montre le solde de chaque commercial. Pour rendre des espèces, indiquez le commercial, le montant, le motif **Fin du contrat du commercial**, une précision, puis **Restituer en espèces**. Le montant sort du guichet. En fin d'année, l'avoir n'est pas rendu : il est imputé sur les dettes du commercial et le reste est conservé pour l'année suivante.
+
+## 17. Dépenses
+
+1. Ouvrez **Finance & Caisse > Dépenses**. La dépense est saisie une fois qu'elle a été payée.
+2. Choisissez le type, le montant, la date, le bénéficiaire et le motif. La caisse par défaut est le **Guichet**. Le **Coffre** et la **Banque** se règlent par le gestionnaire.
+3. Dans **Réglage du type**, indiquez le budget du mois, le montant à partir duquel la référence du reçu est demandée, et si ce type compte dans les charges de l'agence. Cliquez sur **Enregistrer le type**.
+4. Si le montant dépasse le seuil du type, indiquez la **référence du reçu** et joignez la photo ou le PDF (5 Mo au plus), puis **Enregistrer la dépense**. La dépense est conservée même si l'archivage du fichier prend un moment. **Voir le reçu** rouvre ce fichier, y compris après une annulation.
+5. Si le total du mois dépasse le budget du type, un message l'indique. La dépense reste enregistrée.
+6. Pour annuler une dépense encore payée, indiquez le motif et cliquez sur **Annuler**. Le délai est le même que pour un versement. Une dépense déjà comprise dans une remise reçue ne s'annule plus.
+7. Les dépenses du guichet qui comptent dans les charges de l'agence sont déduites quand vous cliquez sur **Calculer** dans **Remises**.
+
+## 18. Vue d'ensemble
+
+1. Ouvrez **Finance & Caisse > Vue d'ensemble**.
+2. Le haut de l'écran indique le montant à verser aujourd'hui, le montant déjà versé, les commerciaux encore ouverts, les écarts sans décision et les remises en attente.
+3. La liste **Caisses** indique le solde de chaque caisse.
+4. La liste **À traiter** commence par le point le plus urgent. Cliquez sur la ligne pour ouvrir l'écran concerné. Si le mois précédent n'est pas clos après le 5, une ligne le signale. Rien n'est bloqué avant la clôture.
+
+## 19. Clôture du mois
+
+1. Ouvrez **Finance & Caisse > Clôture du mois** et choisissez le mois.
+2. L'écran liste les points à régler : journées arrêtées, écarts décidés, remises reçues, dépenses du guichet rattachées à une remise reçue. Les avoirs restent disponibles le mois suivant. Le rapport mensuel des commerciaux reste dans **Pilotage**.
+3. Indiquez le **solde du relevé bancaire**. S'il diffère du solde banque calculé, indiquez le motif.
+4. Cliquez sur **Clôturer le mois**. Une fois le mois clos, aucune saisie de ce mois n'est acceptée.
+5. **Télécharger le PDF** et **Télécharger Excel** reprennent le statut, le solde banque, le solde du relevé et la liste des points.
+6. Pour rouvrir le mois, indiquez le motif puis cliquez sur **Rouvrir**.
+
+## Clôture de l'exercice
+
+La clôture annuelle s'applique à partir de l'exercice **2027**. Ouvrez **Finance & Caisse > Exercice > Clôture de l'exercice**.
+
+Le bloc **Soldes à traiter avant la clôture** donne la situation du jour : les dettes du personnel ouvertes, les avoirs des commerciaux, les soldes des comptes clients et le nombre de clients archivés. Avec un droit de paie, il ajoute les avances et les prêts en cours. Si une agence de travail est choisie, les montants sont ceux de cette agence.
+
+1. Avant décembre, saisissez les jours fériés dans **Calendrier de l'exercice** : ils fixent le dernier jour ouvré de l'année. Les dimanches sont déjà non ouvrés.
+2. À partir du 1er décembre, traitez les points de chaque agence et cliquez sur **Confirmer** pour ceux qui se vérifient à la main (session tontine, inventaire du dernier jour ouvré, avoirs des commerciaux, crédits de plus de 90 jours, commandes en attente, relevés bancaires).
+3. Une fois l'année terminée, l'agence peut être close : les douze mois clos, aucun écart sans décision, aucune remise en attente et tous les points bloquants confirmés. Cliquez sur **Clôturer l'agence**.
+4. Quand toutes les agences sont closes, cliquez sur **Clôturer l'exercice**, depuis la vue de toute l'entreprise.
+
+La période complémentaire, du 1er au 15 janvier par défaut, sert à finir les rapprochements. Sa date de fin se règle dans **Calendrier de l'exercice**.
+
+Une fois l'exercice clos, aucune écriture de caisse, de vente, de tontine ou de stock datée de l'année n'est acceptée et ses mois ne peuvent plus être rouverts. Une personne autorisée peut rouvrir l'entreprise, puis une agence, en indiquant un motif.
+
+La clôture et la réouverture sont réservées au gestionnaire et à l'administrateur. La clôture d'une agence peut être déléguée au secrétariat.
+
+### Numéros des pièces
+
+À partir de 2027, les versements (`VER`), les dépenses (`DEP`) et les remises au gestionnaire (`RG`) portent l'année, le code de l'agence et un numéro qui repart à 1 chaque 1er janvier, par exemple `VER-2027-LC-000001`. Les pièces déjà émises gardent leur numéro.
 
 
 \newpage
@@ -1039,27 +1262,54 @@ L'application intègre un assistant d'intelligence artificielle conversationnell
 
 ### A. Accès et présentation
 * **Accès au module** : Menu latéral **Elykia IA** (icône intelligence artificielle). Si vous ne voyez pas ce menu, vous ne disposez pas des habilitations requises pour votre profil.
-* **Bandeau de statut** : Affiche en bas de page l'état de fonctionnement du moteur IA.
+* **En haut de l'écran** : les onglets (**Discussion**, et selon vos droits **Statistiques** et **Fournisseurs**) et, à droite, le modèle d'IA actif.
+* **À l'ouverture** : des exemples de questions sont proposés. Cliquez sur l'un d'eux pour l'envoyer.
 
-### B. Organisation des discussions
-* **Volet latéral des sessions** : Retrouvez l'historique complet de vos conversations antérieures, automatiquement renommées en fonction du sujet abordé.
-* **Bouton « Nouvelle discussion »** : Ouvre un fil de dialogue vierge.
-* **Suppression de session** : Permet de purger les discussions devenues obsolètes via l'icône corbeille.
+### B. Retrouver ses discussions
+* **Volet des discussions** : elles sont classées en **Aujourd'hui**, **7 derniers jours** et **Plus anciennes**, et renommées selon le sujet abordé.
+* **Rechercher** : saisissez un mot du titre dans **Rechercher…**.
+* **Nouvelle discussion** : ouvre un fil vierge.
+* **Supprimer** : icône corbeille à côté de la discussion, puis confirmez.
+* **Sur téléphone** : ouvrez le volet avec le bouton ☰ en haut à gauche.
 
 ### C. Interroger l'IA en langage naturel
-Vous pouvez poser vos questions courantes en français tel que vous le feriez avec un analyste d'exploitation :
+Posez vos questions en français, comme à un analyste :
 * *« Quel est le montant total des impayés de plus de 15 jours sur l'agence ? »*
 * *« Donne-moi le top 5 des articles les plus vendus le mois dernier. »*
 * *« Quel commercial a réalisé le plus fort taux de recouvrement cette semaine ? »*
 * *« Combien de membres sont inscrits à la session de tontine active ? »*
 * *« Quels sont les articles dont le stock en magasin est sous le seuil d'alerte ? »*
 
-### D. Réponses structurées et transparence
-* **Tableaux de données clairs** : Les résultats chiffrés sont restitués sous forme de tableaux lisibles et directement exploitables.
-* **Transparence pour audit** : Pour les utilisateurs habilités, un bouton permet d'afficher la formule de calcul ou la requête d'interrogation générée en arrière-plan, garantissant l'exactitude des chiffres avancés.
-* **Onglet Statistiques** : Permet de consulter les métriques d'utilisation de l'assistant (nombre de questions posées, temps de réponse, thématiques les plus sollicitées).
+**Entrée** envoie la question, **Maj+Entrée** ajoute une ligne. Le bouton d'arrêt interrompt la réponse en cours. Vous pouvez remonter dans la discussion pendant qu'elle s'écrit ; la flèche vers le bas ramène à la fin.
 
-### E. Assistant momentanément indisponible
+### D. Exploiter les réponses
+* **Tableaux** : les montants sont en FCFA et les dates au format jour/mois/année.
+* **Copier**, **Exporter CSV** (ouvrable dans un tableur) et **Agrandir** se trouvent au-dessus de chaque tableau. Si la mention « Aperçu de … sur … » apparaît, la copie et l'export ne contiennent que les lignes affichées.
+* **Sous la réponse** : **Copier la réponse** ou **Régénérer** (repose la même question).
+* **En cas d'échec** : le message est signalé dans la discussion, avec un bouton **Réessayer**.
+* **Requête utilisée** : pour les utilisateurs habilités, **Voir la requête SQL** montre la requête exécutée.
+* **Onglet Statistiques** : métriques d'utilisation (nombre de questions, temps de réponse, thématiques les plus sollicitées).
+
+### E. Ce que l'assistant peut consulter
+L'assistant ne voit que les données auxquelles votre profil a droit :
+
+* **Commercial** : uniquement ses propres clients, ventes, encaissements et membres de tontine.
+* **Profils rattachés à une agence** : uniquement les données de leur agence.
+* **Données de ressources humaines et de paie** : réservées aux profils habilités.
+* **Mots de passe, jetons et clés** : jamais accessibles, quel que soit le profil.
+
+Une question hors de ce périmètre renvoie un résultat vide ou un message invitant à la reformuler.
+
+### F. Fournisseurs du modèle d'IA (administrateurs)
+Dans Elykia IA, l'onglet **Fournisseurs** permet de choisir le fournisseur actif, son modèle et sa clé API.
+
+1. Ouvrez l'onglet **Fournisseurs**.
+2. Modifiez le fournisseur souhaité, puis enregistrez.
+3. Activez-le : le changement s'applique aux questions suivantes.
+
+Si vous modifiez l'adresse (URL) d'un fournisseur dont la clé est déjà enregistrée, **ressaisissez la clé API** (ou effacez-la) : sinon l'enregistrement est refusé.
+
+### G. Assistant momentanément indisponible
 Si l'assistant répond qu'un **problème de facturation** l'empêche de répondre :
 1. Votre question reste affichée et enregistrée dans la discussion.
 2. Copiez-la depuis la discussion.
@@ -1118,6 +1368,17 @@ Le paramètre **TONTINE_ORDER_AUTO_VALIDATION** règle le statut d'une commande 
 5. Laissez **false** (valeur de départ) pour garder la validation par le gestionnaire : une commande saisie par un commercial reste **En attente**. Une commande que vous saisissez vous-même est toujours validée directement.
 
 Une commande enregistrée hors ligne prend son statut au moment de la synchronisation du téléphone.
+
+### Paramètres opérationnels de la tontine
+
+Quatre paramètres complémentaires gouvernent les contrôles de collecte, le suivi des membres dormants et la clôture automatique (également modifiables depuis **Tontine → Paramètres** avec la permission `ROLE_TONTINE_SETTINGS`) :
+
+| Paramètre | Valeur par défaut | Rôle |
+|-----------|-------------------|------|
+| **TONTINE_CATCHUP_MAX_DAYS** | 7 | Ancienneté maximale autorisée (en jours) entre le jour de cotisation et le jour d'encaissement lors d'un rattrapage. |
+| **TONTINE_DORMANT_DAYS** | 15 | Nombre de jours sans cotisation au-delà duquel un membre actif est signalé comme **dormant**. |
+| **TONTINE_COLLECTION_MAX_FACTOR** | 5 | Plafond d'une collecte unitaire exprimé en multiple de la mise du membre (ex. 5 × mise). |
+| **TONTINE_AUTO_CLOSE_ENABLED** | true | Active la clôture automatique nocturne de la collecte à la date de fin effective de chaque session (par agence). |
 
 ### Objectifs du recouvrement terrain
 
@@ -1194,6 +1455,18 @@ Ces archives servent à rapprocher une annulation de collectes avec l'argent dé
 Pour le rapprochement, comparez **Déjà versé** et **À verser après** sur le jour concerné. Le montant déjà remis en caisse ne change pas. L'écart entre les deux est le montant à expliquer avec la caisse. Le rapport journalier du commercial, sur la même date, affiche les montants après annulation.
 
 <!-- CAPTURE À INSÉRER : détail d'une annulation avec les volets Lignes, Membres et Jours à rapprocher -->
+
+---
+
+## 7. Synthèses Pilotage 2027 & Rentabilité des agents
+
+Dans le module **Pilotage & Rapports**, la fonctionnalité **Synthèses 2027 & Rentabilité** (`/bi/insights`) rassemble quatre vues consolidées, cloisonnées automatiquement sur votre agence :
+
+1. **Clients 2027** : compteurs des clients **Actifs** (ventilation des renouvellements du cycle), **Dormants**, **Archivés** et **En attente**, avec le taux de renouvellement global et par commercial (clients renouvelés rapportés aux anciens clients, renouvelés et dormants ; les nouveaux clients de l'année ne comptent pas).
+2. **Packs Tontine** : nombre de packs publiés, répartition des membres pack vs formule libre, avancement (atteints, en bonne voie, en retard), chiffre d'affaires et remises accordées, sans double comptage. La marge estimée n'est affichée que pour les profils habilités.
+3. **Masse salariale & Contrats** *(accès réservé aux profils paie et personnel)* : livre de paie consolidé du mois choisi (brut, retenues, net à payer, déjà réglé, reste à régler), encours des avances et prêts actifs, et échéancier des contrats (fins de contrat et fins de période d'essai sur l'horizon choisi).
+4. **Rentabilité des agents** *(accès réservé aux profils paie)* : classement des commerciaux sur la période sélectionnée rapprochant ventes, recouvrements et marge générée du coût variable de rémunération (contribution nette et ratio marge / coût). Si aucun gain n'a été calculé sur la période, le coût variable affiche **gains non calculés** : ce n'est pas une marge réelle à zéro.
+
 
 
 \newpage

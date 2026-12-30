@@ -73,6 +73,7 @@
             <button type="button" class="pill-btn" [class.active]="queue === 'INVERSE'" (click)="queue = 'INVERSE'; load()" data-testid="e2e-carnet-ecart-queue-inverse">Écart inverse</button>
             <button type="button" class="pill-btn" [class.active]="queue === 'ACCEPTED'" (click)="queue = 'ACCEPTED'; load()">Acceptés</button>
             <button type="button" class="pill-btn" [class.active]="queue === 'REJECTED'" (click)="queue = 'REJECTED'; load()">Rejetés</button>
+            <button type="button" class="pill-btn" [class.active]="queue === 'ESCALATED'" (click)="queue = 'ESCALATED'; load()" data-testid="e2e-carnet-ecart-queue-escalated">Escaladés</button>
           </div>
         </div>
         <div class="filter-field">
@@ -97,7 +98,7 @@
       </div>
     </div>
 
-    @if (selected.size > 0) {
+    @if (selected.size > 0 && !isRecoveryManager) {
       <div class="selection-bar">
         <span>{{ selected.size }} sélectionné(s)</span>
         <button type="button" class="btn-primary" [disabled]="acting" (click)="askAccept(selectedKeys)" data-testid="e2e-carnet-ecart-accept-selection">
@@ -170,11 +171,20 @@
                   <td><span class="status-pill" [class.status-ok]="item.direction === 'NOTEBOOK_ABOVE_SYSTEM'" [class.status-warn]="item.direction !== 'NOTEBOOK_ABOVE_SYSTEM'">{{ directionLabel(item) }}</span></td>
                   <td>{{ item.observedAt | date:'dd/MM/yyyy HH:mm' }}</td>
                   <td class="col-actions">
-                    @if (canAccept(item)) {
+                    @if (!isRecoveryManager && canAccept(item)) {
                       <button type="button" class="btn-detail" [disabled]="acting" (click)="askAccept([item.key])">Accepter</button>
                     }
-                    @if (item.status === 'PENDING') {
+                    @if (!isRecoveryManager && item.status === 'PENDING') {
                       <button type="button" class="btn-detail btn-danger" [disabled]="acting" (click)="askReject([item.key])">Rejeter</button>
+                    }
+                    @if (canEscalate(item)) {
+                      <button type="button" class="btn-detail" [disabled]="acting" (click)="askEscalate(item)" data-testid="e2e-carnet-ecart-escalate">Escalader</button>
+                    }
+                    @if (item.rejectionNote) {
+                      <div class="col-ref">Motif rejet : {{ item.rejectionNote }}</div>
+                    }
+                    @if (item.escalated) {
+                      <div class="col-ref">Escaladé par {{ item.escalatedBy }} : {{ item.escalationNote }}</div>
                     }
                     @if (canRevert(item)) {
                       <button type="button" class="btn-detail" [disabled]="acting" (click)="askRevert(item)" data-testid="e2e-carnet-ecart-revert">Revenir en arrière</button>

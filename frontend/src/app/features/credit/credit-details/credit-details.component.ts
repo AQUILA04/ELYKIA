@@ -1,5 +1,7 @@
-import { Component, OnInit, ViewEncapsulation } from '@angular/core';
+import { Component, OnInit, ViewEncapsulation, inject } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
+import { forkJoin, of } from 'rxjs';
+import { catchError } from 'rxjs/operators';
 import { CreditService } from '../service/credit.service';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { TokenStorageService } from '@shared/service/token-storage.service';
@@ -12,6 +14,8 @@ import {UserService} from "@features/user/service/user.service";
 import {UserProfilConstant} from "@shared/constants/user-profil.constant";
 import {UserProfile} from "@shared/models/user-profile.enum";
 import { CreditFieldControlDto } from '../models/credit-field-control.model';
+import { RecoveryHubApiService } from '@features/recovery/services/recovery-hub-api.service';
+import { CaseStatusView, PromiseView, VisitView } from '@features/recovery/models/recovery.models';
 
 export interface CreditSourceMonthlyStock {
   id: number;
@@ -59,6 +63,10 @@ export class CreditDetailsComponent extends ErrorHandlingMixin implements OnInit
   isRecoveryManager: boolean = false;
   isCollector: boolean = false;
   isCarnetBusy = false;
+  recoveryCase: CaseStatusView | null = null;
+  recoveryVisits: VisitView[] = [];
+  recoveryPromises: PromiseView[] = [];
+  private readonly recoveryHubApi = inject(RecoveryHubApiService, { optional: true });
 
   constructor(
     private readonly route: ActivatedRoute,
@@ -76,16 +84,32 @@ export class CreditDetailsComponent extends ErrorHandlingMixin implements OnInit
   }
 
   ngOnInit(): void {
+    this.isRecoveryManager = this.userService.hasProfile(UserProfile.RECOVERY_MANAGER);
+    this.isCollector = this.userService.hasProfile(UserProfile.PROMOTER);
     this.route.params.subscribe(params => {
       const creditId = +params['id'];
       if (creditId) {
         this.creditId = creditId;
         this.spinner.show();
         this.loadAllCreditData(creditId);
+        this.loadRecoveryTracking(creditId);
       }
     });
-    this.isRecoveryManager = this.userService.hasProfile(UserProfile.RECOVERY_MANAGER);
-    this.isCollector = this.userService.hasProfile(UserProfile.PROMOTER);
+  }
+
+  private loadRecoveryTracking(creditId: number): void {
+    if (!this.recoveryHubApi || this.isCollector) {
+      return;
+    }
+    forkJoin({
+      caseStatus: this.recoveryHubApi.getCaseForCredit(creditId).pipe(catchError(() => of(null))),
+      visits: this.recoveryHubApi.getVisitsForCredit(creditId).pipe(catchError(() => of([]))),
+      promises: this.recoveryHubApi.getPromisesForCredit(creditId).pipe(catchError(() => of([]))),
+    }).subscribe((res) => {
+      this.recoveryCase = res.caseStatus;
+      this.recoveryVisits = res.visits;
+      this.recoveryPromises = res.promises;
+    });
   }
 
   onCancel(): void {

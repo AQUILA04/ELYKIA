@@ -51,6 +51,34 @@ public class RecoveryReportAccess {
         return self != null ? self.trim() : null;
     }
 
+    /** Chef de recouvrement ou superviseur (gestionnaire/admin). */
+    public boolean canWork() {
+        Authentication authentication = currentAuthentication();
+        return authentication != null
+                && (isSupervisor(authentication) || hasAuthority(authentication, ROLE_RECOVERY_MANAGER));
+    }
+
+    /** Superviseur uniquement (gestionnaire, admin, super admin). */
+    public boolean canSupervise() {
+        return isSupervisor();
+    }
+
+    /** Validation caisse : superviseur ou permissions finance de réception. */
+    public boolean canValidateCash() {
+        Authentication authentication = currentAuthentication();
+        return authentication != null
+                && (isSupervisor(authentication)
+                || hasAuthority(authentication, "ROLE_FINANCE_REMITTANCE_RECEIVE")
+                || hasAuthority(authentication, "ROLE_FINANCE_DEPOSIT_RECEIVE"));
+    }
+
+    /** Lecture caisse/justificatifs : chef, superviseur ou finance. */
+    public boolean canReadCash() {
+        Authentication authentication = currentAuthentication();
+        return authentication != null
+                && (canWork() || canValidateCash() || hasAuthority(authentication, "ROLE_FINANCE_VIEW"));
+    }
+
     /** Vrai pour le gestionnaire et les profils admin : ils voient tous les chefs. */
     public boolean isSupervisor() {
         Authentication authentication = currentAuthentication();

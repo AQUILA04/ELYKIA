@@ -242,6 +242,9 @@ export class MigrationService {
       case 70:
         await this.migrateToV70(db);
         break;
+      case 71:
+        await this.migrateToV71(db);
+        break;
       default:
         console.log(`No migration needed for version ${version}`);
     }
@@ -1412,6 +1415,48 @@ export class MigrationService {
   /** v69 : volumes du jour connus du serveur, base de l'estimation hors ligne. */
   private async migrateToV69(db: SQLiteDBConnection): Promise<void> {
     await this.addColumnIfNotExists(db, 'payroll_remuneration_summary_copy', 'dayVolumes', 'TEXT');
+  }
+
+  /** v71 : tables locales du hub RM (visites, promesses, remises, inscriptions). */
+  private async migrateToV71(db: SQLiteDBConnection): Promise<void> {
+    await db.execute(`
+      CREATE TABLE IF NOT EXISTS rm_field_visit_local (
+        local_id TEXT PRIMARY KEY,
+        username TEXT NOT NULL,
+        credit_id INTEGER NOT NULL,
+        payload TEXT NOT NULL,
+        status TEXT NOT NULL,
+        created_at TEXT NOT NULL
+      )
+    `);
+    await db.execute(`
+      CREATE TABLE IF NOT EXISTS rm_payment_promise_local (
+        local_id TEXT PRIMARY KEY,
+        username TEXT NOT NULL,
+        credit_id INTEGER NOT NULL,
+        payload TEXT NOT NULL,
+        status TEXT NOT NULL,
+        created_at TEXT NOT NULL
+      )
+    `);
+    await db.execute(`
+      CREATE TABLE IF NOT EXISTS rm_cash_remittance_local (
+        local_id TEXT PRIMARY KEY,
+        username TEXT NOT NULL,
+        payload TEXT NOT NULL,
+        status TEXT NOT NULL,
+        created_at TEXT NOT NULL
+      )
+    `);
+    await db.execute(`
+      CREATE TABLE IF NOT EXISTS rm_tontine_enrolment_local (
+        local_id TEXT PRIMARY KEY,
+        username TEXT NOT NULL,
+        payload TEXT NOT NULL,
+        status TEXT NOT NULL,
+        created_at TEXT NOT NULL
+      )
+    `);
   }
 
   /** v70 : contestations de gain, saisissables hors ligne. */

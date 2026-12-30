@@ -15,6 +15,7 @@ import com.optimize.elykia.sale.infrastructure.persistence.CreditRecoveryQueryRe
 import com.optimize.elykia.sale.api.CreditCarnetRecontrolPort;
 import com.optimize.elykia.shared.carnet.EcartDecisionView;
 import com.optimize.elykia.sale.domain.ClientReliquatNetRemaining;
+import com.optimize.common.securities.security.agency.AgencyContext;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -64,7 +65,9 @@ public class CreditLateService {
         LocalDate today = LocalDate.now();
         int currentYear = today.getYear();
 
+        Long agencyId = AgencyContext.getCurrentAgencyId();
         List<CreditLateDTO> lates = credits.stream()
+                .filter(c -> agencyId == null || (c.getAgencyId() != null && agencyId.equals(c.getAgencyId())))
                 .filter(c -> {
                     if (month == null)
                         return true;

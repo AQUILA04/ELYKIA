@@ -33,6 +33,14 @@
         {
           "question": "Nombre de mises enregistrées cette semaine",
           "sql": "SELECT COUNT(*) AS nb_mises FROM credit_timeline WHERE date_reg >= date_trunc('week', CURRENT_DATE) LIMIT 500"
+        },
+        {
+          "question": "Combien le chef de recouvrement a-t-il encaissé ce mois ?",
+          "sql": "SELECT recovery_manager_username, COALESCE(SUM(amount_collected), 0) AS encaisse FROM recovery_manager_operation WHERE status = 'ACTIVE' AND operation_date >= date_trunc('month', CURRENT_DATE) GROUP BY recovery_manager_username ORDER BY encaisse DESC LIMIT 500"
+        },
+        {
+          "question": "Quels bordereaux de remise chef de recouvrement attendent la caisse ?",
+          "sql": "SELECT reference, recovery_manager_username, declared_amount, business_date FROM recovery_manager_remittance WHERE status = 'SUBMITTED' ORDER BY business_date DESC LIMIT 500"
         }
       ]
     },

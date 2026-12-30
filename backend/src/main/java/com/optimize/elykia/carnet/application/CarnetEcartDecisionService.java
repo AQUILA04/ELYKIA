@@ -78,13 +78,20 @@ public class CarnetEcartDecisionService {
     public List<CarnetEcartItemDto> list(String queue, CarnetEcartDomain domain, String commercial) {
         User user = currentUser();
         assertCanAccess(user);
-        String scoped = scopeCommercial(user, commercial);
+        boolean isRecoveryManager = isRecoveryManagerOnly(user);
+        String scoped = isRecoveryManager ? blankToNull(commercial) : scopeCommercial(user, commercial);
         List<CarnetEcartItemDto> items = new ArrayList<>();
         if (domain == null || domain == CarnetEcartDomain.CREDIT) {
             items.addAll(listCredits(scoped));
         }
         if (domain == null || domain == CarnetEcartDomain.TONTINE) {
             items.addAll(listTontines(scoped));
+        }
+        if (isRecoveryManager) {
+            String rmUsername = user.getUsername();
+            items = items.stream()
+                    .filter(item -> rmUsername != null && rmUsername.equalsIgnoreCase(item.getObservedBy()))
+                    .toList();
         }
         String normalizedQueue = queue == null ? "PENDING" : queue.trim().toUpperCase();
         List<CarnetEcartItemDto> filtered = items.stream()
@@ -377,6 +384,53 @@ public class CarnetEcartDecisionService {
     /**
      * Annule un alignement vente (système &gt; carnet) accepté. Réservé à l'administrateur.
      */
+    @Transactional
+    public CarnetEcartOutcomeDto escalate(Long decisionId, String note) {
+        User user = currentUser();
+        if (!canManageAll(user) && !user.is(UserProfilConstant.RECOVERY_MANAGER)) {
+            throw new CustomValidationException(
+                    "Escalade réservée au chef de recouvrement, au gestionnaire ou à l'administrateur.");
+        }
+        CarnetEcartDecision decision = decisionRepository.findById(decisionId)
+                .orElseThrow(() -> new ResourceNotFoundException("Décision d'écart introuvable : " + decisionId));
+        if (decision.getStatus() != CarnetEcartStatus.REJECTED) {
+            throw new CustomValidationException("Seul un écart rejeté peut être escaladé au gestionnaire.");
+        }
+        if (isRecoveryManagerOnly(user)) {
+            String observedBy = resolveDecisionObserver(decision);
+            if (observedBy == null || !observedBy.equalsIgnoreCase(user.getUsername())) {
+                throw new CustomValidationException("Vous ne pouvez escalader que vos propres constats d'écart.");
+            }
+        }
+        decision.setEscalated(true);
+        decision.setEscalatedAt(LocalDateTime.now(clock));
+        decision.setEscalatedBy(user.getUsername());
+        decision.setEscalationNote(StringUtils.hasText(note) ? note.trim() : null);
+        decisionRepository.save(decision);
+        String key = decision.getDomain() == CarnetEcartDomain.CREDIT
+                ? creditKey(decision.getCreditFieldControlId())
+                : tontineKey(decision.getTontineFieldControlId(), decision.getCommercialUsername());
+        return CarnetEcartOutcomeDto.builder()
+                .key(key)
+                .amount(decision.getDifferenceAmount())
+                .message("Écart escaladé au gestionnaire.")
+                .build();
+    }
+
+    private String resolveDecisionObserver(CarnetEcartDecision decision) {
+        if (decision.getDomain() == CarnetEcartDomain.CREDIT && decision.getCreditFieldControlId() != null) {
+            return creditFieldControlRepository.findById(decision.getCreditFieldControlId())
+                    .map(CreditFieldControl::getObservedBy)
+                    .orElse(null);
+        }
+        if (decision.getDomain() == CarnetEcartDomain.TONTINE && decision.getTontineFieldControlId() != null) {
+            return tontineFieldControlRepository.findById(decision.getTontineFieldControlId())
+                    .map(TontineMemberFieldControl::getObservedBy)
+                    .orElse(null);
+        }
+        return null;
+    }
+
     @Transactional
     public CarnetEcartOutcomeDto revert(Long decisionId) {
         User user = currentUser();
@@ -722,6 +776,11 @@ public class CarnetEcartDecisionService {
                     .pendingInverseAmount(inverse)
                     .commercialKnown(StringUtils.hasText(collector))
                     .months(List.of())
+                    .rejectionNote(decision != null ? decision.getRejectionNote() : null)
+                    .escalated(decision != null && decision.isEscalated())
+                    .escalatedAt(decision != null ? decision.getEscalatedAt() : null)
+                    .escalatedBy(decision != null ? decision.getEscalatedBy() : null)
+                    .escalationNote(decision != null ? decision.getEscalationNote() : null)
                     .build());
         }
         return items;
@@ -830,14 +889,15 @@ public class CarnetEcartDecisionService {
             status = CarnetEcartStatus.PENDING;
             direction = CarnetEcartDirection.NOTEBOOK_ABOVE_SYSTEM;
         }
-        Long decisionId = null;
+        CarnetEcartDecision representativeDecision = null;
         for (TontineMemberFieldControlLine line : lines) {
             CarnetEcartDecision decision = decisions.get(line.getId());
             if (decision != null && effectiveStatus(decision) != CarnetEcartStatus.PENDING) {
-                decisionId = decision.getId();
+                representativeDecision = decision;
                 break;
             }
         }
+        Long decisionId = representativeDecision != null ? representativeDecision.getId() : null;
         return CarnetEcartItemDto.builder()
                 .key(tontineKey(control.getId(), commercial))
                 .domain(CarnetEcartDomain.TONTINE)
@@ -848,7 +908,7 @@ public class CarnetEcartDecisionService {
                 .subjectReference(control.getTontineMember() != null
                         ? "Membre " + control.getTontineMember().getId() : null)
                 .observedAt(control.getObservedAt())
-                    .observedBy(control.getObservedBy())
+                .observedBy(control.getObservedBy())
                 .systemAmount(system)
                 .notebookAmount(notebook)
                 .differenceAmount(notebook - system)
@@ -859,6 +919,11 @@ public class CarnetEcartDecisionService {
                 .commercialKnown(StringUtils.hasText(commercial))
                 .months(months)
                 .adhesionWillMoveTo(adhesionWillMoveTo)
+                .rejectionNote(representativeDecision != null ? representativeDecision.getRejectionNote() : null)
+                .escalated(representativeDecision != null && representativeDecision.isEscalated())
+                .escalatedAt(representativeDecision != null ? representativeDecision.getEscalatedAt() : null)
+                .escalatedBy(representativeDecision != null ? representativeDecision.getEscalatedBy() : null)
+                .escalationNote(representativeDecision != null ? representativeDecision.getEscalationNote() : null)
                 .build();
     }
 
@@ -977,6 +1042,7 @@ public class CarnetEcartDecisionService {
                     && item.getPendingInverseAmount() > 0d;
             case "ACCEPTED" -> item.getStatus() == CarnetEcartStatus.ACCEPTED;
             case "REJECTED" -> item.getStatus() == CarnetEcartStatus.REJECTED;
+            case "ESCALATED" -> item.getStatus() == CarnetEcartStatus.REJECTED && item.isEscalated();
             default -> item.getStatus() == CarnetEcartStatus.PENDING && item.getAcceptableAmount() > 0d;
         };
     }
@@ -1012,11 +1078,17 @@ public class CarnetEcartDecisionService {
     }
 
     private void assertCanAccess(User user) {
-        if (canManageAll(user) || user.is(UserProfilConstant.PROMOTER)) {
+        if (canManageAll(user)
+                || user.is(UserProfilConstant.PROMOTER)
+                || user.is(UserProfilConstant.RECOVERY_MANAGER)) {
             return;
         }
         throw new CustomValidationException(
-                "Accès réservé au commercial, au gestionnaire ou à l'administrateur.");
+                "Accès réservé au commercial, au chef de recouvrement, au gestionnaire ou à l'administrateur.");
+    }
+
+    private boolean isRecoveryManagerOnly(User user) {
+        return user.is(UserProfilConstant.RECOVERY_MANAGER) && !canManageAll(user);
     }
 
     private void assertCanDecide(User user, String commercial) {

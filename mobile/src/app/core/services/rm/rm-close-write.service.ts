@@ -8,6 +8,7 @@ import { RmScopeService } from './rm-scope.service';
 import { RmSyncV2BridgeService } from './rm-sync-v2-bridge.service';
 import { RmCloseOp, RmCloseRequest, RmCloseResult } from './rm-close.models';
 import { RmCreditLate, RmOfflinePack } from './rm.models';
+import { generateTontineAuthenticityCode } from '../../utils/tontine-delivery-reference.util';
 
 @Injectable({ providedIn: 'root' })
 export class RmCloseWriteService {
@@ -36,7 +37,8 @@ export class RmCloseWriteService {
           creditId: op.creditId,
           amount: op.amount,
           isPartial: op.isPartial,
-          reference: op.reference
+          reference: op.reference,
+          authenticityCode: op.authenticityCode
         }
       });
       if (outcome.status !== 'v2_unavailable') {
@@ -55,7 +57,8 @@ export class RmCloseWriteService {
           creditId: op.creditId,
           amount: op.amount,
           isPartial: op.isPartial,
-          reference: op.reference
+          reference: op.reference,
+          authenticityCode: op.authenticityCode
         }]);
 
         const failure = response.failures?.find(f => f.creditId === op.creditId);
@@ -108,6 +111,7 @@ export class RmCloseWriteService {
       clientReliquatApplied: request.clientReliquatApplied,
       originalRemaining: request.originalRemaining,
       createdAt: new Date().toISOString(),
+      authenticityCode: generateTontineAuthenticityCode(),
       isSync: false,
       lastError: null
     };

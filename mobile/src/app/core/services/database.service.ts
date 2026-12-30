@@ -123,7 +123,7 @@ export class DatabaseService {
     // 2. Migrations incrémentielles (natif uniquement).
     // Sur le web, createTables() porte le schéma complet ; on aligne user_version sans rejouer les ALTER.
     const currentVersion = await this.db.getVersion();
-    const targetVersion = 70; // v70 : contestations de gain gardées sur le téléphone.
+    const targetVersion = 71; // v71 : tables locales visites, promesses, remises et inscriptions RM.
     const dbVersion = currentVersion.version ?? 2;
 
     console.log('=== DATABASE VERSION CHECK ===');
@@ -1135,7 +1135,7 @@ export class DatabaseService {
 
   private async verifyTables(): Promise<void> {
     try {
-      const expectedTables = ['users', 'parameters', 'commercials', 'articles', 'localities', 'clients', 'accounts', 'stock_outputs', 'stock_output_items', 'distributions', 'distribution_items', 'orders', 'order_items', 'recoveries', 'sync_logs', 'daily_reports', 'tontine_sessions', 'tontine_members', 'tontine_collections', 'tontine_deliveries', 'tontine_delivery_items', 'commercial_stock_items', 'tontine_member_amount_history', 'commercial_stock_snapshot', 'client_reliquats', 'local_data_cleanup_history', 'sync_consent_history', 'daily_consent_history', 'rm_offline_ops', 'rm_scope', 'former_tontine_member', 'former_tontine_collection', 'former_credit', 'former_credit_timeline', 'former_agency_sale'];
+      const expectedTables = ['users', 'parameters', 'commercials', 'articles', 'localities', 'clients', 'accounts', 'stock_outputs', 'stock_output_items', 'distributions', 'distribution_items', 'orders', 'order_items', 'recoveries', 'sync_logs', 'daily_reports', 'tontine_sessions', 'tontine_members', 'tontine_collections', 'tontine_deliveries', 'tontine_delivery_items', 'commercial_stock_items', 'tontine_member_amount_history', 'commercial_stock_snapshot', 'client_reliquats', 'local_data_cleanup_history', 'sync_consent_history', 'daily_consent_history', 'rm_offline_ops', 'rm_scope', 'rm_field_visit_local', 'rm_payment_promise_local', 'rm_cash_remittance_local', 'rm_tontine_enrolment_local', 'former_tontine_member', 'former_tontine_collection', 'former_credit', 'former_credit_timeline', 'former_agency_sale'];
       const result = await this.db?.query(`SELECT name FROM sqlite_master WHERE type='table'`);
       const existingTables = result?.values?.map(row => row.name) || [];
       const missingTables = expectedTables.filter(table => !existingTables.includes(table));

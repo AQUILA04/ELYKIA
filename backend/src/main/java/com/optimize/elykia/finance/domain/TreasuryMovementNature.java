@@ -3,6 +3,7 @@ package com.optimize.elykia.finance.domain;
 public enum TreasuryMovementNature {
     COMMERCIAL_DEPOSIT,
     DEPOSIT_REVERSAL,
+    RM_CASH_REMITTANCE,
     SESSION_REMITTANCE,
     MANAGER_REMITTANCE,
     BANK_DEPOSIT,

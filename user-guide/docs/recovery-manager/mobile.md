@@ -150,6 +150,18 @@ Si le téléphone a perdu les données de la journée, l’écran de connexion p
 
 À la fin de **Synchroniser**, l’application enregistre le rapport du jour en PDF sur le téléphone, avec ou sans réseau, que les opérations soient toutes transmises ou qu’une partie ait échoué. Le document reprend les opérations faites dans la journée : le type, le dossier, l’heure et le statut **Sync**, **Local** ou **Échec**. Chaque synchronisation enregistre un nouveau PDF. **Télécharger le rapport du jour** en enregistre un autre.
 
+## Espace RM Complet
+
+Ouvrez **Plus**, puis **Espace RM Complet**. Quatre onglets sont disponibles :
+
+1. **Visite / PTP** : consignez une visite, un appel, un message WhatsApp ou SMS, et une promesse de paiement (montant et date). Hors ligne, la saisie reste sur le téléphone et part à la prochaine synchronisation.
+2. **Caisse** : consultez le solde encaissé en main, ventilé par commercial, puis soumettez le bordereau de remise à la caisse agence. Hors ligne, le bordereau reste en attente d'envoi.
+3. **Écarts** : suivez vos contrôles en écart (en attente, acceptés, rejetés avec le motif du commercial).
+4. **Tontine** : suivez la prise en charge par le commercial (l’inscription se fait depuis **Clients**, voir ci-dessous).
+
+Après un encaissement, le reçu PDF est enregistré sur le téléphone. En bas figure la mention **vérif. reçu Elykia**.
+
+
 ## Inscrire un client à la tontine
 
 1. Ouvrez **Clients**, puis **Tontine** sur la fiche du client.

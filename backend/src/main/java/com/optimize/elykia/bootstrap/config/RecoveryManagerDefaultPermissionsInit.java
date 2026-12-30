@@ -35,7 +35,9 @@ public class RecoveryManagerDefaultPermissionsInit implements ApplicationListene
             UserPermissionConstant.ASSIGN_CLIENT_COLLECTOR,
             UserPermissionConstant.ASSIGN_CREDIT_COLLECTOR,
             UserPermissionConstant.TONTINE_CARNET_VERIFY,
-            UserPermissionConstant.CREDIT_CARNET_VERIFY
+            UserPermissionConstant.CREDIT_CARNET_VERIFY,
+            "ROLE_AI_CHAT",
+            "ROLE_TONTINE_RM_ENROL"
     );
 
     private final UserService userService;

@@ -11,13 +11,52 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ## Backend
 
-### [2.58.2] - 2026-12-30
+### [2.58.4] - 2026-12-30
 
 #### Ajouté
 - Pack hors ligne du chef de recouvrement : édition tontine en cours, collecte clôturée ou non, droit d’entrée.
 
 #### Corrigé
 - Une inscription du chef renvoyée après une réponse perdue retrouve le membre au lieu d’être refusée.
+
+### [2.58.3] - 2026-12-30
+
+#### Corrigé
+- La validation caisse d'un bordereau de remise du chef de recouvrement entre l'argent au guichet et solde le « à verser » de chaque commercial concerné.
+- Un montant déclaré ou reçu nul ou négatif est refusé. L'annulation d'un encaissement encore dans un bordereau soumis recalcule le montant attendu.
+- L'extourne du rapport journalier reprend la date de l'encaissement d'origine. Une opération sans écriture de crédit ne peut pas être annulée.
+- La vérification d'un reçu, le PDF et les lectures d'opération restent dans l'agence et le périmètre de l'utilisateur. Un code inconnu ou hors périmètre répond que la pièce ne provient pas d'Elykia.
+- Les retards, le pré-recouvrement, les visites et les dossiers sont filtrés par agence. La secrétaire peut lire et valider les remises.
+- La synchro mobile accepte le bordereau de remise et l'inscription tontine du chef, et conserve le code d'authenticité envoyé par le téléphone.
+- Un versement créé par la validation d'une remise RM ne s'annule plus depuis la caisse commerciale : l'argent est déjà entré au guichet avec le bordereau.
+- Les visites, promesses, dossiers et inscriptions tontine sans agence ne traversent plus le filtre d'agence.
+
+### [2.58.2] - 2026-12-30
+
+#### Corrigé
+- **`RecoveryCaseStatusRepository`** : hérite désormais de `JpaRepository<RecoveryCaseStatus, Long>` au lieu de `GenericRepository` (dont la requête dérivée `findByIdAndState` exigeait un champ `id`, absent sur `RecoveryCaseStatus` dont la clé primaire est `creditId`), corrigeant le démarrage du contexte Spring dans les tests d'intégration CI.
+
+### [2.58.1] - 2026-12-30
+
+#### Corrigé
+- **Flyway `V172`–`V174` (validés sur PostgreSQL 16 via `FlywayProductionUpgradeIntegrationTest`)** : alignement des colonnes d'audit de `V173` et `V174` sur `BaseEntity` (`date_reg`, `reg_user_id`, `date_mod`, `mod_user_id`, `visibility`) et correction du backfill `agency_id` de `V172` sur `public.uacc` (`accuser` / `current_agency_id`).
+- **Sécurité `@PreAuthorize` des contrôleurs recouvrement** : bascule de `hasAnyRole('GESTIONNAIRE', ...)` vers `@recoveryReportAccess` (`canWork`, `canSupervise`, `canValidateCash`, `canReadCash`) sur `RecoveryCaseController`, `RecoveryRemittanceController`, `RecoveryAnalyticsController` et `CarnetEcartController` + `RecoveryReportAccessTest`.
+- **Extourne comptable réelle sur annulation RM** : `RecoveryManagerRemittanceService.approveCancellation` invoque désormais `CreditRecoveryUseCase.cancelRecovery(creditTimelineId)` pour rouvrir le crédit et extourner les reliquats.
+- **Pré-recouvrement paginé** : `RecoveryAnalyticsService.getPreDelinquency` parcourt toutes les pages de crédits `INPROGRESS` au lieu d'être plafonné aux 1000 premiers.
+
+### [2.58.0] - 2026-12-30
+
+#### Ajouté
+- **Gestion complète du Chef de recouvrement (Lots 0 à 6, Flyway `V172`–`V174`) :**
+  - **CRM Recouvrement (`/api/v2/recovery/{visits,promises,cases}`)** : journal des visites/contacts terrain (`recovery_field_visit`), promesses de paiement PTP (`recovery_payment_promise`) avec rapprochement automatique à l'encaissement et job ShedLock `RecoveryPromiseMonitorJob` marquant `BROKEN` les promesses échues, stades de dossier et escalade contentieuse (`recovery_case_status`).
+  - **Trésorerie RM & Reçus authentifiés (`/api/v2/recovery/remittances/**`, `/cancel-requests/**`)** : bordereaux de remise d'espèces RM vers caisse agence (1A), validation/rejet caisse avec écart, génération de reçus clients et bordereaux PDF authentifiés `ELY-XXXX-XXXX`, vérification publique `/api/v2/recovery/receipts/verify/{code}`, et demandes d'annulation encadrées avec extourne.
+  - **Analytique avancée (`/api/v2/recovery/analytics/{aging,pre-delinquency,risk-matrix,tours/history}`)** : balance âgée en 5 tranches, pré-recouvrement préventif avant échéance (2A), matrice de risque commercial/localité et historique des tournées.
+  - **Sync Engine v2** : prise en charge des mutations `RM_FIELD_VISIT` et `RM_PAYMENT_PROMISE` dans `RmMobileSyncPushHandler` + restitution de `receiptNumber`/`authenticityCode` sur `RM_CLOSE_CREDIT`.
+  - **Catalogue IA & Permissions** : ajout des 5 tables recouvrement dans `schema-catalog.json`, index RAG régénéré (`461` chunks), permissions `ROLE_AI_CHAT` et `ROLE_TONTINE_RM_ENROL` ajoutées au profil `RECOVERY_MANAGER`.
+
+#### Corrigé
+- **`/api/v1/carnet-ecarts` (correctif 403)** : le profil `RECOVERY_MANAGER` peut consulter en lecture ses propres constats d'écart (en attente, acceptés, rejetés avec motif) et escalader un écart rejeté au gestionnaire (`POST /api/v1/carnet-ecarts/{decisionId}/escalate`).
+- **Multi-agence (`V172`)** : ajout de `agency_id` sur `recovery_manager_operation` et `recovery_field_day_plan` ; exclusion des opérations annulées des agrégations.
 
 ### [2.57.91] - 2026-12-30
 
@@ -125,6 +164,34 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ## Frontend
 
+### [3.38.2] - 2026-12-30
+
+#### Corrigé
+- La secrétaire et la caisse ouvrent **Caisse & Remises RM** depuis **Ventes & Recouvrement** ou **Finance & Caisse**. Un compte caisse qui arrive sur le hub recouvrement est renvoyé vers les remises.
+- Sur cet écran, seuls la caisse et le gestionnaire voient **Valider** / **Rejeter** ; seul le gestionnaire arbitre une demande d'annulation. Le mouvement de trésorerie de la remise s'affiche **Remise chef de recouvrement**.
+
+### [3.38.1] - 2026-12-30
+
+#### Ajouté
+- **Fiche crédit (`credit-details`)** : section « Suivi recouvrement (visites, promesses & contentieux) » affichant le stade du dossier, les promesses, le journal des visites et un accès direct à l'enregistrement de relance.
+- **Caisse & Remises RM (`/recovery/remittances`)** : actions complètes de validation/rejet caisse sur les bordereaux soumis, demande d'annulation sur les encaissements non remis, et tableau d'arbitrage gestionnaire des demandes d'annulation ; lien direct ajouté dans le module **Finance & Caisse** (`Remises Chefs de recouvrement`).
+- **Écarts de carnet (`/carnet-ecarts`)** : file `Escaladés`, masquage des boutons Accepter/Rejeter pour le profil `RECOVERY_MANAGER`, affichage du motif de rejet et action `Escalader`.
+- **Dossiers & Cockpit** : arbitrage gestionnaire (`Décider`) dans `/recovery/cases`, actions rapides `Relancer / Promesse` (pré-recouvrement) et `Planifier tournée / zone` (matrice de risque) avec pré-remplissage des paramètres de requête.
+
+#### Corrigé
+- **Compilation & URLs API** : correction de l'import `AlertService` (`@shared/service/alert.service`) sur les 5 pages recouvrement et ajout du préfixe `/api` dans `RecoveryHubApiService`.
+
+### [3.38.0] - 2026-12-30
+
+#### Ajouté
+- **Hub Recouvrement terrain (`/recovery`, feature standalone `features/recovery/`, 0 hex / 0 font-family) :**
+  - **Cockpit Recouvrement (`/recovery`)** : balance âgée 5 tranches, pré-recouvrement préventif avant échéance (2A), matrice de risque par commercial et par localité.
+  - **Tournées & Plans du jour (`/recovery/tours`)** : préparation et clôture web du plan du jour (synchronisé avec le mobile) + historique d'exécution.
+  - **Promesses & Relances (`/recovery/promises`)** : consignation des visites/contacts et agenda des promesses de paiement (PTP).
+  - **Dossiers & Contentieux (`/recovery/cases`)** : classement et escalades contentieuses.
+  - **Caisse & Remises RM (`/recovery/remittances`)** : solde encaissé en main, soumission de bordereau 1A, téléchargement des reçus clients et bordereaux PDF `ELY-XXXX-XXXX`.
+  - Section **Recouvrement terrain** intégrée au module `sale` (`Ventes & Recouvrement`, décision 3A) + spec E2E Full-System `03-recovery-hub-complete.spec.ts`.
+
 ### [3.37.81] - 2026-12-30
 
 #### Modifié
@@ -168,10 +235,54 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ## Mobile
 
-### [3.16.4] - 2026-12-30
+### [3.16.5] - 2026-12-30
+
+#### Corrigé
+- **Espace RM Complet > Tontine —** le formulaire qui n’envoyait ni droit d’entrée ni carnet est remplacé par l’inscription depuis **Clients** ; la liste affiche le statut et le motif de refus.
 
 #### Ajouté
 - **V2-R1 —** le chef de recouvrement inscrit un client à la tontine depuis **Clients**, y compris hors ligne ; le commercial prend en charge ou refuse depuis **Tontine > Prises en charge**.
+
+- SQLite `v71` : tables locales des visites, promesses, bordereaux de remise et inscriptions tontine du chef, filtrées par l'utilisateur connecté.
+
+#### Corrigé
+- Le bordereau de remise et l'inscription tontine s'enregistrent hors ligne puis partent à la synchronisation.
+- Après un encaissement, le reçu PDF est enregistré sur le téléphone avec le code d'authenticité créé à la saisie. Ce code est conservé par le serveur s'il est encore libre.
+- L'identifiant local d'une visite ne repose plus sur l'horloge seule. La date de visite est le jour civil du téléphone.
+
+### [3.16.3] - 2026-12-30
+
+#### Corrigé
+- **Durcissement production-ready `RmHubPage` & `RmHubCacheService`** :
+  - Annulation des requêtes HTTP en vol + garde anti race condition (`loadSeq`) lors de changements rapides d'onglet ou de file d'écarts, et nettoyage propre dans `ngOnDestroy`.
+  - Distinction entre vrai mode hors ligne (`status === 0` / `!navigator.onLine`) et erreur serveur/autorisation (`401`/`403`/`500` affichée dans un bandeau d'erreur dédié au lieu d'un faux bandeau hors ligne).
+  - Réinitialisation de `lastSyncAt` à chaque changement d'onglet/file, réactivité aux navigations répétées (`route.queryParamMap` + `ionViewWillEnter`), rechargement après restauration backup (`watchRestore`), et verrous anti double-clic (`savingVisit`, `submittingRemittance`, `submittingEnrolment`).
+  - Refus de lecture/écriture SQLite sans utilisateur connecté (pas de clé `anonymous`), résilience `try/catch` SQLite, et réconciliation `markLocalVisitsSynced` ; ajout de `rm-hub.page.spec.ts` et extension de `rm-hub-cache.service.spec.ts`.
+
+### [3.16.2] - 2026-12-30
+
+#### Ajouté
+- **Miroirs SQLite local-first scopés par utilisateur (`RmHubCacheService`)** : les onglets **Visite/PTP**, **Caisse**, **Écarts** et **Tontine** de `RmHubPage` chargent immédiatement depuis SQLite (`rm_scope` isolé par `username` connecté), rafraîchissent en SWR lorsque le réseau est disponible, basculent sur le miroir local avec bandeau hors ligne et horodatage de dernière synchro si le réseau est absent, et journalisent localement les visites saisies hors ligne.
+
+### [3.16.1] - 2026-12-30
+
+#### Ajouté
+- **Espace RM Complet (`/rm-tabs/hub`)** : promesses en cours avec pré-remplissage, liste des encaissements non remis avec reçu PDF (`ELY-XXXX-XXXX`) et demande d'annulation, filtre de file (`Attente`/`Rejetés`/`Escaladés`/`Acceptés`) + bouton `Escalader` sur les écarts rejetés, et formulaire de création d'inscription tontine RM.
+- **Onglet Retards (`rm-dashboard`)** : bouton rapide `Visite / PTP` sur chaque carte de crédit en retard ouvrant `/rm-tabs/hub` pré-rempli.
+- **Sync Engine v2** : ajout de `RM_FIELD_VISIT` et `RM_PAYMENT_PROMISE` dans `SyncEntityType`, `MUTATION_PRIORITIES` et `RM_SYNC_ENTITY_LABELS`.
+
+#### Corrigé
+- **Compilation & URLs API** : remplacement d'`IonicModule` par les imports standalone Ionic 8 dans `RmHubPage` et ajout du préfixe `/api` dans `RmHubApiService`.
+
+### [3.16.0] - 2026-12-30
+
+#### Ajouté
+- **Espace RM Complet (`/rm-tabs/hub`, accessible depuis Plus) :**
+  - Saisie hors ligne des visites terrain & promesses de paiement (`RM_FIELD_VISIT` / `RM_PAYMENT_PROMISE` via `RmSyncV2BridgeService` et `sync_outbox`).
+  - Onglet **Caisse** (solde encaissé en main ventilé par commercial et soumission de bordereau de remise RM).
+  - Onglet **Écarts** (suivi des constats d'écart du RM avec statut et motif de rejet).
+  - Onglet **Tontine** (suivi des inscriptions tontine RM `V2-R1` et statut de prise en charge).
+  - Tests unitaires `rm-hub-api.service.spec.ts` et spec E2E Full-System `07-rm-complete-hub.spec.ts`.
 
 ### [3.15.77] - 2026-12-30
 

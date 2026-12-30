@@ -64,7 +64,7 @@ La vérification administrative du carnet est une action distincte du contrôle 
 
 ## Piloter le recouvrement terrain
 
-Ouvrez **Rapport Journalier** : un Chef de recouvrement arrive directement sur l’écran **Recouvrement terrain** (adresse `/report/daily/recovery`) ; un gestionnaire y accède par le bouton **Recouvrement terrain** du cockpit, sur la même période. L’écran est réservé au Chef de recouvrement et au gestionnaire.
+Ouvrez **Rapport Journalier** : un Chef de recouvrement arrive directement sur l’écran **Recouvrement terrain** ; un gestionnaire y accède par le bouton **Recouvrement terrain** du cockpit, sur la même période.
 
 * **Période** : **Aujourd’hui**, **Semaine**, **Mois**, ou **Dates** puis **Appliquer**. **Commercial** : vide pour toute l’équipe, ou un commercial. Les filtres restent dans l’adresse de la page.
 * Le Chef de recouvrement ne voit que ses propres chiffres. Le gestionnaire arrive sur **Tous les chefs** et peut choisir un **Chef de recouvrement** dans la liste (voir plus bas).
@@ -126,4 +126,25 @@ Sans chef choisi, la liste **Chef de recouvrement** affiche **Tous les chefs**. 
 
 La ligne **Équipe** totalise les chefs ; sa couverture compte une seule fois un dossier contrôlé par deux chefs. Un point d’attention signale aussi un chef **sans opération depuis 5 jours** ou plus. Le nom d’un chef ouvre sa vue ; choisissez **Tous les chefs** dans la liste pour revenir. L’activité terrain, le détail des opérations et l’export PDF ne s’affichent que pour un chef choisi.
 
-Utilisez l’export uniquement après contrôle de la période et des filtres. Un montant de recouvrement terrain n’est pas automatiquement une remise au gestionnaire : la remise suit son propre circuit de trésorerie.
+Utilisez l’export uniquement après contrôle de la période et des filtres. Un montant de recouvrement terrain fait désormais l'objet d'un **bordereau de remise RM** dédié vers la caisse agence.
+
+## Recouvrement terrain
+
+Dans le module **Ventes & Recouvrement**, ouvrez **Recouvrement terrain**. Les écrans suivants sont disponibles :
+
+| Écran | Utilisation |
+|---|---|
+| **Cockpit Recouvrement** | Balance âgée des retards (1 à 7 jours, 8 à 30, 31 à 60, 61 à 90, plus de 90), dossiers en **pré-recouvrement** (relance avant échéance, sans encaissement), et matrice de risque par commercial et par localité. |
+| **Tournées & Plans du jour** | Préparer ou clôturer la tournée du jour depuis le bureau, synchronisée avec l'application mobile, et consulter l'historique (visites, clôtures, encaissé). |
+| **Promesses & Relances** | Consigner une visite, un appel ou un message WhatsApp/SMS, créer une promesse de paiement et suivre les promesses en cours, tenues ou non tenues. |
+| **Dossiers & Contentieux** | Classer un dossier (à surveiller, injoignable, contesté, contentieux, proposition de passage en perte), l'escalader au gestionnaire et lire la décision. |
+| **Caisse & Remises RM** | Consulter le cash en main ventilé par commercial, soumettre un bordereau de remise à la caisse agence, télécharger les reçus clients et le bordereau PDF, et suivre les demandes d'annulation. En bas du reçu figure la mention **vérif. reçu Elykia**. |
+| **Écarts de carnet** | Consulter les écarts issus de vos propres contrôles (en attente, acceptés, rejetés avec le motif du commercial) et escalader un écart rejeté au gestionnaire. |
+
+Pour remettre les espèces :
+
+1. Ouvrez **Caisse & Remises RM**.
+2. Vérifiez le cash en main et la ventilation par commercial.
+3. Saisissez le montant déclaré, puis cliquez sur **Soumettre le bordereau**.
+4. La caisse agence valide ou rejette le bordereau. Après validation, le commercial voit la remise sur son compte.
+

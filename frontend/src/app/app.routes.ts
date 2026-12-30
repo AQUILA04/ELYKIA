@@ -151,6 +151,28 @@ export const APP_ROUTES: Routes = [
         },
       },
 
+      // Hub Recouvrement terrain (100% standalone, Lot 4)
+      {
+        path: 'recovery',
+        loadChildren: () =>
+          import('@features/recovery/recovery.routes').then((m) => m.RECOVERY_ROUTES),
+        canActivate: [NgxPermissionsGuard],
+        data: {
+          permissions: {
+            only: [
+              'ROLE_RECOVERY_MANAGER',
+              'ROLE_GESTIONNAIRE',
+              'ROLE_ADMIN',
+              'ROLE_REPORT',
+              'ROLE_FINANCE_DEPOSIT_RECEIVE',
+              'ROLE_FINANCE_REMITTANCE_RECEIVE',
+              'ROLE_FINANCE_VIEW',
+            ],
+            redirectTo: '/home',
+          },
+        },
+      },
+
       // Elykia IA (100% standalone)
       {
         path: 'ai-chat',
