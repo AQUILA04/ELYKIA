@@ -241,7 +241,7 @@
         <strong>{{ success.dailyStake | number:'1.0-0' }} FCFA</strong> par jour.
         Le premier versement se fait après acceptation.
       </p>
-      <section *ngIf="membershipFee > 0 && feePaymentStatus !== 'COLLECTED'" class="join-card" data-testid="e2e-tontine-join-fee-pay">
+      <section *ngIf="membershipFee > 0 && feePaymentStatus !== 'COLLECTED' && feePaymentStatus !== 'DECLARED'" class="join-card" data-testid="e2e-tontine-join-fee-pay">
         <h2>Droit d’entrée</h2>
         <p>{{ membershipFee | number:'1.0-0' }} FCFA. Le paiement validé par Mobile Money est encaissé tout de suite.</p>
         <app-payment-collection
@@ -262,6 +262,9 @@
         </ion-button>
         <p class="elyk-form-error" *ngIf="feeError">{{ feeError }}</p>
       </section>
+      <p *ngIf="feePaymentStatus === 'DECLARED'" class="payment-pending" data-testid="e2e-tontine-join-fee-declared">
+        Le droit d’entrée est déclaré.
+      </p>
       <p *ngIf="feePaymentStatus === 'COLLECTED'" class="payment-pending" data-testid="e2e-tontine-join-fee-collected">
         Le droit d’entrée est encaissé.
       </p>

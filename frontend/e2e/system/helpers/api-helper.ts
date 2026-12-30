@@ -1,3 +1,4 @@
+import { workingAgencyHeader } from '../../fixtures/working-agency';
 import { randomInt } from 'node:crypto';
 import { API_URL, resolveCredentials } from '../../fixtures/test-data';
 
@@ -52,6 +53,14 @@ export async function rawApi<T = unknown>(
   } else if (options.body !== undefined) {
     headers['Content-Type'] = headers['Content-Type'] ?? 'application/json';
     body = JSON.stringify(options.body);
+  }
+  if (options.token && options.method && options.method !== 'GET' && !headers['X-Agency-Id']) {
+    // L'agence visée par la requête (inter-agences) passe avant l'agence par défaut.
+    const targeted = (options.body as { agencyId?: number } | undefined)?.agencyId
+      ?? new URL(path, API_URL).searchParams.get('agencyId');
+    Object.assign(headers, targeted
+      ? { 'X-Agency-Id': String(targeted) }
+      : await workingAgencyHeader(API_URL, options.token));
   }
   const res = await fetch(`${API_URL}${path}`, {
     method: options.method ?? 'GET',

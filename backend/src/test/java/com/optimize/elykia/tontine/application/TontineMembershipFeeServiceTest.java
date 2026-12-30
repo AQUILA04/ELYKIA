@@ -131,4 +131,37 @@ class TontineMembershipFeeServiceTest {
         assertEquals("Confirmez l'encaissement du droit d'entrée de 500 FCFA.", error.getMessage());
         verify(payments, never()).save(any());
     }
+
+    @Test
+    void approvalKeepsTheFeeAskedWithTheRequestWhenTheTariffChangedSince() {
+        TontineMembershipRequest request = new TontineMembershipRequest();
+        request.setId(8L);
+        request.setMembershipFeeAmount(new BigDecimal("300.00"));
+        request.setMembershipFeeStatus(TontineMembershipFeeStatus.NOT_REQUIRED);
+        com.optimize.elykia.tontine.domain.TontineMember member = new com.optimize.elykia.tontine.domain.TontineMember();
+        member.setMembershipFeeAmount(new BigDecimal("500.00"));
+
+        service.collectDeclaredFeeOnApproval(request, member, "COM001");
+
+        assertEquals(0, member.getMembershipFeeAmount().compareTo(new BigDecimal("300")));
+    }
+
+    @Test
+    void rejectedRequestAfterAManualDeclarationStaysToBeRefunded() {
+        TontineMembershipRequest request = new TontineMembershipRequest();
+        request.setId(8L);
+        request.setMembershipFeeAmount(new BigDecimal("300"));
+        TontineMembershipFeePayment payment = new TontineMembershipFeePayment();
+        payment.setId(4L);
+        payment.setStatus(TontineMembershipFeeStatus.DECLARED);
+        payment.setAmount(new BigDecimal("300"));
+        when(payments.findFirstByMembershipRequestIdAndStatusInOrderByIdDesc(any(), any()))
+                .thenReturn(Optional.of(payment));
+
+        service.onRequestClosedWithoutMember(request, "Demande refusée après paiement du droit d'entrée.");
+
+        assertEquals(TontineMembershipFeeStatus.REFUND_DUE, payment.getStatus());
+        assertEquals(TontineMembershipFeeStatus.REFUND_DUE, request.getMembershipFeeStatus());
+        verify(events, never()).publishEvent(any());
+    }
 }

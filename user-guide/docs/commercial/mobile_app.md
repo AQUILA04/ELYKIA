@@ -273,7 +273,7 @@ Dans la liste de tontine, touchez le nom d'une membre pour ouvrir son carnet :
 2. **Le montant habituel est déjà renseigné** :
    * Si la membre donne son montant habituel, vous n'avez rien à modifier.
    * Si elle donne le double ou une avance, vous pouvez changer le montant au clavier.
-3. **Vérifiez les deux dates** : l'écran affiche la **date de cotisation** et la **date de réception**. Pour une cotisation du jour, les deux dates sont celles du jour.
+3. **Vérifiez les deux dates** : l'écran affiche la **date de cotisation** et la **date de réception**. Pour une cotisation du jour, les deux dates sont celles du jour. Une cotisation saisie sans réseau garde ces dates quand elle part plus tard à la synchronisation.
 4. **Validez l'argent reçu** :
    * Touchez le bouton **Confirmer la cotisation**.
    * Une boîte de confirmation vous rappelle le montant : touchez **Oui, encaisser**.
@@ -304,7 +304,7 @@ Pendant la campagne, la membre peut déjà choisir ses articles. La remise en ma
    * **Après la clôture** : l'écran s'ouvre sur **Mon stock tontine**. La **Livraison directe** ne se fait qu'à partir de votre stock, puisque la remise le décompte. Une **Commande** peut venir du stock ou du **Catalogue général**.
    * Dans **Mon stock tontine**, chaque article indique **Disponible**, puis **Réservé** (quantité déjà commandée par vos autres membres pas encore livrés) et **Libre** (ce qui reste après ces commandes). Ces chiffres sont indicatifs : ils ne bloquent rien. **Libre : 0** en orange signale qu'il faudra une nouvelle demande de stock pour servir tout le monde.
    * Les prix affichés sont ceux de la grille tontine de l’agence. Si cette grille n’est pas disponible, un message l’indique et l’article ne s’ajoute pas au panier.
-   * Touchez **+** pour ajouter les articles. Si l'article a plusieurs offres (unité, gros, demi-gros ou une offre libre), choisissez-la dans la liste avant d'augmenter la quantité.
+   * Touchez **+** pour ajouter les articles. Si l'article a plusieurs offres (unité, gros, demi-gros ou une offre libre), choisissez-la dans la liste avant d'augmenter la quantité. Le prix d'un pack affiché dans la liste et dans le panier est celui de la grille tontine de l'agence (le prix du pack s'il y est défini, sinon le prix unitaire multiplié par le nombre d'articles du pack), le même que celui enregistré par l'agence.
    * Pour revoir ce que vous avez choisi, touchez **Panier** en bas de l'écran : la liste affiche chaque article avec sa quantité et le total. Vous pouvez y ajouter ou retirer une unité, ou supprimer une ligne.
    * Le panier peut dépasser le solde déjà encaissé. Il ne peut pas dépasser le **plafond** : le **solde prévisionnel**, ou le **solde disponible** s'il est plus élevé (par exemple une membre qui a déjà cotisé 40 000 alors que l'estimation est de 39 000 peut commander jusqu'à 40 000). Au-delà, **Valider** reste indisponible : retirez ou diminuez des articles.
 4. **Si le solde déjà encaissé ne couvre pas le panier** :
@@ -326,7 +326,7 @@ Pendant la campagne, la membre peut déjà choisir ses articles. La remise en ma
 * Touchez **Imprimer** pour sortir le ticket sur l'imprimante de ceinture. Si l'imprimante n'est pas disponible, le reçu est enregistré en PDF, un message indique où, et l'aperçu se ferme. Touchez **Fermer** pour revenir au tableau de bord.
 * Le code est reconnu dans Elykia une fois la commande transmise à l'agence.
 * Pendant la session ouverte, l'option **Livraison directe** apparaît grisée : la remise attend la clôture de la session.
-* Ensuite, préparez vos cartons au dépôt (demande de stock tontine) pour être prêt le jour de la remise.
+* Ensuite, préparez vos cartons au dépôt (demande de stock tontine) pour être prêt le jour de la remise. Si l'envoi de la demande échoue faute de réseau, renvoyez la même saisie sans quitter l'écran : une seule demande est créée.
 * Pour imprimer à nouveau, ouvrez la fiche de la membre et touchez **Imprimer le reçu**. Après une modification, le message **Commande mise à jour** propose **Voir le reçu**.
 
 #### Remettre les articles (après la clôture de la session)

@@ -235,3 +235,24 @@ test.describe('Mobile System — Sync Engine v2 (capabilities, bootstrap, cascad
     expect(caps.data.protocolVersion).toBe(2);
   });
 });
+
+test.describe('Mobile System — demande de stock tontine renvoyée @layer-3', () => {
+  test('deux envois avec la même clé ne créent qu’une demande', async () => {
+    const token = await signIn(COMMERCIAL);
+    const articles = await v2Api<any>('/api/v1/articles/enabled?page=0&size=1', token);
+    expect(articles.ok, articles.text).toBe(true);
+    const article = (articles.data.content ?? articles.data)[0];
+    const body = JSON.stringify({
+      commercialUsername: COMMERCIAL,
+      activityType: 'TONTINE',
+      items: [{ articleId: article.id, quantity: 1 }],
+      clientRequestId: randomUUID(),
+    });
+
+    const first = await v2Api<{ id: number }>('/api/v2/commercial-stock-requests', token, { method: 'POST', body });
+    expect(first.ok, first.text).toBe(true);
+    const replay = await v2Api<{ id: number }>('/api/v2/commercial-stock-requests', token, { method: 'POST', body });
+    expect(replay.ok, replay.text).toBe(true);
+    expect(replay.data.id).toBe(first.data.id);
+  });
+});

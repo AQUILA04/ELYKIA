@@ -36,7 +36,9 @@ Lorsque une session est ouverte et que vous n’y êtes pas encore inscrit :
 1. Appuyez sur **Confirmer mon inscription** (bouton en bas de l’écran).
 2. La demande part en attente de validation. Aucun membre n’est créé tant que l’agence n’a pas accepté.
 3. Le premier versement se fait après cette acceptation, depuis **Tontine**.
-4. Si un droit d’entrée est demandé, payez-le depuis l’écran de confirmation : déclaration Mobile Money, ou paiement automatique. Dès que le paiement automatique est validé, le droit d’entrée est affiché comme encaissé.
+4. Si un droit d’entrée est demandé, payez-le depuis l’écran de confirmation : déclaration Mobile Money, ou paiement automatique. Dès que le paiement automatique est validé, le droit d’entrée est affiché comme encaissé. Pour une déclaration, saisissez le **numéro d’envoi** et la **référence** du paiement, sur téléphone comme sur ordinateur.
+5. Le montant dû est celui affiché au moment de l’envoi : un changement de tarif avant la décision de l’agence ne le modifie pas.
+6. Si la demande est refusée ou expire alors que vous avez déclaré ou payé le droit d’entrée, l’agence doit le régulariser. Une nouvelle demande pour la même session attend cette régularisation.
 
 ### Après la demande
 

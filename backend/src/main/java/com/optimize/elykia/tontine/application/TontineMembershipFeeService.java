@@ -161,6 +161,10 @@ public class TontineMembershipFeeService {
 
     @Transactional
     public void collectDeclaredFeeOnApproval(TontineMembershipRequest request, TontineMember member, String commercial) {
+        // Le droit d'entrée du membre est celui de la demande : un tarif de session modifié entre-temps ne s'applique pas.
+        if (member != null) {
+            member.setMembershipFeeAmount(TontineMoney.of(request.getMembershipFeeAmount()));
+        }
         if (request.getMembershipFeeStatus() != TontineMembershipFeeStatus.DECLARED) {
             if (request.getMembershipFeeStatus() == TontineMembershipFeeStatus.COLLECTED) {
                 bindMemberAndCash(request, member, commercial);
@@ -349,8 +353,13 @@ public class TontineMembershipFeeService {
             markRefundDue(payment, request, reason);
             return;
         }
-        if (payment.getStatus() == TontineMembershipFeeStatus.DECLARED
-                || payment.getStatus() == TontineMembershipFeeStatus.DUE
+        // Le client déclare avoir déjà envoyé l'argent : la demande fermée reste à régulariser
+        // (remboursement, ou action manuelle si le paiement n'a jamais été reçu).
+        if (payment.getStatus() == TontineMembershipFeeStatus.DECLARED) {
+            markRefundDue(payment, request, reason);
+            return;
+        }
+        if (payment.getStatus() == TontineMembershipFeeStatus.DUE
                 || payment.getStatus() == TontineMembershipFeeStatus.IN_PROGRESS) {
             // Un paiement encore en cours chez la gateway reste suivi : le rapprochement
             // encaissera s'il aboutit, puis ouvrira le remboursement.
@@ -414,6 +423,10 @@ public class TontineMembershipFeeService {
 
     public List<TontineMembershipFeePayment> paymentsInProgress() {
         return paymentRepository.findByStatus(TontineMembershipFeeStatus.IN_PROGRESS);
+    }
+
+    public java.util.Optional<TontineMembershipFeePayment> findOpenPayment(Long requestId) {
+        return requestId == null ? java.util.Optional.empty() : java.util.Optional.ofNullable(openPayment(requestId));
     }
 
     public Long requireOpenPaymentId(Long requestId) {
@@ -485,7 +498,10 @@ public class TontineMembershipFeeService {
             TontineMemberRegistrationSource source,
             TontineMembershipFeeChannel channel) {
         TontineMembershipFeePayment payment = new TontineMembershipFeePayment();
-        payment.setAgencyId(session.getAgencyId() != null ? session.getAgencyId() : client.getAgencyId());
+        // Hors espace client, l'agence de travail choisie passe avant celle du client.
+        Long chosenAgencyId = com.optimize.common.securities.security.agency.AgencyContext.getCurrentAgencyId();
+        payment.setAgencyId(session.getAgencyId() != null ? session.getAgencyId()
+                : chosenAgencyId != null ? chosenAgencyId : client.getAgencyId());
         payment.setClientId(client.getId());
         payment.setTontineSessionId(session.getId());
         payment.setAmount(TontineMoney.of(amount));

@@ -1,3 +1,4 @@
+import { accountAgencyId } from '../../../shared/models/account-agency';
 import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
@@ -141,9 +142,7 @@ export class OAuth2CallbackComponent implements OnInit {
       }
       this.tokenStorage.saveAuthMode('OAUTH2');
       this.tokenStorage.saveUser(userSession);
-      if (profile.agencyId != null) {
-        this.tokenStorage.saveAgencyId(String(profile.agencyId));
-      }
+      this.tokenStorage.saveAgencyId(accountAgencyId(profile));
 
       this.authService.hydrateSession(userSession);
 

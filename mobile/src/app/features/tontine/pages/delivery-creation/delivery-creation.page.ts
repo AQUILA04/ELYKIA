@@ -28,7 +28,7 @@ import { ArticleService } from 'src/app/core/services/article.service';
 import { ArticleRepository } from 'src/app/core/repositories/article.repository';
 import { overlayServerPrices, saleOffersFromArticle } from 'src/app/core/utils/article-sale-offers';
 import { TontineCalculationService } from 'src/app/core/services/tontine-calculation.service';
-import { TontinePriceGridService } from 'src/app/core/services/tontine-price-grid.service';
+import { TontineArticlePriceRow, TontinePriceGridService, tontineGridPackPrice } from 'src/app/core/services/tontine-price-grid.service';
 
 import { TontineMember, TontineSession, TontineDelivery, TontineDeliveryItem, TontineStock, TontineDeliveryCreationMode, societyShareModeOf } from 'src/app/models/tontine.model';
 import { Article } from 'src/app/models/article.model';
@@ -653,6 +653,24 @@ export class DeliveryCreationPage implements OnInit, OnDestroy {
     }
 
     private gridUnitPrices = new Map<string, number>();
+    private gridRows = new Map<string, TontineArticlePriceRow>();
+
+    /** Le panier affiche le prix que le serveur enregistrera : la grille tontine, pas le prix crédit du catalogue. */
+    private applyGridToOffers(articleId: string): void {
+        const row = this.gridRows?.get(articleId);
+        const offers = this.offersByArticle.get(articleId);
+        if (!row || !offers) {
+            return;
+        }
+        for (const offer of offers) {
+            const price = offer.mode === 'UNIT'
+                ? Number(row.unitPrice) || null
+                : tontineGridPackPrice(row, offer.mode, offer.unitsPerPack);
+            if (price) {
+                offer.salePrice = price;
+            }
+        }
+    }
 
     private async loadPriceGrid(): Promise<void> {
         if (!this.priceGrid) {
@@ -701,6 +719,11 @@ export class DeliveryCreationPage implements OnInit, OnDestroy {
             const price = await this.priceGrid.unitPriceFor(articleId);
             if (price && price > 0) {
                 this.gridUnitPrices.set(String(articleId), price);
+            }
+            const row = await this.priceGrid.rowFor(articleId);
+            if (row) {
+                this.gridRows.set(String(articleId), row);
+                this.applyGridToOffers(String(articleId));
             }
         }
     }
@@ -832,9 +855,11 @@ export class DeliveryCreationPage implements OnInit, OnDestroy {
             const local = saleOffersFromArticle({ ...article, salePacks: packs }, fallbackPrice)
                 .map(offer => offer.mode === 'UNIT' ? { ...offer, salePrice: fallbackPrice } : offer);
             this.offersByArticle.set(articleId, local);
+            this.applyGridToOffers(articleId);
             this.articleService.getSaleOffers(articleId, 'TONTINE', this.commercialUsername || undefined).subscribe(offers => {
                 if (offers?.length) {
                     this.offersByArticle.set(articleId, overlayServerPrices(local, offers));
+                    this.applyGridToOffers(articleId);
                 }
             });
         });
