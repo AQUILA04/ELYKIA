@@ -56,7 +56,7 @@
             <p class="glance__label">{{ member.sessionName || ('Tontine ' + member.sessionYear) }}</p>
             <span>{{ tontineProgress() }} %</span>
           </div>
-          <strong>{{ fmt(member.totalContribution) }}</strong>
+          <strong>{{ fmt(member.availableContribution) }}</strong>
           <div class="elyk-progress" aria-hidden="true">
             <div class="elyk-progress__bar" [style.width.%]="tontineProgress()"></div>
           </div>

@@ -15,7 +15,7 @@
   <div class="elyk-skeleton-card" *ngIf="isLoading()" data-testid="e2e-tontine-detail-loading"></div>
   <ng-container *ngIf="!isLoading() && detail()">
     <div class="elyk-kpi-row">
-      <app-elyk-kpi-card label="Total contribué" [value]="fmt(detail()!.totalContribution)" icon="wallet-outline"></app-elyk-kpi-card>
+      <app-elyk-kpi-card label="Solde net" [value]="fmt(detail()!.availableContribution)" icon="wallet-outline"></app-elyk-kpi-card>
       <app-elyk-kpi-card label="Mise journalière" [value]="fmt(detail()!.dailyStake)" icon="cash-outline" variant="gold"></app-elyk-kpi-card>
       <app-elyk-kpi-card label="Progression" [value]="gaugeCaption() || (progressPercent() + ' %')" [hint]="statusLabel()" icon="calendar-outline" data-testid="e2e-tontine-detail-progress"></app-elyk-kpi-card>
     </div>

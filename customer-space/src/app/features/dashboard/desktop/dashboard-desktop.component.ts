@@ -75,7 +75,7 @@ export class DashboardDesktopComponent implements OnInit {
     if (!this.tontine) {
       return 'Aucune cotisation';
     }
-    return `Total cotisé : ${this.tontine.totalContribution.toLocaleString('fr-FR')} FCFA`;
+    return `Solde net : ${this.tontine.availableContribution.toLocaleString('fr-FR')} FCFA`;
   }
 
   activityType(type: string): string {

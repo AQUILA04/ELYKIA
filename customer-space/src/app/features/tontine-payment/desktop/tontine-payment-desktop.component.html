@@ -54,7 +54,7 @@
       <aside>
         <section class="impact desk-card" *ngIf="member() as current" data-testid="e2e-tontine-payment-impact">
           <p class="impact__eyebrow">{{ current.sessionName || ('Tontine ' + current.sessionYear) }}</p>
-          <strong>{{ fmt(current.totalContribution) }}</strong>
+          <strong>{{ fmt(current.availableContribution) }}</strong>
           <p>Mise journalière : {{ fmt(current.dailyStake) }}</p>
         </section>
         <section class="desk-card" *ngIf="recentPayments().length" data-testid="e2e-tontine-payment-history">
