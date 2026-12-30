@@ -100,6 +100,13 @@ public class RecoveryFieldPlanService {
 
     private com.optimize.elykia.tontine.infrastructure.persistence.TontineSessionRepository tontineSessionRepository;
 
+    private java.time.Clock clock = java.time.Clock.systemDefaultZone();
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public void setClock(java.time.Clock clock) {
+        this.clock = clock;
+    }
+
     @org.springframework.beans.factory.annotation.Autowired
     public void setTontineSessionRepository(
             com.optimize.elykia.tontine.infrastructure.persistence.TontineSessionRepository repository) {
@@ -368,7 +375,7 @@ public class RecoveryFieldPlanService {
                 + tontineMembers.size() * BYTES_PER_TONTINE_MEMBER_ESTIMATE;
 
         var session = tontineSessionRepository == null ? null
-                : tontineSessionRepository.findByYear(LocalDate.now().getYear()).orElse(null);
+                : tontineSessionRepository.findByYear(LocalDate.now(clock).getYear()).orElse(null);
         return RmOfflinePackDto.builder()
                 .planId(plan.getId())
                 .planDate(plan.getPlanDate())

@@ -8,6 +8,7 @@ import com.optimize.elykia.tontine.domain.TontineSessionStatus;
 import com.optimize.elykia.tontine.infrastructure.persistence.TontineMemberRepository;
 import com.optimize.elykia.tontine.infrastructure.persistence.TontineSessionRepository;
 import lombok.RequiredArgsConstructor;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -35,6 +36,7 @@ public class TontineNotificationScheduler {
     private final Clock clock;
 
     @Scheduled(cron = "0 30 6 * * *")
+    @SchedulerLock(name = "tontinePackNotifications", lockAtLeastFor = "PT1M", lockAtMostFor = "PT1H")
     @Transactional
     public void run() {
         LocalDate today = LocalDate.now(clock);
