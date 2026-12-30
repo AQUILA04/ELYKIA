@@ -52,6 +52,23 @@ class TontinePackSurplusRuleTest {
     }
 
     @Test
+    void balanceCoveringAllPricesIsSpreadWithoutManualSplit() {
+        var balances = TontinePackSurplusRule.balance(money(90000),
+                List.of(share(200, JAN, 60000, 45000), share(100, MARCH, 30000, 45000)));
+        assertThat(balances).allSatisfy(line -> assertThat(line.missing()).isZero());
+        assertThat(balances.getFirst().receivedFromOthers()).isEqualByComparingTo("15000");
+    }
+
+    @Test
+    void surplusOfOnePackCoversPartOfAnother() {
+        var balances = TontinePackSurplusRule.balance(money(80000),
+                List.of(share(200, JAN, 40000, 55000), share(100, MARCH, 50000, 25000)));
+        assertThat(balances.getFirst().missing()).isZero();
+        assertThat(balances.get(1).receivedFromOthers()).isEqualByComparingTo("15000");
+        assertThat(balances.get(1).missing()).isEqualByComparingTo("10000");
+    }
+
+    @Test
     void separateStartsAreJudgedPackByPack() {
         // Seul le pack à 200 produit des espèces : 66 000 - 60 000.
         assertThat(cash(99000, 90000, share(200, JAN, 60000, 66000), share(100, MARCH, 30000, 33000)))

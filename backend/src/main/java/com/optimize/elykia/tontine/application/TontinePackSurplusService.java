@@ -18,6 +18,7 @@ import com.optimize.elykia.tontine.domain.TontinePackSurplusRule;
 import com.optimize.elykia.tontine.infrastructure.persistence.TontineCollectionPackAllocationRepository;
 import com.optimize.elykia.tontine.infrastructure.persistence.TontineMemberPackRepository;
 import com.optimize.elykia.tontine.infrastructure.persistence.TontinePackRepository;
+import com.optimize.elykia.tontine.web.dto.TontinePackDtos;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -60,6 +61,20 @@ public class TontinePackSurplusService {
         BigDecimal total = TontineMoney.of(delivery.getTotalAmount());
         requirePackArticles(delivery, followed, available, shares);
         return TontineMoney.of(TontinePackSurplusRule.cashAmount(available, total, shares));
+    }
+
+    /** Équilibrage proposé pack par pack ; vide en formule libre. */
+    @Transactional(readOnly = true)
+    public List<TontinePackDtos.PackBalanceLine> balance(TontineMember member, BigDecimal available) {
+        List<Followed> followed = followedPacks(member);
+        List<TontinePackSurplusRule.Balance> balances = TontinePackSurplusRule.balance(
+                available, followed.stream().map(Followed::share).toList());
+        return java.util.stream.IntStream.range(0, followed.size()).mapToObj(i -> {
+            TontinePack pack = followed.get(i).pack();
+            TontinePackSurplusRule.Balance line = balances.get(i);
+            return new TontinePackDtos.PackBalanceLine(pack.getId(), pack.getName(), line.price(),
+                    line.ownBalance(), line.receivedFromOthers(), line.missing());
+        }).toList();
     }
 
     /** Sortie de caisse du coffre de l'agence, unique par remise. Un échec annule toute la remise. */

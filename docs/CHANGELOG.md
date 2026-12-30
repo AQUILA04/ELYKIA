@@ -11,6 +11,11 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ## Backend
 
+### [2.57.90] - 2026-12-30
+
+#### Ajouté
+- **V2-K6 —** l'aperçu de remise (`/members/{id}/handover-preview`) porte sur tous les packs du membre et propose l'équilibrage pack par pack : solde propre, apport des autres packs, manque restant.
+
 ### [2.57.89] - 2026-12-30
 
 #### Ajouté

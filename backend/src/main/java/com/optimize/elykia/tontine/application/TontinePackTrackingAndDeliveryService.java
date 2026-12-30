@@ -319,7 +319,11 @@ public class TontinePackTrackingAndDeliveryService {
         TontinePack pack = packRepository.findById(member.getTontinePackId())
                 .orElseThrow(() -> new ResourceNotFoundException("Pack introuvable : " + member.getTontinePackId()));
         BigDecimal available = member.getAvailableContribution() != null ? member.getAvailableContribution() : TontineMoney.ZERO;
-        BigDecimal packPrice = pack.getPackPrice();
+        List<TontinePackDtos.PackBalanceLine> lines = packSurplusService != null
+                ? packSurplusService.balance(member, available) : List.of();
+        BigDecimal packPrice = lines.isEmpty() ? pack.getPackPrice()
+                : lines.stream().map(TontinePackDtos.PackBalanceLine::packPrice)
+                        .reduce(TontineMoney.ZERO, BigDecimal::add);
         BigDecimal surplus = available.compareTo(packPrice) > 0 ? available.subtract(packPrice) : TontineMoney.ZERO;
         BigDecimal topup = packPrice.compareTo(available) > 0 ? packPrice.subtract(available) : TontineMoney.ZERO;
         return new TontinePackDtos.PackHandoverSettlementPreview(
@@ -328,7 +332,8 @@ public class TontinePackTrackingAndDeliveryService {
                 topup.setScale(2, RoundingMode.HALF_UP),
                 packSurplusService != null && TontineMoney.isPositive(
                         packSurplusService.cashAmount(member, new TontineDelivery(), available))
-                        ? "CASH" : "ACCOUNT");
+                        ? "CASH" : "ACCOUNT",
+                lines);
     }
 
     /**
