@@ -33,13 +33,15 @@ export class CommercialStockRepository {
       const currentYear = now.getFullYear();
       const timestamp = now.toISOString();
 
-      const insertSql = `INSERT INTO commercial_stock_items (articleId, quantityRemaining, quantityTaken, quantitySold, quantityReturned, commercialUsername, month, year, updatedAt, unitPrice, activityType) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
+      const insertSql = `INSERT INTO commercial_stock_items (articleId, quantityRemaining, quantityTaken, quantitySold, quantityReturned, commercialUsername, month, year, updatedAt, unitPrice, activityType) VALUES (COALESCE((SELECT id FROM articles WHERE serverId = ? LIMIT 1), ?), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
 
       for (const item of items) {
         batch.push({
           statement: insertSql,
           values: [
-            String(item.articleId), // Ensure articleId is string for TEXT column
+            // L'API désigne l'article par son identifiant serveur ; le téléphone par son `sync_uid`.
+            String(item.articleId),
+            String(item.articleId),
             item.quantityRemaining,
             item.quantityTaken || 0,
             item.quantitySold || 0,

@@ -51,6 +51,8 @@ export interface TontineLinePick {
   articleId: string;
   articleName: string;
   unitPrice: number;
+  /** Identifiant serveur de l'article en rupture que celui-ci remplace. */
+  substitutedFromArticleId?: number | null;
 }
 
 /**
@@ -78,7 +80,8 @@ export function addTontineLinePick<T extends TontineDeliveryItem>(
     quantity: 1,
     unitPrice,
     totalPrice: unitPrice,
-    salePackMode: 'UNIT'
+    salePackMode: 'UNIT',
+    ...(pick.substitutedFromArticleId != null ? { substitutedFromArticleId: pick.substitutedFromArticleId } : {})
   } as T;
   return [...lines, added];
 }

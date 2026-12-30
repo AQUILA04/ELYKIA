@@ -49,10 +49,10 @@
       {{ source === 'stock' ? 'Aucun article dans votre stock tontine' : 'Aucun article trouvé' }}{{ query ? ' pour « ' + query + ' »' : '' }}.
     </p>
 
+    <ng-container *ngFor="let row of rows; trackBy: trackRow">
     <button
       type="button"
       class="picker-row"
-      *ngFor="let row of rows; trackBy: trackRow"
       [disabled]="isBlocked(row)"
       [class.picker-row--warn]="exceedsCeiling(row)"
       (click)="pick(row)"
@@ -71,5 +71,15 @@
       <span class="picker-row-price elyk-amount" *appIfUnitPrice="'CASH'">{{ row.unitPrice | number:'1.0-0' }} FCFA</span>
       <ion-icon name="add-circle-outline" class="picker-row-add" aria-hidden="true"></ion-icon>
     </button>
+    <div class="picker-substitutes" *ngIf="row.substitutes?.length"
+         [attr.data-testid]="'e2e-picker-substitutes-' + row.articleId">
+      <span class="picker-substitutes-label">Substituts de {{ row.articleName }} :</span>
+      <ion-button fill="outline" size="small" *ngFor="let sub of row.substitutes"
+                  (click)="pickSubstitute(row, sub)"
+                  [attr.data-testid]="'e2e-picker-substitute-' + sub.articleId">
+        {{ sub.commercialName || sub.name }} (stock {{ sub.availableQuantity }})
+      </ion-button>
+    </div>
+    </ng-container>
   </div>
 </ion-content>
