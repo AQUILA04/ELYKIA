@@ -11,6 +11,14 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ## Backend
 
+### [2.58.2] - 2026-12-30
+
+#### Ajouté
+- Pack hors ligne du chef de recouvrement : édition tontine en cours, collecte clôturée ou non, droit d’entrée.
+
+#### Corrigé
+- Une inscription du chef renvoyée après une réponse perdue retrouve le membre au lieu d’être refusée.
+
 ### [2.57.91] - 2026-12-30
 
 #### Corrigé
@@ -159,6 +167,11 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 - **V2-C2 —** Tontine > Packs de l'édition : ajout depuis le catalogue, modification du brouillon, dates d'adhésion, filtre par édition et reprise d'édition. La saisie libre de composition et la duplication ne sont plus proposées.
 
 ## Mobile
+
+### [3.16.4] - 2026-12-30
+
+#### Ajouté
+- **V2-R1 —** le chef de recouvrement inscrit un client à la tontine depuis **Clients**, y compris hors ligne ; le commercial prend en charge ou refuse depuis **Tontine > Prises en charge**.
 
 ### [3.15.77] - 2026-12-30
 

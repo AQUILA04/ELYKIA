@@ -98,6 +98,14 @@ public class RecoveryFieldPlanService {
     private final TontineAmountHistoryHelper amountHistoryHelper;
     private final UserManagement userManagement;
 
+    private com.optimize.elykia.tontine.infrastructure.persistence.TontineSessionRepository tontineSessionRepository;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public void setTontineSessionRepository(
+            com.optimize.elykia.tontine.infrastructure.persistence.TontineSessionRepository repository) {
+        this.tontineSessionRepository = repository;
+    }
+
     public FieldDayPlanDto createOrReplacePlan(FieldDayPlanRequestDto request, String recoveryManagerUsername) {
         validateRequest(request);
 
@@ -358,6 +366,8 @@ public class RecoveryFieldPlanService {
                 + clientsById.size() * 2_000L
                 + tontineMembers.size() * BYTES_PER_TONTINE_MEMBER_ESTIMATE;
 
+        var session = tontineSessionRepository == null ? null
+                : tontineSessionRepository.findByYear(LocalDate.now().getYear()).orElse(null);
         return RmOfflinePackDto.builder()
                 .planId(plan.getId())
                 .planDate(plan.getPlanDate())
@@ -378,6 +388,10 @@ public class RecoveryFieldPlanService {
                 .tontineFieldControlsToday(tontineControlsToday)
                 .tontineAutoVerifyOnFieldControl(parameterService != null && parameterService.isEnabled(
                         TontineMemberFieldControlService.AUTO_VERIFY_PARAMETER_KEY))
+                .tontineSessionId(session != null ? session.getId() : null)
+                .tontineCollectionClosed(session != null
+                        && session.getStatus() == com.optimize.elykia.tontine.domain.TontineSessionStatus.CLOSED)
+                .tontineStaffFee(session != null ? TontineMoney.toNullableDouble(session.getMembershipFeeStaff()) : null)
                 .build();
     }
 

@@ -149,3 +149,14 @@ Sur **Retards**, **Terrain** et **Clients**, la même erreur est signalée par l
 Si le téléphone a perdu les données de la journée, l’écran de connexion propose **Restaurer une sauvegarde**. La restauration remet le plan du jour, le pack et les opérations encore en attente, tels qu’ils étaient dans la dernière copie enregistrée. Pour garder une copie à jour avant une période à risque, ouvrez **Plus** puis **Sauvegarder les données**. Dès que le réseau revient, **Actualiser le pack** remet le périmètre à jour.
 
 À la fin de **Synchroniser**, l’application enregistre le rapport du jour en PDF sur le téléphone, avec ou sans réseau, que les opérations soient toutes transmises ou qu’une partie ait échoué. Le document reprend les opérations faites dans la journée : le type, le dossier, l’heure et le statut **Sync**, **Local** ou **Échec**. Chaque synchronisation enregistre un nouveau PDF. **Télécharger le rapport du jour** en enregistre un autre.
+
+## Inscrire un client à la tontine
+
+1. Ouvrez **Clients**, puis **Tontine** sur la fiche du client.
+2. Saisissez la mise par jour et la fréquence.
+3. Si la collecte est clôturée, saisissez un mois du carnet (obligatoire).
+4. Confirmez le droit d'entrée s'il est demandé, puis **Inscrire**.
+
+Sans réseau, l'inscription reste sur le téléphone : synchronisez depuis **Plus**. Si le serveur la refuse, le motif s'affiche et vous pouvez **Abandonner**. L'inscription se fait en formule libre ; le commercial ajoute ensuite les packs. Le commercial du client doit la prendre en charge, sauf si l'acceptation directe est activée.
+
+<!-- CAPTURE À INSÉRER : inscription tontine du chef de recouvrement -->

@@ -304,6 +304,13 @@ export class TontineDashboardPage implements OnInit, OnDestroy {
                     }
                 },
                 {
+                    text: 'Prises en charge',
+                    icon: 'person-add-outline',
+                    handler: () => {
+                        this.navCtrl.navigateForward(['/tontine/enrolments']);
+                    }
+                },
+                {
                     text: 'Synchroniser',
                     icon: 'sync-outline',
                     handler: () => {
