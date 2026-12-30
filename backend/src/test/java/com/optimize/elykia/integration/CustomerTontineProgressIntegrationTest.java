@@ -48,7 +48,7 @@ class CustomerTontineProgressIntegrationTest extends IntegrationTestSupport {
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     @Test
-    void packMemberHalfway_gaugeFollowsNetOverPackPrice() throws Exception {
+    void packMemberHalfway_gaugeFollowsContributionsAndHidesTheNetBalance() throws Exception {
         TontineSession session = persistSession("G9-PACK-" + System.nanoTime());
         TontinePack pack = persistPack(session.getId(), "PACK-G9-" + System.nanoTime(), new BigDecimal("80000.00"));
         Client client = persistClient("g9.pack." + System.nanoTime());
@@ -65,11 +65,12 @@ class CustomerTontineProgressIntegrationTest extends IntegrationTestSupport {
                 memberRepository.findByIdWithClient(member.getId()).orElseThrow());
 
         assertEquals("PACK", dto.getProgressKind());
-        assertEquals(50, dto.getProgressPercent());
-        assertEquals(50, dto.getPackProgressPercent());
+        assertEquals(55, dto.getProgressPercent());
+        assertEquals(55, dto.getPackProgressPercent());
         assertEquals("Prête", dto.getDeliveryStatusLabel());
         assertEquals(11, dto.getSessionMonthCount());
         JsonNode json = objectMapper.valueToTree(dto);
+        assertFalse(json.has("availableContribution"));
         assertFalse(json.has("societyShare"));
         assertFalse(json.has("estimatedCost"));
         assertFalse(json.has("estimatedMargin"));
