@@ -11,6 +11,11 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ## Backend
 
+### [2.62.0] - 2026-12-30
+
+#### Ajouté
+- La synchronisation mobile accepte une vente rattachée à une commande (`orderUid`), avec les règles du bouton « Vendre » du web.
+
 ### [2.61.0] - 2026-12-30
 
 #### Ajouté
@@ -293,6 +298,14 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 - **V2-C2 —** Tontine > Packs de l'édition : ajout depuis le catalogue, modification du brouillon, dates d'adhésion, filtre par édition et reprise d'édition. La saisie libre de composition et la duplication ne sont plus proposées.
 
 ## Mobile
+
+### [3.19.0] - 2026-12-30
+
+#### Ajouté
+- Bouton **Vendre** sur une commande acceptée ou prête, en ligne et hors ligne, avec le stock du commercial.
+
+#### Corrigé
+- Les ventes, commandes et encaissements saisis recevaient un identifiant `local-…` ou `REC-…` que le serveur refusait : tout le lot d'envoi échouait. Les saisies déjà en file sont réparées à la mise à jour.
 
 ### [3.18.0] - 2026-12-30
 

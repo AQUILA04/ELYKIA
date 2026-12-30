@@ -42,7 +42,7 @@ export class PendingDistributionService {
    * et un article déjà vendu garde son prix enregistré.
    */
   async editableArticles(distributionId: string, commercialUsername: string): Promise<Article[]> {
-    await this.assertEditable(distributionId, commercialUsername);
+    this.assertNotOrderSale((await this.assertEditable(distributionId, commercialUsername)).payload);
     const lines = new Map((await this.lines(distributionId)).map(line => [line.articleId, line]));
     const rows = (await this.db.query(
       `SELECT a.*, COALESCE(SUM(s.quantityRemaining), 0) AS positionQuantity, MAX(s.unitPrice) AS positionUnitPrice
@@ -80,6 +80,7 @@ export class PendingDistributionService {
 
   private async applyUpdate(distributionId: string, commercialUsername: string, change: PendingDistributionChange): Promise<void> {
     const mutation = await this.assertEditable(distributionId, commercialUsername);
+    this.assertNotOrderSale(mutation.payload);
     const previous = new Map((await this.lines(distributionId)).map(line => [line.articleId, line]));
     const wanted = change.articles.filter(item => item.quantity > 0);
     if (wanted.length === 0) {
@@ -177,12 +178,23 @@ export class PendingDistributionService {
       { statement: 'DELETE FROM distribution_items WHERE distributionId = ?', values: [distributionId] },
       { statement: 'DELETE FROM distributions WHERE id = ?', values: [distributionId] },
       { statement: 'DELETE FROM transactions WHERE id = ?', values: [`trans-${distributionId}`] },
+      // La commande redevient à vendre.
+      ...(mutation.payload['orderUid']
+        ? [{ statement: `UPDATE orders SET status = 'ACCEPTED' WHERE id = ?`, values: [mutation.payload['orderUid']] }]
+        : []),
       this.snapshotStatement(commercialUsername, -previousTotal, new Date().toISOString()),
       {
         statement: `DELETE FROM sync_outbox WHERE mutationId = ? AND status IN (${UNSENT_SQL})`,
         values: [mutation.mutationId]
       }
     ]);
+  }
+
+  /** Les lignes d'une commande vendue sont celles de la commande : on l'annule, on ne la modifie pas. */
+  private assertNotOrderSale(payload: Record<string, unknown>): void {
+    if (payload['orderUid']) {
+      throw new Error('Cette vente vient d\'une commande : supprimez-la pour la refaire, elle ne se modifie pas.');
+    }
   }
 
   private async assertEditable(

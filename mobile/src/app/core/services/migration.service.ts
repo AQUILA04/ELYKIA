@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 import { SQLiteDBConnection } from '@capacitor-community/sqlite';
 import { LoggerService } from './logger.service';
 import { runMigrateToV53SyncV2 } from '../sync-v2/sync-v2-sqlite.schema';
+import { repairPendingLocalUids } from '../sync-v2/repair-local-uids';
 
 @Injectable({
   providedIn: 'root'
@@ -244,6 +245,9 @@ export class MigrationService {
         break;
       case 71:
         await this.migrateToV71(db);
+        break;
+      case 72:
+        await this.migrateToV72(db);
         break;
       default:
         console.log(`No migration needed for version ${version}`);
@@ -1415,6 +1419,12 @@ export class MigrationService {
   /** v69 : volumes du jour connus du serveur, base de l'estimation hors ligne. */
   private async migrateToV69(db: SQLiteDBConnection): Promise<void> {
     await this.addColumnIfNotExists(db, 'payroll_remuneration_summary_copy', 'dayVolumes', 'TEXT');
+  }
+
+  /** v72 : les ventes, commandes et encaissements en attente reçoivent un identifiant accepté par le serveur. */
+  private async migrateToV72(db: SQLiteDBConnection): Promise<void> {
+    await this.addColumnIfNotExists(db, 'recoveries', 'reference', 'TEXT');
+    await repairPendingLocalUids(db);
   }
 
   /** v71 : tables locales du hub RM (visites, promesses, remises, inscriptions). */

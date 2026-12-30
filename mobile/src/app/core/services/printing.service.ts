@@ -282,7 +282,7 @@ export class PrintingService {
     const htmlContent = this.generateRecoveryReceiptHTML(printableRecovery);
     await Printer.print({
       content: htmlContent,
-      name: `recu_recouvrement_${printableRecovery.recovery.id}`
+      name: `recu_recouvrement_${printableRecovery.recovery.reference || printableRecovery.recovery.id}`
     });
   }
 

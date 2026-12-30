@@ -44,6 +44,15 @@ interface CreateDistributionData {
   type?: string; // 'CLIENT' ou 'COMMERCIAL'
   creditPurpose?: CreditPurpose;
   forceOffline?: boolean;
+  /** Commande acceptée dont cette vente est la livraison. */
+  orderId?: string;
+}
+import { generateUuidV7 } from '../sync-v2/uid.util';
+
+/** Mise journalière d'une commande vendue, calculée comme par le serveur (`MoneyUtil`). */
+export function orderDailyStake(total: number): number {
+  const raw = total / 30;
+  return raw < 200 ? 200 : Math.ceil(raw / 25) * 25;
 }
 
 @Injectable({
@@ -284,7 +293,12 @@ export class DistributionService {
     if (distributionData.articles.length < 1) {
       throw new Error(`Aucun items pour la distribution`);
     }
-    await this.fieldGuard.assertDirectDistributionAllowed();
+    // La vente d'une commande reste permise quand la distribution directe est désactivée.
+    if (distributionData.orderId) {
+      await this.assertOrderSellable(distributionData.orderId);
+    } else {
+      await this.fieldGuard.assertDirectDistributionAllowed();
+    }
     await this.fieldGuard.assertClientWritable(distributionData.clientId, 'CREDIT');
 
     // 1. Consentement journalier
@@ -298,7 +312,8 @@ export class DistributionService {
     const reference = `DIST-${commercialCode}-${newCount}`;
 
     const distribution: Distribution = {
-      id: `local-${Date.now()}`,
+      // Le serveur n'accepte qu'un UUID comme identifiant d'agrégat.
+      id: generateUuidV7(),
       reference,
       creditId: distributionData.creditId,
       totalAmount: distributionData.totalAmount,
@@ -371,6 +386,13 @@ export class DistributionService {
       distribution.remainingAmount = calculatedTotalAmount;
     }
 
+    if (distributionData.orderId) {
+      // Mêmes termes que la vente d'une commande sur le web : solde sur 30 jours, sans avance.
+      const stake = orderDailyStake(calculatedTotalAmount);
+      distribution.dailyPayment = stake;
+      distribution.endDate = new Date(Date.now() + Math.ceil(calculatedTotalAmount / stake) * 24 * 60 * 60 * 1000).toISOString();
+    }
+
     // --- SNAPSHOT VALIDATION START ---
     // Vérifier que le commercial ne dépasse pas son stock reçu lors de la dernière initialisation.
     // Cela protège contre le cas où des distributions locales non synchronisées coexistent avec
@@ -403,6 +425,9 @@ export class DistributionService {
     const engine = requireSyncEngine(this.syncEngine);
     {
       const localDist = await this.persistDistribution(distribution, distributionData.articles, false);
+      if (distributionData.orderId) {
+        await this.dbService.execute(`UPDATE orders SET status = 'SOLD' WHERE id = ?`, [distributionData.orderId]);
+      }
       const outcome = await engine.enqueueAfterLocalWrite({
         mutation: {
           commercialUsername: this.commercialUsername || localDist.commercialId || '',
@@ -413,6 +438,7 @@ export class DistributionService {
           operationConsentCode: localDist.operationConsentCode ?? null,
           payload: {
             clientUid: localDist.clientId,
+            orderUid: distributionData.orderId,
             advance: localDist.advance ?? 0,
             dailyPayment: localDist.dailyPayment ?? 0,
             startDate: localDist.startDate,
@@ -438,6 +464,17 @@ export class DistributionService {
       return outcome.mode === 'online'
         ? { ...outcome.data, isLocal: false, isSync: true }
         : outcome.data;
+    }
+  }
+
+  /** Comme sur le web : seule une commande acceptée ou prête, connue du serveur, se vend. */
+  private async assertOrderSellable(orderId: string): Promise<void> {
+    const order = (await this.dbService.query('SELECT status, isSync FROM orders WHERE id = ?', [orderId])).values?.[0];
+    if (!order) {
+      throw new Error('Commande introuvable sur ce téléphone.');
+    }
+    if (order.status !== 'ACCEPTED' && order.status !== 'READY') {
+      throw new Error('Seules les commandes acceptées ou prêtes peuvent être vendues.');
     }
   }
 
