@@ -119,11 +119,12 @@ export class DatabaseService {
     await this.ensureG10Tables();
     await this.ensureG4PayrollSchema();
     await this.ensureK2PackColumns();
+    await this.addColumnIfMissing('parameters', 'syncUid', 'TEXT');
 
     // 2. Migrations incrémentielles (natif uniquement).
     // Sur le web, createTables() porte le schéma complet ; on aligne user_version sans rejouer les ALTER.
     const currentVersion = await this.db.getVersion();
-    const targetVersion = 73; // v73 : postes et articles au choix des packs tontine.
+    const targetVersion = 74; // v74 : rattrapage des étapes v43-v44 sautées par les téléphones en production.
     const dbVersion = currentVersion.version ?? 2;
 
     console.log('=== DATABASE VERSION CHECK ===');
@@ -206,7 +207,8 @@ export class DatabaseService {
             key TEXT PRIMARY KEY,
             value TEXT,
             description TEXT,
-            syncDate DATETIME
+            syncDate DATETIME,
+            syncUid TEXT
         );
 
         -- Table des commerciaux

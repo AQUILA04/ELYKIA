@@ -345,6 +345,13 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ## Mobile
 
+### [3.20.1] - 2026-12-31
+
+#### Corrigé
+- Mise à jour d'un téléphone en production : les quantités en magasin des articles, le motif de refus d'une vente et l'agence de l'utilisateur manquaient dans la base ; la synchronisation échouait (SQLite v74).
+- Une ligne de stock commercial supprimée sur le serveur restait sur le téléphone.
+- La suppression d'un paramètre ou d'un article faisait échouer la synchronisation.
+
 ### [3.20.0] - 2026-12-31
 
 #### Ajouté

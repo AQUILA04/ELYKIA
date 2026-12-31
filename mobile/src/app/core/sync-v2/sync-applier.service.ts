@@ -100,7 +100,8 @@ export class SyncApplierService {
     }
 
     // 2. Tombstones DELETE protégés (ne détruit jamais une ligne locale DIRTY_*)
-    for (const del of deletes) {
+    // Le serveur liste les parents d'abord : on supprime les enfants avant, pour les clés étrangères.
+    for (const del of [...deletes].reverse()) {
       domainsChanged.add(del.entityType);
       const table = ENTITY_TABLE_MAP[del.entityType];
       if (!table) {
@@ -108,16 +109,18 @@ export class SyncApplierService {
       }
       if (del.entityType === 'PARAMETER') {
         statements.push({
-          statement: `DELETE FROM parameters WHERE id = ?`,
+          statement: `DELETE FROM parameters WHERE syncUid = ?`,
           values: [del.uid]
         });
         continue;
       }
 
-      const dirtyRow = await this.findDirtyRowForTombstone(table, del.uid);
+      // Le stock commercial porte l'identifiant de synchro dans `uid` ; `id` y est un compteur local.
+      const key = del.entityType === 'COMMERCIAL_STOCK' ? 'uid' : 'id';
+      const dirtyRow = await this.findDirtyRowForTombstone(table, del.uid, key);
       if (dirtyRow) {
         statements.push({
-          statement: `UPDATE ${table} SET syncState = 'CONFLICT', serverSeq = MAX(COALESCE(serverSeq, 0), ?) WHERE id = ?`,
+          statement: `UPDATE ${table} SET syncState = 'CONFLICT', serverSeq = MAX(COALESCE(serverSeq, 0), ?) WHERE ${key} = ?`,
           values: [del.serverSeq, del.uid]
         });
         await this.outboxRepository.recordConflict({
@@ -132,7 +135,7 @@ export class SyncApplierService {
       } else {
         statements.push(...this.buildCascadeChildDeletes(del.entityType, del.uid));
         statements.push({
-          statement: `DELETE FROM ${table} WHERE id = ? AND COALESCE(syncState, 'SYNCED') = 'SYNCED'`,
+          statement: `DELETE FROM ${table} WHERE ${key} = ? AND COALESCE(syncState, 'SYNCED') = 'SYNCED'`,
           values: [del.uid]
         });
       }
@@ -214,13 +217,14 @@ export class SyncApplierService {
     switch (record.entityType) {
       case 'PARAMETER':
         return [{
-          statement: `INSERT INTO parameters (key, value, description, syncDate)
-                      VALUES (?, ?, ?, ?)
+          statement: `INSERT INTO parameters (key, value, description, syncDate, syncUid)
+                      VALUES (?, ?, ?, ?, ?)
                       ON CONFLICT(key) DO UPDATE SET
                         value = excluded.value,
                         description = excluded.description,
-                        syncDate = excluded.syncDate`,
-          values: [p['key'], p['value'] ?? null, p['description'] ?? null, now]
+                        syncDate = excluded.syncDate,
+                        syncUid = excluded.syncUid`,
+          values: [p['key'], p['value'] ?? null, p['description'] ?? null, now, record.uid]
         }];
 
       case 'ARTICLE': {
@@ -756,9 +760,9 @@ export class SyncApplierService {
     return map;
   }
 
-  private async findDirtyRowForTombstone(table: string, uid: string): Promise<Record<string, any> | null> {
+  private async findDirtyRowForTombstone(table: string, uid: string, key = 'id'): Promise<Record<string, any> | null> {
     const res = await this.databaseService.query(
-      `SELECT * FROM ${table} WHERE id = ? AND COALESCE(syncState, 'SYNCED') <> 'SYNCED' LIMIT 1`,
+      `SELECT * FROM ${table} WHERE ${key} = ? AND COALESCE(syncState, 'SYNCED') <> 'SYNCED' LIMIT 1`,
       [uid]
     );
     return res?.values?.[0] ?? null;
