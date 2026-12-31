@@ -18,6 +18,7 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 #### Corrigé
 - **Packs tontine —** les besoins en articles comptent tous les packs suivis, plus seulement le premier.
+- **Notifications tontine —** une offre et une demande d'adhésion de même numéro ne se heurtent plus : la demande du client n'échoue plus en erreur.
 
 ### [2.63.0] - 2026-12-31
 

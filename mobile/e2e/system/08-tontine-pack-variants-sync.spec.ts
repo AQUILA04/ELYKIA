@@ -91,9 +91,23 @@ test.describe('Mobile System — Packs à articles au choix (synchro) @layer-3',
     expect(rice.defaultArticleServerId).toBe(main);
 
     const sessionUid = (await bootstrapAll(com, 'TONTINE_SESSION')).find((s) => s.serverId === session.data.id)!.uid;
-    const clientUid = (await bootstrapAll(com, 'CLIENT')).find(
-      (c) => (c.payload.tontineCollector ?? c.payload.commercial) === COMMERCIAL,
-    )!.uid;
+    // Un client neuf, affecté au commercial en crédit et en tontine : la base de test n'en garantit aucun.
+    const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+    const rules = (await api(ges, '/api/v1/clients/validation-rules')).data;
+    const cardType = rules.idCardTypes?.find((t: any) => t.active !== false)?.code ?? 'CNI';
+    let quarter = (await api(ges, '/api/v1/localities/all')).data[0]?.name;
+    if (!quarter) {
+      quarter = (await api(ges, '/api/v1/localities', 'POST', { name: `LOC_VAR_${tag}` })).data.name;
+    }
+    const letters = [...tag].map((digit) => 'ABCDEFGHIJ'[Number(digit)]).join('');
+    const client = await api(ges, '/api/v1/clients', 'POST', {
+      firstname: 'Kofi', lastname: `Var${letters}`, address: 'Tokoin, Lome', phone: `91${tag.slice(-6)}`,
+      cardID: `TG0${tag}`, cardType, dateOfBirth: '1990-05-15', IDDoc: png, profilPhoto: png,
+      collector: COMMERCIAL, tontineCollector: COMMERCIAL, quarter, occupation: 'Commercant',
+      clientType: 'CLIENT', phoneVerifiedWithClient: true, source: 'WEB', latitude: 6.1375, longitude: 1.2123,
+    });
+    expect([200, 201], client.text).toContain(client.status);
+    const clientUid = (await bootstrapAll(com, 'CLIENT')).find((c) => c.serverId === client.data.id)!.uid;
     const memberUid = randomUUID();
 
     const push = async (operation: string, payload: Record<string, unknown>) => {
