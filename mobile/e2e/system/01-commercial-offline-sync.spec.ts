@@ -283,7 +283,13 @@ async function runSync(page: import('@playwright/test').Page): Promise<void> {
   await expect(start).toBeVisible({ timeout: 20_000 });
   // ion-button + carte animée : le clic Playwright n'atteint pas toujours le handler Angular.
   await start.evaluate((el: HTMLElement) => el.click());
-  await expect(page.getByText('Avant d\'envoyer vos données vers le serveur')).toBeVisible({ timeout: 15_000 });
+  // Rien à envoyer : la synchro se termine sans demander de consentement.
+  const consent = page.getByText('Avant d\'envoyer vos données vers le serveur');
+  await expect(consent.or(page.getByText('Synchronisation réussie'))).toBeVisible({ timeout: 30_000 });
+  if (!(await consent.isVisible())) {
+    await page.getByRole('button', { name: 'Retour' }).click();
+    return;
+  }
   await page.locator('ion-modal ion-input input').first().fill(SEED_PASS);
   await page.locator('ion-modal ion-button', { hasText: 'Continuer' }).evaluate((el: HTMLElement) => el.click());
   const code = (await page.locator('ion-modal .challenge-code').innerText()).trim();
@@ -441,9 +447,17 @@ test.describe('Layer 3 Mobile — Commercial Offline-First & Sync Contract @laye
     const admin = await signIn('manager', ADMIN_PASS);
     const commercial = await signIn('COM020');
     const { clientId } = await seedCommercialCredit();
+    // La session annuelle est close en fin d'année : le scénario ouvre la sienne pour tourner à toute date.
+    const day = (offset: number) => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
+    const tag = `MOB-${Date.now()}`;
+    const session = await api('/api/v2/tontine/sessions', admin.token, {
+      method: 'POST',
+      body: JSON.stringify({ name: `Tontine ${tag}`, code: tag, startDate: day(-7), endDate: day(90) }),
+    });
+    expect(session.status, `session: ${session.status} ${session.text}`).toBe(201);
     const enroll = await api('/api/v1/tontines/members', admin.token, {
       method: 'POST',
-      body: JSON.stringify({ clientId, frequency: 'DAILY', amount: 500 }),
+      body: JSON.stringify({ sessionId: unwrap<{ id: number }>(session.data).id, clientId, frequency: 'DAILY', amount: 500 }),
     });
     expect(enroll.ok, `enroll: ${enroll.status} ${enroll.text}`).toBe(true);
     const memberId = unwrap<{ id: number }>(enroll.data).id;

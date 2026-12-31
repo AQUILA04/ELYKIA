@@ -447,13 +447,14 @@ export class SyncApplierService {
         return [buildGuardedUpsert({
           table: 'client_reliquats',
           columns: [
-            'id', 'serverId', 'clientId', 'totalAmount', 'lastRecoveryId',
-            'lastAccountedDate', 'isSync', 'syncDate', 'serverSeq', 'syncState'
+            'id', 'serverId', 'clientId', 'commercialId', 'totalAmount', 'lastRecoveryId',
+            'lastAccountedDate', 'createdAt', 'updatedAt', 'isSync', 'syncDate', 'serverSeq', 'syncState'
           ],
+          insertOnlyColumns: ['createdAt'],
           values: [
-            record.uid, record.serverId, p['clientUid'] ?? null, p['totalAmount'] ?? 0,
-            p['lastRecoveryId'] ?? null, p['lastAccountedDate'] ?? null,
-            1, now, record.serverSeq, 'SYNCED'
+            record.uid, record.serverId, p['clientUid'] ?? null, p['commercialUsername'] ?? '',
+            p['totalAmount'] ?? 0, p['lastRecoveryId'] ?? null, p['lastAccountedDate'] ?? null,
+            now, now, 1, now, record.serverSeq, 'SYNCED'
           ],
           forceAcceptServerAck: forceAck
         })];

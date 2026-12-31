@@ -101,7 +101,11 @@ test.describe('Mobile System — Sync Engine v2 (capabilities, bootstrap, cascad
           operation: 'CREATE',
           payload: {
             firstname: 'Sync',
-            lastname: `V2_${suffix}`,
+            // Règles de fiche : lettres seulement, position et photo de pièce obligatoires.
+            lastname: `Vdeux${suffix.replace(/\d/g, (d) => 'ABCDEFGHIJ'[Number(d)])}`,
+            latitude: 6.1375,
+            longitude: 1.2123,
+            cardPhoto: 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
             address: 'Tokoin E2E',
             phone: `91${suffix}`,
             cardID: `SV2${suffix}`,

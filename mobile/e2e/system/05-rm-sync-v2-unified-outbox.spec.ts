@@ -77,9 +77,17 @@ test.describe('Mobile System — Lot 5 RM Sync Engine v2 Unified Outbox @layer-3
       `${API_URL}/api/v2/mobile/sync/bootstrap?entityType=CLIENT&afterId=0&limit=5`,
       { headers: { Authorization: `Bearer ${comToken}` } }
     );
-    const bootJson = (await bootRes.json()) as { data?: { items?: Array<{ serverId?: number }> } };
+    const bootJson = (await bootRes.json()) as { data?: { items?: Array<{ serverId?: number; payload?: { quarter?: string } }> } };
     const clientId = bootJson.data?.items?.[0]?.serverId;
     test.skip(!clientId, 'No seeded client available for RM contact test');
+
+    // La modification de contact exige un plan terrain actif pour aujourd'hui.
+    const plan = await fetch(`${API_URL}/api/v1/recovery-manager/field-plans`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${rmToken}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ planDate: new Date().toISOString().slice(0, 10), commercialUsernames: [COMMERCIAL], quarters: [bootJson.data?.items?.[0]?.payload?.quarter || 'Tokoin'] }),
+    });
+    expect([200, 201], await plan.text()).toContain(plan.status);
 
     const mutationId = randomUUID();
     const aggregateUid = randomUUID();

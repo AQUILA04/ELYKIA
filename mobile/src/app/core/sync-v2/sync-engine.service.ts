@@ -645,11 +645,7 @@ export class SyncEngineService {
     const pending = await this.outboxRepo.fetchPendingMedia(username, 5);
     for (const item of pending) {
       try {
-        let base64Data = item.localFilePath;
-        if (!base64Data.startsWith('data:') && !base64Data.startsWith('/9j/') && !base64Data.startsWith('iVBOR')) {
-          const read = await Filesystem.readFile({ path: item.localFilePath, directory: Directory.Data });
-          base64Data = typeof read.data === 'string' ? read.data : '';
-        }
+        const base64Data = await this.readPhotoBase64(item.localFilePath);
         if (!base64Data) {
           await this.outboxRepo.markMediaAcked(item.mediaId);
           continue;
@@ -694,12 +690,54 @@ export class SyncEngineService {
     }
   }
 
+  private readFrom(path: string, directory: Directory) {
+    return Filesystem.readFile({ path, directory });
+  }
+
+  private async readPhotoBase64(pathOrData: string): Promise<string> {
+    if (pathOrData.startsWith('data:') || pathOrData.startsWith('/9j/') || pathOrData.startsWith('iVBOR')) {
+      return pathOrData;
+    }
+    // Les fiches clients écrivent leurs photos dans ExternalStorage ; Data couvre les fichiers mis en cache.
+    let read;
+    try {
+      read = await this.readFrom(pathOrData, Directory.ExternalStorage);
+    } catch {
+      read = await this.readFrom(pathOrData, Directory.Data);
+    }
+    return typeof read.data === 'string' ? read.data : '';
+  }
+
+  /**
+   * Le serveur exige la photo de la pièce dès la création : elle est jointe à l'envoi,
+   * sans être recopiée dans la file. Illisible, la fiche part sans elle et le serveur dit pourquoi.
+   */
+  private async attachCardPhoto(mutation: OutboxMutation, payload: Record<string, any>): Promise<void> {
+    if (mutation.aggregateType !== 'CLIENT' || mutation.operation !== 'CREATE' || payload['cardPhoto']) {
+      return;
+    }
+    try {
+      const result = await this.databaseService.query(
+        'SELECT cardPhoto FROM clients WHERE id = ?',
+        [mutation.aggregateUid]
+      );
+      const stored = result.values?.[0]?.cardPhoto;
+      const photo = stored ? await this.readPhotoBase64(String(stored)) : '';
+      if (photo) {
+        payload['cardPhoto'] = photo;
+      }
+    } catch (error) {
+      console.warn('Photo de pièce illisible', error);
+    }
+  }
+
   private async toWireMutation(m: OutboxMutation) {
     const payload = { ...(m.payload ?? {}) };
     const attemptId = await this.resolveLocalRenewalAttemptId(m, payload);
     if (attemptId) {
       payload['localRenewalAttemptId'] = attemptId;
     }
+    await this.attachCardPhoto(m, payload);
     return {
       mutationId: m.mutationId,
       aggregateType: m.aggregateType,
