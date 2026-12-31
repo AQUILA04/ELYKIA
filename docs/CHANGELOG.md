@@ -9,6 +9,12 @@ Sections are grouped **by component** (Frontend, Mobile, Backend, Customer-space
 Within each component, versions are ordered **descending** (most recent at the top).
 Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (API).
 
+## Backend — [1.74.6] — 2026-12-31
+
+### Fixed
+
+- **Livraisons tontine du 31 décembre —** la session 2026, passée à « terminée » par la clôture annuelle du matin, est remise à « clôturée » avec une date de fin au 1er janvier 2027 pour permettre les livraisons.
+
 ## Frontend — [2.76.1] — 2026-12-21
 
 ### Fixed
