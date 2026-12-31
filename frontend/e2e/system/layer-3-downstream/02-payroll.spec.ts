@@ -134,6 +134,18 @@ test.describe('Layer 3 — Payroll v2 (Scales, Advances <=50%, Payroll Run & RG-
     });
   });
 
+  test('default contract scales are seeded with a ten day grace period', async () => {
+    const adminAuth = await signInAs('admin');
+    const res = await rawApi('/api/v2/payroll/scales', { token: adminAuth.token });
+    expect(res.ok, `scales failed: ${res.status} ${res.text}`).toBe(true);
+    const scales = unwrapList<{ code: string; lateGraceDays?: number; rules: Array<{ activityType: string }> }>(res.data);
+    const commercial = scales.find((s) => s.code === 'CONTRAT-COMMERCIAL');
+    const chief = scales.find((s) => s.code === 'CONTRAT-CHEF-RECOUV');
+    expect(commercial?.lateGraceDays).toBe(10);
+    expect(commercial?.rules).toHaveLength(6);
+    expect(chief?.rules.map((r) => r.activityType).sort()).toEqual(['CREDIT_RECOVERY', 'RM_LATE_RECOVERY']);
+  });
+
   test.describe('Scénarios Alternatifs', () => {
     test('requests salary advance <= 50% of base salary and approves it', async () => {
       const adminAuth = await signInAs('admin');

@@ -196,7 +196,7 @@ class PayrollEngineTest {
                 LocalDate.of(2026, 1, 1), null, "Notes",
                 List.of(new CommissionScaleService.RuleWriteCommand(
                         PayrollActivityType.CREDIT_RECOVERY, PayrollCalcMode.PERCENTAGE,
-                        new BigDecimal("3.0"), BigDecimal.ZERO, BigDecimal.ZERO, null, null)));
+                        new BigDecimal("3.0"), BigDecimal.ZERO, BigDecimal.ZERO, null, null)), null);
 
         PayrollRoleScale created = scaleService.createDraft(cmd);
         assertEquals("COM-2026", created.getCode());
@@ -355,6 +355,38 @@ class PayrollEngineTest {
 
         late.setRatePercent(BigDecimal.ZERO);
         assertEquals(new BigDecimal("200.00"),
+                dailyEarningsCalculator.computeForDay(command).getGrossVariable());
+    }
+
+    @Test
+    void contractRatesForTheCommercialAndUnpaidMembershipWhenNoSale() {
+        PayrollRoleScale scale = new PayrollRoleScale();
+        scale.addRule(percentRule(PayrollActivityType.CREDIT_RECOVERY, "2"));
+        scale.addRule(percentRule(PayrollActivityType.RM_SHARED_RECOVERY, "0.25"));
+        scale.addRule(percentRule(PayrollActivityType.TONTINE_COLLECTION, "1"));
+        PayrollScaleRule fee = percentRule(PayrollActivityType.MEMBERSHIP_FEE, "0");
+        fee.setCalcMode(PayrollCalcMode.FLAT_PER_OP);
+        fee.setFlatAmount(new BigDecimal("50"));
+        scale.addRule(fee);
+        StaffMember member = staffMember(1L, "EMP-001", "Commercial");
+        LocalDate day = LocalDate.of(2026, 6, 10);
+        when(staffDirectoryService.getById(1L)).thenReturn(member);
+        when(scaleRepository.findApplicableScales(any(), any(), any())).thenReturn(List.of(scale));
+        when(dailyEarningRepository.findByStaffMemberIdAndBusinessDate(1L, day)).thenReturn(Optional.empty());
+        when(dailyEarningRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        // Sans taux « en ligne », la cotisation payée en ligne compte à 1 % : 100 + 40 + 50 + 3 carnets.
+        var command = new DailyEarningsCalculator.ComputeDailyEarningCommand(1L, day, "com", "SOURCES",
+                Map.of(PayrollActivityType.CREDIT_RECOVERY, new BigDecimal("5000"),
+                        PayrollActivityType.RM_SHARED_RECOVERY, new BigDecimal("16000"),
+                        PayrollActivityType.TONTINE_ONLINE, new BigDecimal("5000"),
+                        PayrollActivityType.MEMBERSHIP_FEE, new BigDecimal("600")),
+                Map.of(PayrollActivityType.MEMBERSHIP_FEE, 3));
+        assertEquals(new BigDecimal("340.00"),
+                dailyEarningsCalculator.computeForDay(command).getGrossVariable());
+
+        scale.addRule(percentRule(PayrollActivityType.TONTINE_ONLINE, "0.5"));
+        assertEquals(new BigDecimal("315.00"),
                 dailyEarningsCalculator.computeForDay(command).getGrossVariable());
     }
 
