@@ -23,6 +23,7 @@ import {
 import { RouterModule, Routes } from '@angular/router';
 
 import { MemberRegistrationPage } from './member-registration.page';
+import { PackChoicesComponent } from '../../components/pack-choices.component';
 import { SharedModule } from 'src/app/shared/shared.module';
 
 const routes: Routes = [
@@ -39,6 +40,7 @@ const routes: Routes = [
         ReactiveFormsModule,
         IonButton, IonButtons, IonCard, IonCardContent, IonCheckbox, IonContent, IonFooter, IonHeader, IonIcon, IonInput, IonItem, IonLabel, IonRadio, IonRadioGroup, IonTextarea, IonTitle, IonToolbar,
         SharedModule,
+        PackChoicesComponent,
         RouterModule.forChild(routes)
     ],
     declarations: [MemberRegistrationPage]

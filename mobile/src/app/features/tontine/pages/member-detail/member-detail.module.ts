@@ -18,6 +18,7 @@ import {
 import { RouterModule, Routes } from '@angular/router';
 
 import { MemberDetailPage } from './member-detail.page';
+import { PackChoicesComponent } from '../../components/pack-choices.component';
 import { IfUnitPriceDirective } from 'src/app/shared/directives/if-unit-price.directive';
 import { ClientAvatarComponent } from 'src/app/shared/components/client-avatar/client-avatar.component';
 import { TontineOrderReceiptModalModule } from 'src/app/shared/components/tontine-order-receipt-modal/tontine-order-receipt-modal.module';
@@ -41,7 +42,8 @@ const routes: Routes = [
         ClientAvatarComponent,
         TontineOrderReceiptModalModule,
         TontineDeliverRecapModalModule,
-        TontineDeliveryReceiptModalModule
+        TontineDeliveryReceiptModalModule,
+        PackChoicesComponent
     ],
     declarations: [MemberDetailPage]
 })

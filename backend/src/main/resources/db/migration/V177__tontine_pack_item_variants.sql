@@ -85,3 +85,42 @@ SELECT mp.id, i.id, i.article_id, i.article_name, FALSE, mp.created_at, mp.creat
      SELECT 1 FROM public.tontine_member_pack_choice c
       WHERE c.tontine_member_pack_id = mp.id AND c.tontine_pack_item_id = i.id
  );
+
+-- Synchro mobile : un changement de choix republie le membre (créé après la reprise, qui n'a pas à l'émettre).
+CREATE OR REPLACE FUNCTION public.trg_mse_tontine_member_pack_choice()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_member  RECORD;
+BEGIN
+    IF public.elykia_sync_is_suppressed() THEN
+        RETURN COALESCE(NEW, OLD);
+    END IF;
+
+    SELECT tm.id, tm.sync_uid,
+           COALESCE(c.commercial_username, c.collector) AS com,
+           COALESCE(c.tontine_commercial_username, c.tontine_collector) AS ton_com
+      INTO v_member
+      FROM public.tontine_member_pack mp
+      JOIN public.tontine_member tm ON tm.id = mp.tontine_member_id
+      JOIN public.client c ON c.id = tm.client_id
+     WHERE mp.id = COALESCE(NEW.tontine_member_pack_id, OLD.tontine_member_pack_id);
+
+    IF v_member.sync_uid IS NULL THEN
+        RETURN COALESCE(NEW, OLD);
+    END IF;
+    IF v_member.com IS NOT NULL THEN
+        PERFORM public.elykia_emit_sync_event('TONTINE_MEMBER', v_member.sync_uid, v_member.id::TEXT, 'COMMERCIAL', v_member.com, 'UPSERT');
+    END IF;
+    IF v_member.ton_com IS NOT NULL AND v_member.ton_com IS DISTINCT FROM v_member.com THEN
+        PERFORM public.elykia_emit_sync_event('TONTINE_MEMBER', v_member.sync_uid, v_member.id::TEXT, 'COMMERCIAL', v_member.ton_com, 'UPSERT');
+    END IF;
+    RETURN COALESCE(NEW, OLD);
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_mse_tontine_member_pack_choice ON public.tontine_member_pack_choice;
+CREATE TRIGGER trg_mse_tontine_member_pack_choice
+    AFTER INSERT OR UPDATE OR DELETE ON public.tontine_member_pack_choice
+    FOR EACH ROW EXECUTE FUNCTION public.trg_mse_tontine_member_pack_choice();

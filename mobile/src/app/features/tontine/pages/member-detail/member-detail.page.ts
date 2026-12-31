@@ -86,7 +86,7 @@ interface MemberDetailViewModel {
     loading: boolean;
 }
 
-import { parseMemberPacks } from '../../member-packs';
+import { PackSlot, packSlots, parseMemberPacks, withSlotChoices } from '../../member-packs';
 import { packHandover, packReceiptLines } from '../../pack-handover';
 @Component({
     selector: 'app-member-detail',
@@ -279,6 +279,7 @@ export class MemberDetailPage implements OnInit, OnDestroy {
                 return;
             }
             await this.reloadActiveDelivery();
+            await this.loadPackChoices();
             await this.refreshOrderCeiling(token);
         } catch (error) {
             if (token !== this.memberLoadToken) {
@@ -335,6 +336,44 @@ export class MemberDetailPage implements OnInit, OnDestroy {
             this.commercialUsername = null;
         }
         return this.commercialUsername;
+    }
+
+    /** Postes à plusieurs articles de chaque pack suivi, avec l'article retenu. */
+    packChoiceRows: Array<{ packUid: string; name: string; slots: PackSlot[] }> = [];
+
+    private async loadPackChoices(): Promise<void> {
+        const rows: Array<{ packUid: string; name: string; slots: PackSlot[] }> = [];
+        for (const pack of parseMemberPacks(this.vm.member as { packsJson?: string | null } | null)) {
+            const items = (await this.databaseService?.query(
+                'SELECT * FROM tontine_pack_items WHERE packId = ? ORDER BY serverId ASC', [pack.packUid]))?.values ?? [];
+            const slots = packSlots(items, pack.choices);
+            if (slots.length) {
+                rows.push({ packUid: pack.packUid, name: pack.name, slots });
+            }
+        }
+        this.packChoiceRows = rows;
+    }
+
+    /** Plus de changement une fois la commande créée. */
+    get canCustomizePacks(): boolean {
+        return !this.vm.delivery && !this.deliveryLookupFailed && this.vm.member?.deliveryStatus !== 'DELIVERED';
+    }
+
+    async savePackChoices(packUid: string, selected: Record<string, string>): Promise<void> {
+        const member = this.vm.member;
+        const row = this.packChoiceRows.find(r => r.packUid === packUid);
+        if (!member || !row || !this.canCustomizePacks) {
+            return;
+        }
+        const packs = parseMemberPacks(member as { packsJson?: string | null })
+            .map(pack => pack.packUid === packUid ? withSlotChoices(pack, row.slots, selected) : pack);
+        try {
+            this.vm.member = await this.tontineWriteService.updatePackChoices(member, packs, packUid);
+            await this.loadPackChoices();
+        } catch (error) {
+            console.error('Choix du pack non enregistrés', error);
+            await this.showError('Impossible d\'enregistrer les articles choisis');
+        }
     }
 
     private async reloadActiveDelivery(): Promise<void> {

@@ -1,3 +1,5 @@
+import { packSlots, PackSlotSource, parseMemberPacks } from './member-packs';
+
 /** « Mes packs » : avancement de chaque membre en pack, calculé sur les données du téléphone. */
 export interface MyPackSource {
   id: string;
@@ -7,6 +9,7 @@ export interface MyPackSource {
   dailyStake?: number | null;
   availableContribution?: number | null;
   registrationDate?: string | null;
+  packsJson?: string | null;
 }
 
 export interface MyPackRow {
@@ -41,6 +44,17 @@ export function sessionMonths(start: string | null | undefined, end: string | nu
 export function packShortfall(price: number, dailyStake: number, endDate: string | null | undefined, today: Date): number {
   const from = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-01`;
   return endDate ? Math.max(0, price - dailyStake * NET_DAYS_PER_MONTH * sessionMonths(from, endDate)) : 0;
+}
+
+/** « Riz : riz thaïlandais » pour les postes à plusieurs articles des packs suivis. */
+export function packChoiceSummary(
+  member: { packsJson?: string | null },
+  itemsByPack: Map<string, PackSlotSource[]>
+): string {
+  return parseMemberPacks(member)
+    .flatMap(pack => packSlots(itemsByPack.get(pack.packUid) ?? [], pack.choices))
+    .map(slot => `${slot.slotLabel} : ${slot.variants.find(v => v.articleUid === slot.articleUid)?.articleName ?? ''}`)
+    .join(' · ');
 }
 
 export function buildMyPackRows(

@@ -48,6 +48,8 @@
       <ion-card-content>
         <strong>Pack : {{ vm.member?.packName }}</strong>
         <span *ngIf="vm.member?.packPrice"> · {{ vm.member?.packPrice | number:'1.0-0' }} FCFA</span>
+        <app-pack-choices *ngFor="let row of packChoiceRows" [slots]="row.slots" [editable]="canCustomizePacks"
+          (chosen)="savePackChoices(row.packUid, $event)"></app-pack-choices>
       </ion-card-content>
     </ion-card>
 

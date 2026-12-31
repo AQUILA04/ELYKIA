@@ -123,7 +123,7 @@ export class DatabaseService {
     // 2. Migrations incrémentielles (natif uniquement).
     // Sur le web, createTables() porte le schéma complet ; on aligne user_version sans rejouer les ALTER.
     const currentVersion = await this.db.getVersion();
-    const targetVersion = 72; // v72 : identifiants UUID pour les saisies locales en attente d’envoi.
+    const targetVersion = 73; // v73 : postes et articles au choix des packs tontine.
     const dbVersion = currentVersion.version ?? 2;
 
     console.log('=== DATABASE VERSION CHECK ===');

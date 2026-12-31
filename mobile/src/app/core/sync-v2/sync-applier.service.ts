@@ -505,15 +505,17 @@ export class SyncApplierService {
             stmts.push({
               statement: `INSERT INTO tontine_pack_items (
                 id, packId, articleId, articleName, quantity, tontineUnitPrice,
-                retailLineAmount, allocatedLineAmount
-              ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                retailLineAmount, allocatedLineAmount, serverId, slotLabel, defaultArticleId, variantsJson
+              ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
               ON CONFLICT(id) DO UPDATE SET
                 quantity = excluded.quantity,
                 tontineUnitPrice = excluded.tontineUnitPrice`,
               values: [
                 it.uid ?? generateUuidV7(), record.uid, it.articleUid ?? null,
                 it.articleName ?? '', it.quantity ?? 0, it.tontineUnitPrice ?? 0,
-                it.retailLineAmount ?? 0, it.allocatedLineAmount ?? 0
+                it.retailLineAmount ?? 0, it.allocatedLineAmount ?? 0,
+                it.serverId ?? null, it.slotLabel ?? null, it.defaultArticleUid ?? null,
+                JSON.stringify(it.variants ?? [])
               ]
             });
           }
