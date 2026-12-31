@@ -353,6 +353,9 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ### [3.20.1] - 2026-12-31
 
+- Liste des membres tontine : chacun affiche sa vraie fréquence (tous étaient marqués « Hebdomadaire »).
+- Stock : les identifiants internes des articles ne sont plus affichés.
+
 - Reçu de commande : le total à payer, écrit en bleu foncé sur fond bleu foncé, est de nouveau lisible.
 - Reçu de tontine : la fréquence s'affiche en français.
 - Tontine : le téléphone affiche la session annuelle même quand une session supplémentaire existe.

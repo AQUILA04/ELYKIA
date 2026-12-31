@@ -14,8 +14,10 @@
 | Tontine : inscription et cotisation hors ligne, puis envoi | Écran | `08-commercial-day` |
 | Tontine : choix d'articles, livraison | Serveur seul | `01`, `04`, `08-tontine-pack-variants` |
 | Modification de fiche, nouvelle photo, renouvellement | **Aucun** | |
-| Demande et réception de stock commercial | **Aucun à l'écran** | |
-| Rapport journalier, versement en caisse | **Aucun à l'écran** | |
+| Demande de stock, validée et livrée par le magasin | Écran (ouvert par son adresse : interrupteur fermé en web) | `08-commercial-day` |
+| Retour de stock, stock tontine | **Aucun à l'écran** | |
+| Rapport journalier | Écran | `08-commercial-day` |
+| Versement en caisse (« Ma journée ») | **Aucun à l'écran** | |
 | Paie et avances | Serveur seul | `06` |
 | Chef de recouvrement : visites, promesses, remises | Serveur seul, partiel | `02`, `05` |
 

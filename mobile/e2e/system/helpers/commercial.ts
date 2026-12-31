@@ -279,7 +279,8 @@ export async function runSync(page: import('@playwright/test').Page): Promise<vo
     await confirm.click();
     await expect(page.getByText('Caisse fermée')).toHaveCount(0, { timeout: 20_000 });
   }
-  const start = page.getByRole('button', { name: 'Démarrer la synchronisation' });
+  // Ionic laisse parfois la page masquée à l'accessibilité après une fenêtre : ciblage par le texte.
+  const start = page.locator('ion-button', { hasText: 'Démarrer la synchronisation' });
   await expect(start).toBeVisible({ timeout: 20_000 });
   // ion-button + carte animée : le clic Playwright n'atteint pas toujours le handler Angular.
   await start.evaluate((el: HTMLElement) => el.click());

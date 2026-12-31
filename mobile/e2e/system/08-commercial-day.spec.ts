@@ -284,6 +284,7 @@ test.describe('Layer 3 Mobile — Journée complète d’un commercial @layer-3'
     // La cotisation s'enchaîne sur le membre qui n'existe encore que sur le téléphone.
     const dashboard = page.locator('app-tontine-dashboard');
     await dashboard.getByText('Tous', { exact: true }).click();
+    await expect(dashboard).toContainText('Quotidien');
     await dashboard.getByText(client.lastname, { exact: false }).first().click();
     await page.getByTestId('e2e-member-record-collection').click();
     const collection = page.locator('app-collection-recording');
@@ -291,14 +292,13 @@ test.describe('Layer 3 Mobile — Journée complète d’un commercial @layer-3'
     await collection.getByTestId('e2e-tontine-collection-submit').click();
     await confirmDayIfAsked(page);
     await confirmAmount(page);
-    await page.waitForTimeout(3000);
     const receipt = page.locator('ion-modal').filter({ hasText: 'REÇU TONTINE' });
     await expect(receipt).toContainText('Quotidien');
     await receipt.getByRole('button', { name: /fermer/i }).last().click();
 
     await setOffline(false);
     await page.locator('app-member-detail ion-header ion-button').first().click();
-    await page.locator('app-tontine-dashboard').getByRole('button', { name: 'Retour' }).click();
+    await page.locator('app-tontine-dashboard button[aria-label="Retour"]').click();
     await home(page);
     await runSync(page);
 
@@ -311,4 +311,46 @@ test.describe('Layer 3 Mobile — Journée complète d’un commercial @layer-3'
     }, { timeout: 60_000 }).toEqual([500]);
     expect(syncProblems).toEqual([]);
   });
+
+  test('demande de stock livrée par le magasin, puis rapport du jour', async () => {
+    test.setTimeout(240_000);
+    await home(page);
+    // La carte « Stock » dépend d'un interrupteur Firebase, fermé en web : l'écran est ouvert par son adresse.
+    await page.evaluate(() => {
+      history.pushState({}, '', '/tabs/stock');
+      dispatchEvent(new PopStateEvent('popstate'));
+    });
+    await page.locator('#fab-new-standard-request').click({ timeout: 15_000 });
+    const form = page.locator('app-stock-operation-create');
+    await form.locator('.add-article-btn').click();
+    // Dans les données de test, le magasin n'a que des SUPER 8.
+    await page.locator('ion-modal ion-searchbar input').fill('SUPER 8');
+    const article = page.locator('ion-modal ion-item').filter({ hasText: /Dispo magasin : [1-9]/ }).first();
+    await expect(article).toBeVisible({ timeout: 15_000 });
+    await article.click();
+    await form.locator('.submit-btn').click();
+
+    const manager = await signIn('manager', ADMIN_PASS);
+    let requestId = 0;
+    await expect.poll(async () => {
+      const found = await api('/api/v2/commercial-stock-requests?page=0&size=100', manager.token);
+      const mine = unwrapList<{ id: number; status: string; commercialUsername: string }>(found.data)
+        .filter((request) => request.commercialUsername?.toUpperCase() === 'COM020' && request.status === 'CREATED');
+      requestId = mine[0]?.id ?? 0;
+      return mine.length;
+    }, { timeout: 60_000 }).toBeGreaterThan(0);
+    for (const step of ['validate', 'deliver']) {
+      const done = await api(`/api/v2/commercial-stock-requests/${requestId}/${step}`, manager.token, { method: 'POST' });
+      expect(done.status, `${step} ${done.text}`).toBe(200);
+    }
+
+    await home(page);
+    await page.locator('.action-card').filter({ hasText: /Rapport/i }).click();
+    const report = page.locator('app-rapport-journalier');
+    // D'autres parcours peuvent avoir saisi le même jour : les compteurs sont au moins à un.
+    await expect(report).toContainText(/[1-9]\d* recouvrements/, { timeout: 15_000 });
+    await expect(report).toContainText(/[1-9]\d* collectes/);
+    await expect(report).toContainText('Reliquats conservés');
+  });
 });
+

@@ -23,7 +23,7 @@
               <ion-searchbar debounce="300" (ionInput)="onSearch($event)"></ion-searchbar>
               <ion-list>
                 <ion-select-option *ngFor="let article of availableArticles" [value]="article.id">
-                  {{ article.name }} (ID: {{ article.id }})
+                  {{ article.name }}
                 </ion-select-option>
               </ion-list>
               <ion-infinite-scroll (ionInfinite)="loadArticles($event)">
