@@ -8,6 +8,7 @@ Arrêt au **2026-12-29** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de
 
 ## Travail en cours
 
+- **Barèmes par défaut des contrats (2026-12-31, Backend `2.63.0`, Frontend `3.42.0`, Flyway `V176`, branche `claude/modest-fermi-g0pgu6`)** : commercial et chef de recouvrement, 10 jours après `expected_end_date`, activités `RM_SHARED_RECOVERY`, `TONTINE_ONLINE` (référence `CS-TONTINE-%`), `MEMBERSHIP_FEE`. Décisions du propriétaire : le chef n'est payé que sur ses encaissements ; carnet = droit d'adhésion tontine ; 0,5 % (l'exemple « 65 000 F » du contrat est faux). L'estimation hors ligne du mobile compte encore les encaissements locaux hors délai.
 - **Report des correctifs de `main` (2026-12-31, Mobile `3.19.1`)** : file `rm_offline_ops` en une transaction et mutations sérialisées (`aabd66567`). Les autres correctifs de `main` étaient déjà repris par G1a/G1b. Non repris (fonctions) : bouton « Relancer l'envoi » du détail d'erreur, alignement d'une commande tontine sur les prix catalogue.
 - **Droits de vente et inventaire multi-agences (2026-12-31, Backend `2.62.2`)** : `SaleWorkflowPermissionsInit` crée les droits avant de les accorder ; `StockCountService` refuse toute écriture depuis une autre agence de travail que celle du comptage.
 - **Commande vendue sur mobile (2026-12-30, Backend `2.62.0`, Mobile `3.19.0`)** : `DISTRIBUTION:CREATE` avec `orderUid` → `OrderService.soldOrder`. Identifiants locaux des ventes, commandes et encaissements en UUIDv7 (migration SQLite `v72`, `repair-local-uids.ts`).

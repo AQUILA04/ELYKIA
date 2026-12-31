@@ -40,6 +40,10 @@ import { RateOverridesComponent } from './rate-overrides.component';
             <label>Taux Recouvrement (%) <input type="number" step="0.1" [(ngModel)]="recoveryRate" name="recoveryRate" /></label>
             <label>Taux recouvrement de crédit échu par le chef (%) <input type="number" step="0.1" [(ngModel)]="lateRate" name="lateRate" /></label>
             <label>Taux Tontine (%) <input type="number" step="0.1" [(ngModel)]="tontineRate" name="tontineRate" /></label>
+            <label>Taux tontine payée en ligne (%) <input type="number" step="0.05" [(ngModel)]="onlineRate" name="onlineRate" /></label>
+            <label>Part du commercial sur l'encaissement du chef (%) <input type="number" step="0.05" [(ngModel)]="sharedRate" name="sharedRate" /></label>
+            <label>Montant par carnet vendu (FCFA) <input type="number" step="1" [(ngModel)]="bookletAmount" name="bookletAmount" /></label>
+            <label>Jours tolérés après l'échéance <input type="number" min="0" step="1" [(ngModel)]="lateGraceDays" name="lateGraceDays" /></label>
           </div>
           <div class="actions">
             <button type="submit" class="btn-ely-primary">Créer le barème</button>
@@ -138,6 +142,10 @@ export class PayrollScalesComponent implements OnInit {
   recoveryRate = 2.5;
   tontineRate = 1.5;
   lateRate = 0;
+  onlineRate = 0;
+  sharedRate = 0;
+  bookletAmount = 0;
+  lateGraceDays: number | null = null;
 
   simSales = 0;
   simRecovery = 500000;
@@ -161,6 +169,7 @@ export class PayrollScalesComponent implements OnInit {
         name: this.name.trim(),
         jobRoleCode: this.jobRoleCode.trim(),
         effectiveFrom: this.effectiveFrom,
+        lateGraceDays: this.lateGraceDays,
         rules: [
           ...(Number(this.lateRate) > 0
             ? [{ activityType: 'RM_LATE_RECOVERY' as const, calcMode: 'PERCENTAGE' as const, ratePercent: Number(this.lateRate), flatAmount: 0, minThreshold: 0 }]
@@ -170,6 +179,15 @@ export class PayrollScalesComponent implements OnInit {
             : []),
           { activityType: 'CREDIT_RECOVERY', calcMode: 'PERCENTAGE', ratePercent: Number(this.recoveryRate), flatAmount: 0, minThreshold: 0 },
           { activityType: 'TONTINE_COLLECTION', calcMode: 'PERCENTAGE', ratePercent: Number(this.tontineRate), flatAmount: 0, minThreshold: 0 },
+          ...(Number(this.onlineRate) > 0
+            ? [{ activityType: 'TONTINE_ONLINE' as const, calcMode: 'PERCENTAGE' as const, ratePercent: Number(this.onlineRate), flatAmount: 0, minThreshold: 0 }]
+            : []),
+          ...(Number(this.sharedRate) > 0
+            ? [{ activityType: 'RM_SHARED_RECOVERY' as const, calcMode: 'PERCENTAGE' as const, ratePercent: Number(this.sharedRate), flatAmount: 0, minThreshold: 0 }]
+            : []),
+          ...(Number(this.bookletAmount) > 0
+            ? [{ activityType: 'MEMBERSHIP_FEE' as const, calcMode: 'FLAT_PER_OP' as const, ratePercent: 0, flatAmount: Number(this.bookletAmount), minThreshold: 0 }]
+            : []),
         ],
       })
       .subscribe({

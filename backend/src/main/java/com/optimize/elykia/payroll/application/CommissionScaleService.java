@@ -82,6 +82,9 @@ public class CommissionScaleService {
         if (cmd.effectiveTo() != null && cmd.effectiveTo().isBefore(cmd.effectiveFrom())) {
             throw new CustomValidationException("La date de fin d'effet ne peut pas précéder la date de début.");
         }
+        if (cmd.lateGraceDays() != null && cmd.lateGraceDays() < 0) {
+            throw new CustomValidationException("Le délai de tolérance ne peut pas être négatif.");
+        }
         Long targetAgency = staffDirectoryService.resolveAgencyScope(cmd.agencyId());
 
         PayrollRoleScale scale = new PayrollRoleScale();
@@ -94,6 +97,7 @@ public class CommissionScaleService {
         scale.setEffectiveTo(cmd.effectiveTo());
         scale.setStatus(PayrollScaleStatus.DRAFT);
         scale.setNotes(cmd.notes());
+        scale.setLateGraceDays(cmd.lateGraceDays());
         scale.setState(State.ENABLED);
 
         if (cmd.rules() != null) {
@@ -182,7 +186,7 @@ public class CommissionScaleService {
                 continue;
             }
             BigDecimal base = volumes.getOrDefault(rule.getActivityType(), BigDecimal.ZERO);
-            BigDecimal earned = calculateAmount(rule, null, base, 1);
+            BigDecimal earned = calculateAmount(rule, null, base, base.signum() > 0 ? 1 : 0);
             lines.add(new SimulationLine(rule.getActivityType(), base, rule.getRatePercent(), earned));
             total = total.add(earned);
         }
@@ -277,7 +281,8 @@ public class CommissionScaleService {
             LocalDate effectiveFrom,
             LocalDate effectiveTo,
             String notes,
-            List<RuleWriteCommand> rules
+            List<RuleWriteCommand> rules,
+            Integer lateGraceDays
     ) {}
 
     public record OverrideWriteCommand(

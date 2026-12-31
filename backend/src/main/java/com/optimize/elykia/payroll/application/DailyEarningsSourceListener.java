@@ -8,6 +8,7 @@ import com.optimize.elykia.sale.event.CreditStartedEvent;
 import com.optimize.elykia.sale.event.SalePayrollTouchEvent;
 import com.optimize.elykia.tontine.event.TontineCollectionCancelledEvent;
 import com.optimize.elykia.tontine.event.TontineCollectionEvent;
+import com.optimize.elykia.tontine.event.TontineMembershipFeeCashEvent;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -75,6 +76,11 @@ public class DailyEarningsSourceListener {
     }
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
+    public void onMembershipFee(TontineMembershipFeeCashEvent event) {
+        recompute(event.getCollector(), event.getBusinessDate(), "ADHESION-" + event.getPaymentId());
+    }
+
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
     public void onCashDepositChanged(CashDepositChangedEvent event) {
         try {
             volumeService.refreshPending(event.commercialUsername(), event.earliestDate());
@@ -89,6 +95,8 @@ public class DailyEarningsSourceListener {
 
     private void recomputeRecoveryManager(LocalDate day, String reference) {
         saleVolumes.recoveryManagerOf(reference).ifPresent(manager -> recompute(manager, day, reference));
+        // Le commercial du client a une part sur l'encaissement du chef.
+        saleVolumes.recoveryCommercialOf(reference).ifPresent(commercial -> recompute(commercial, day, reference));
     }
 
     private void recompute(String collector, LocalDate day, String reference) {

@@ -9,6 +9,12 @@ public interface PayrollTontineVolumeApi {
 
     Volume collections(Collection<String> commercialUsernames, LocalDate businessDate);
 
+    /** Celles des mêmes collectes que le client a payées depuis l'application. */
+    Volume onlineCollections(Collection<String> commercialUsernames, LocalDate businessDate);
+
+    /** Droits d'adhésion (carnets) encaissés et non remboursés. */
+    Volume membershipFees(Collection<String> commercialUsernames, LocalDate businessDate);
+
     /** Un encaissement, repéré par sa clé dans le registre « à verser ». */
     record Piece(String ledgerKey, BigDecimal amount) {}
 

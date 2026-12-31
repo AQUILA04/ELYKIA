@@ -54,6 +54,13 @@ public class PayrollRoleScale extends BaseEntity<String> {
     @Column(name = "status", nullable = false, length = 30)
     private PayrollScaleStatus status = PayrollScaleStatus.DRAFT;
 
+    /**
+     * Jours tolérés après l'échéance du crédit. Au-delà, le commercial ne touche rien sur l'encaissement
+     * et le chef passe au taux « crédit échu ». Vide : aucune tolérance ni exclusion.
+     */
+    @Column(name = "late_grace_days")
+    private Integer lateGraceDays;
+
     @Column(name = "notes", length = 500)
     private String notes;
 
