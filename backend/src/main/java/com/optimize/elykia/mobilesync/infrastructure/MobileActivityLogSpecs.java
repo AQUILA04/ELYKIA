@@ -2,7 +2,9 @@ package com.optimize.elykia.mobilesync.infrastructure;
 
 import com.optimize.elykia.mobilesync.domain.MobileActivityLog;
 import com.optimize.elykia.mobilesync.web.dto.MobileActivityLogSearchCriteria;
+import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.Predicate;
+import jakarta.persistence.criteria.Root;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.util.StringUtils;
 
@@ -43,64 +45,30 @@ public final class MobileActivityLogSpecs {
             if (StringUtils.hasText(c.getUsername())) {
                 predicates.add(cb.equal(cb.lower(root.get("username")), c.getUsername().toLowerCase(Locale.ROOT)));
             }
-            if (StringUtils.hasText(c.getActorProfil())) {
-                predicates.add(cb.equal(root.get("actorProfil"), c.getActorProfil()));
-            }
-            if (c.getAgencyId() != null) {
-                predicates.add(cb.equal(root.get("agencyId"), c.getAgencyId()));
-            }
-            if (StringUtils.hasText(c.getEntityType())) {
-                predicates.add(cb.equal(root.get("entityType"), c.getEntityType()));
-            }
-            if (StringUtils.hasText(c.getEntityUid())) {
-                predicates.add(cb.equal(root.get("entityUid"), c.getEntityUid()));
-            }
-            if (c.getOffline() != null) {
-                predicates.add(cb.equal(root.get("offline"), c.getOffline()));
-            }
-            if (StringUtils.hasText(c.getDeviceId())) {
-                predicates.add(cb.equal(root.get("deviceId"), c.getDeviceId()));
-            }
-            if (StringUtils.hasText(c.getSessionId())) {
-                predicates.add(cb.equal(root.get("sessionId"), c.getSessionId()));
-            }
-            if (c.getFrom() != null) {
-                predicates.add(cb.greaterThanOrEqualTo(root.get("occurredAt"), c.getFrom()));
-            }
-            if (c.getTo() != null) {
-                predicates.add(cb.lessThanOrEqualTo(root.get("occurredAt"), c.getTo()));
-            }
-            if (StringUtils.hasText(c.getCategory())) {
-                predicates.add(cb.equal(root.get("category"), c.getCategory()));
-            }
-            if (StringUtils.hasText(c.getSource())) {
-                predicates.add(cb.equal(root.get("source"), c.getSource()));
-            }
-            if (StringUtils.hasText(c.getPlatform())) {
-                predicates.add(cb.equal(root.get("platform"), c.getPlatform()));
-            }
-            if (StringUtils.hasText(c.getAppVersion())) {
-                predicates.add(cb.equal(root.get("appVersion"), c.getAppVersion()));
-            }
-            if (c.getHttpStatus() != null) {
-                predicates.add(cb.equal(root.get("httpStatus"), c.getHttpStatus()));
-            }
-            if (c.getHttpStatusFrom() != null) {
-                predicates.add(cb.greaterThanOrEqualTo(root.get("httpStatus"), c.getHttpStatusFrom()));
-            }
-            if (c.getHttpStatusTo() != null) {
-                predicates.add(cb.lessThanOrEqualTo(root.get("httpStatus"), c.getHttpStatusTo()));
-            }
+            addTextEq(predicates, cb, root, "actorProfil", c.getActorProfil());
+            addObjEq(predicates, cb, root, "agencyId", c.getAgencyId());
+            addTextEq(predicates, cb, root, "entityType", c.getEntityType());
+            addTextEq(predicates, cb, root, "entityUid", c.getEntityUid());
+            addObjEq(predicates, cb, root, "offline", c.getOffline());
+            addTextEq(predicates, cb, root, "deviceId", c.getDeviceId());
+            addTextEq(predicates, cb, root, "sessionId", c.getSessionId());
+            addRange(predicates, cb, root, "occurredAt", c.getFrom(), c.getTo());
+            addTextEq(predicates, cb, root, "category", c.getCategory());
+            addTextEq(predicates, cb, root, "source", c.getSource());
+            addTextEq(predicates, cb, root, "platform", c.getPlatform());
+            addTextEq(predicates, cb, root, "appVersion", c.getAppVersion());
+            addObjEq(predicates, cb, root, "httpStatus", c.getHttpStatus());
+            addRange(predicates, cb, root, "httpStatus", c.getHttpStatusFrom(), c.getHttpStatusTo());
             if (c.getEventTypes() != null && !c.getEventTypes().isEmpty()) {
                 predicates.add(root.get("eventType").in(c.getEventTypes()));
             }
             if (StringUtils.hasText(c.getQ())) {
                 String pattern = "%" + c.getQ().trim().toLowerCase(Locale.ROOT) + "%";
-                Predicate onMessage = cb.like(cb.lower(root.get("message")), pattern);
-                Predicate onScreen = cb.like(cb.lower(root.get("screen")), pattern);
-                Predicate onEntityUid = cb.like(cb.lower(root.get("entityUid")), pattern);
-                Predicate onUsername = cb.like(cb.lower(root.get("username")), pattern);
-                predicates.add(cb.or(onMessage, onScreen, onEntityUid, onUsername));
+                predicates.add(cb.or(
+                        cb.like(cb.lower(root.get("message")), pattern),
+                        cb.like(cb.lower(root.get("screen")), pattern),
+                        cb.like(cb.lower(root.get("entityUid")), pattern),
+                        cb.like(cb.lower(root.get("username")), pattern)));
             }
             if (StringUtils.hasText(c.getOutcome())) {
                 String outcome = c.getOutcome().trim().toUpperCase(Locale.ROOT);
@@ -141,5 +109,42 @@ public final class MobileActivityLogSpecs {
             }
             return cb.and(predicates.toArray(new Predicate[0]));
         };
+    }
+
+    private static void addTextEq(
+            List<Predicate> predicates,
+            CriteriaBuilder cb,
+            Root<MobileActivityLog> root,
+            String field,
+            String value) {
+        if (StringUtils.hasText(value)) {
+            predicates.add(cb.equal(root.get(field), value));
+        }
+    }
+
+    private static void addObjEq(
+            List<Predicate> predicates,
+            CriteriaBuilder cb,
+            Root<MobileActivityLog> root,
+            String field,
+            Object value) {
+        if (value != null) {
+            predicates.add(cb.equal(root.get(field), value));
+        }
+    }
+
+    private static <T extends Comparable<? super T>> void addRange(
+            List<Predicate> predicates,
+            CriteriaBuilder cb,
+            Root<MobileActivityLog> root,
+            String field,
+            T min,
+            T max) {
+        if (min != null) {
+            predicates.add(cb.greaterThanOrEqualTo(root.get(field), min));
+        }
+        if (max != null) {
+            predicates.add(cb.lessThanOrEqualTo(root.get(field), max));
+        }
     }
 }

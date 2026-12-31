@@ -99,21 +99,7 @@ export class MobileActivityAuditService {
       .get<ApiResponse<MobileActivityLogSummary>>(`${this.apiUrl}/summary`, {
         params: this.buildParams(filters),
       })
-      .pipe(
-        map(
-          (res) =>
-            res?.data ?? {
-              totalEvents: 0,
-              errorCount: 0,
-              syncErrorCount: 0,
-              authFailureCount: 0,
-              offlineEventCount: 0,
-              uniqueUsers: 0,
-              uniqueDevices: 0,
-              uniqueSessions: 0,
-            },
-        ),
-      );
+      .pipe(map((res) => res?.data ?? { ...EMPTY_SUMMARY }));
   }
 
   sessionTimeline(
@@ -121,13 +107,7 @@ export class MobileActivityAuditService {
     from?: string,
     to?: string,
   ): Observable<MobileActivityLog[]> {
-    let params = new HttpParams().set('limit', '500');
-    if (from) {
-      params = params.set('from', from);
-    }
-    if (to) {
-      params = params.set('to', to);
-    }
+    const params = this.buildParams({ from, to }).set('limit', '500');
     return this.http
       .get<ApiResponse<MobileActivityLog[]>>(
         `${this.apiUrl}/sessions/${encodeURIComponent(sessionId)}`,
@@ -138,51 +118,48 @@ export class MobileActivityAuditService {
 
   private buildParams(filters: MobileActivityLogFilters): HttpParams {
     let params = new HttpParams();
-    const setIf = (key: string, value: string | number | boolean | null | undefined) => {
-      if (value === null || value === undefined || value === '') {
-        return;
+    for (const [key, raw] of Object.entries(filters)) {
+      if (raw === null || raw === undefined || raw === '') {
+        continue;
       }
-      params = params.set(key, String(value));
-    };
-    setIf('username', filters.username);
-    setIf('actorProfil', filters.actorProfil);
-    setIf('agencyId', filters.agencyId ?? undefined);
-    setIf('entityType', filters.entityType);
-    setIf('entityUid', filters.entityUid);
-    if (typeof filters.offline === 'boolean') {
-      params = params.set('offline', String(filters.offline));
+      if (Array.isArray(raw)) {
+        for (const item of raw) {
+          if (item) {
+            params = params.append(key, String(item));
+          }
+        }
+      } else {
+        params = params.set(key, String(raw));
+      }
     }
-    setIf('deviceId', filters.deviceId);
-    setIf('sessionId', filters.sessionId);
-    setIf('from', filters.from);
-    setIf('to', filters.to);
-    setIf('category', filters.category);
-    setIf('source', filters.source);
-    setIf('platform', filters.platform);
-    setIf('appVersion', filters.appVersion);
-    setIf('httpStatus', filters.httpStatus ?? undefined);
-    setIf('q', filters.q);
-    setIf('outcome', filters.outcome);
-    (filters.eventType ?? []).forEach((et) => {
-      if (et) {
-        params = params.append('eventType', et);
-      }
-    });
     return params;
   }
 }
 
+const EMPTY_SUMMARY: MobileActivityLogSummary = {
+  totalEvents: 0,
+  errorCount: 0,
+  syncErrorCount: 0,
+  authFailureCount: 0,
+  offlineEventCount: 0,
+  uniqueUsers: 0,
+  uniqueDevices: 0,
+  uniqueSessions: 0,
+};
+
+const EMPTY_PAGE: Page<MobileActivityLog> = {
+  content: [],
+  totalPages: 0,
+  totalElements: 0,
+  last: true,
+  size: 50,
+  number: 0,
+  sort: null,
+  numberOfElements: 0,
+  first: true,
+  empty: true,
+};
+
 function emptyPage<T>(): Page<T> {
-  return {
-    content: [],
-    totalPages: 0,
-    totalElements: 0,
-    last: true,
-    size: 50,
-    number: 0,
-    sort: null,
-    numberOfElements: 0,
-    first: true,
-    empty: true,
-  };
+  return { ...(EMPTY_PAGE as unknown as Page<T>), content: [] };
 }

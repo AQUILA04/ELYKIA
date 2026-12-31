@@ -49,8 +49,12 @@ class MobileActivityLogAdminControllerTest {
 
         when(activityLogService.search(any(), any())).thenReturn(new PageImpl<>(List.of()));
 
-        controller.search(null, "PROMOTER", 99L, null, null, true, null, null,
-                null, null, null, null, null, null, null, null, null, null, null, null,
+        controller.search(
+                MobileActivityLogSearchCriteria.builder()
+                        .actorProfil("PROMOTER")
+                        .agencyId(99L)
+                        .offline(true)
+                        .build(),
                 PageRequest.of(0, 50));
 
         ArgumentCaptor<MobileActivityLogSearchCriteria> captor = ArgumentCaptor.forClass(MobileActivityLogSearchCriteria.class);
@@ -68,8 +72,11 @@ class MobileActivityLogAdminControllerTest {
 
         when(activityLogService.search(any(), any())).thenReturn(new PageImpl<>(List.of()));
 
-        controller.search("rm01", null, 55L, null, null, null, null, null,
-                null, null, null, null, null, null, null, null, null, null, null, null,
+        controller.search(
+                MobileActivityLogSearchCriteria.builder()
+                        .username("rm01")
+                        .agencyId(55L)
+                        .build(),
                 PageRequest.of(0, 50));
 
         ArgumentCaptor<MobileActivityLogSearchCriteria> captor = ArgumentCaptor.forClass(MobileActivityLogSearchCriteria.class);
@@ -96,8 +103,7 @@ class MobileActivityLogAdminControllerTest {
     void summary_delegatesToService() {
         when(activityLogService.summarize(any())).thenReturn(MobileActivityLogSummaryDto.builder().totalEvents(5).build());
 
-        var resp = controller.summary(null, null, null, null, null, null, null, null,
-                null, null, null, null, null, null, null, null, null, null, null, null);
+        var resp = controller.summary(new MobileActivityLogSearchCriteria());
         assertThat(resp.getStatusCode().is2xxSuccessful()).isTrue();
         verify(activityLogService).summarize(any());
     }

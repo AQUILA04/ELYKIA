@@ -407,16 +407,8 @@ public class MobileActivityLogService {
     }
 
     private Map<String, Long> groupCount(Specification<MobileActivityLog> base, String field) {
-        CriteriaBuilder cb = entityManager.getCriteriaBuilder();
-        CriteriaQuery<Object[]> cq = cb.createQuery(Object[].class);
-        Root<MobileActivityLog> root = cq.from(MobileActivityLog.class);
-        cq.multiselect(root.get(field), cb.count(root));
-        Predicate pred = base.toPredicate(root, cq, cb);
-        Predicate notNull = cb.isNotNull(root.get(field));
-        cq.where(pred == null ? notNull : cb.and(pred, notNull));
-        cq.groupBy(root.get(field));
         Map<String, Long> out = new LinkedHashMap<>();
-        for (Object[] row : entityManager.createQuery(cq).getResultList()) {
+        for (Object[] row : queryGroupedCounts(base, field, null)) {
             if (row[0] != null) {
                 out.put(String.valueOf(row[0]), ((Number) row[1]).longValue());
             }
@@ -426,6 +418,16 @@ public class MobileActivityLogService {
 
     private List<MobileActivityLogSummaryDto.NamedCount> topNamed(
             Specification<MobileActivityLog> base, String field, int limit) {
+        return queryGroupedCounts(base, field, limit).stream()
+                .map(row -> MobileActivityLogSummaryDto.NamedCount.builder()
+                        .name(String.valueOf(row[0]))
+                        .count(((Number) row[1]).longValue())
+                        .build())
+                .toList();
+    }
+
+    private List<Object[]> queryGroupedCounts(
+            Specification<MobileActivityLog> base, String field, Integer limit) {
         CriteriaBuilder cb = entityManager.getCriteriaBuilder();
         CriteriaQuery<Object[]> cq = cb.createQuery(Object[].class);
         Root<MobileActivityLog> root = cq.from(MobileActivityLog.class);
@@ -435,16 +437,14 @@ public class MobileActivityLogService {
         Predicate notNull = cb.isNotNull(root.get(field));
         cq.where(pred == null ? notNull : cb.and(pred, notNull));
         cq.groupBy(root.get(field));
-        cq.orderBy(cb.desc(countExpr));
-        return entityManager.createQuery(cq)
-                .setMaxResults(limit)
-                .getResultList()
-                .stream()
-                .map(row -> MobileActivityLogSummaryDto.NamedCount.builder()
-                        .name(String.valueOf(row[0]))
-                        .count(((Number) row[1]).longValue())
-                        .build())
-                .toList();
+        if (limit != null) {
+            cq.orderBy(cb.desc(countExpr));
+        }
+        var typed = entityManager.createQuery(cq);
+        if (limit != null) {
+            typed.setMaxResults(limit);
+        }
+        return typed.getResultList();
     }
 
     private List<MobileActivityLogSummaryDto.AppVersionStats> appVersionStats(
@@ -530,10 +530,7 @@ public class MobileActivityLogService {
                 break;
             }
             String key = entry.getKey();
-            if (key == null || entry.getValue() == null) {
-                continue;
-            }
-            if (isSensitiveMetadataKey(key)) {
+            if (key == null || entry.getValue() == null || isSensitiveMetadataKey(key)) {
                 continue;
             }
             Object sanitizedVal = sanitizeMetadataValue(entry.getValue());
@@ -546,27 +543,22 @@ public class MobileActivityLogService {
 
     private static boolean isSensitiveMetadataKey(String key) {
         String lower = key.toLowerCase(Locale.ROOT);
-        return lower.contains("pin")
-                || lower.contains("otp")
-                || lower.contains("token")
-                || lower.contains("password")
-                || lower.contains("secret")
-                || lower.contains("authorization")
-                || lower.contains("photo")
-                || lower.contains("base64")
-                || lower.contains("challenge");
+        for (String marker : List.of(
+                "pin", "otp", "token", "password", "secret", "authorization", "photo", "base64", "challenge")) {
+            if (lower.contains(marker)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static Object sanitizeMetadataValue(Object value) {
         if (value instanceof Number || value instanceof Boolean) {
             return value;
         }
-        if (value instanceof String s) {
-            return s.length() > 500 ? s.substring(0, 100) + "…[truncated]" : s;
-        }
-        // Bornage strict anti-DoS des objets / tableaux imbriqués dans la colonne JSONB
-        String repr = String.valueOf(value);
-        return repr.length() > 300 ? repr.substring(0, 100) + "…[truncated]" : repr;
+        String repr = value instanceof String s ? s : String.valueOf(value);
+        int limit = value instanceof String ? 500 : 300;
+        return repr.length() > limit ? repr.substring(0, 100) + "…[truncated]" : repr;
     }
 
     private static String truncate(String value, int max) {
@@ -574,18 +566,13 @@ public class MobileActivityLogService {
             return null;
         }
         String trimmed = value.trim();
-        if (trimmed.length() <= max) {
-            return trimmed;
-        }
-        return trimmed.substring(0, max);
+        return trimmed.length() <= max ? trimmed : trimmed.substring(0, max);
     }
 
     private static HttpServletRequest currentRequest() {
-        var attrs = RequestContextHolder.getRequestAttributes();
-        if (attrs instanceof ServletRequestAttributes sra) {
-            return sra.getRequest();
-        }
-        return null;
+        return RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes sra
+                ? sra.getRequest()
+                : null;
     }
 
     private static String currentIp() {
@@ -594,19 +581,20 @@ public class MobileActivityLogService {
             return null;
         }
         String forwarded = req.getHeader("X-Forwarded-For");
-        if (StringUtils.hasText(forwarded)) {
-            return truncate(forwarded.split(",")[0].trim(), 64);
-        }
-        return truncate(req.getRemoteAddr(), 64);
+        String candidate = StringUtils.hasText(forwarded) ? forwarded.split(",")[0].trim() : req.getRemoteAddr();
+        return truncate(candidate, 64);
     }
 
     private static String currentUserAgent() {
-        HttpServletRequest req = currentRequest();
-        return req == null ? null : req.getHeader("User-Agent");
+        return currentHeader("User-Agent", 512);
     }
 
     private static String currentHeader(String name) {
+        return currentHeader(name, 64);
+    }
+
+    private static String currentHeader(String name, int maxLen) {
         HttpServletRequest req = currentRequest();
-        return req == null ? null : truncate(req.getHeader(name), 64);
+        return req == null ? null : truncate(req.getHeader(name), maxLen);
     }
 }

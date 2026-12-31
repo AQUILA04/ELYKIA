@@ -65,40 +65,32 @@ export class MobileActivityLogListComponent implements OnInit, OnDestroy {
   ) {}
 
   ngOnInit(): void {
-    this.dateIntervalId = setInterval(() => {
-      this.currentDate = new Date();
-    }, 1000);
+    this.dateIntervalId = setInterval(() => (this.currentDate = new Date()), 1000);
     this.load();
   }
 
   ngOnDestroy(): void {
-    if (this.dateIntervalId) {
-      clearInterval(this.dateIntervalId);
-    }
+    clearInterval(this.dateIntervalId);
   }
 
   load(): void {
     this.loading = true;
-    const filters = this.buildFilters();
-    this.auditService.search(filters, this.pageIndex, this.pageSize).subscribe({
+    const query = this.buildFilters();
+    this.auditService.search(query, this.pageIndex, this.pageSize).subscribe({
       next: (page) => {
         this.rows = page.content ?? [];
         this.totalElements = page.totalElements ?? 0;
-        this.loading = false;
         this.lastUpdate = new Date();
+        this.loading = false;
       },
       error: () => {
         this.loading = false;
         this.alertService.showError('Impossible de charger le journal mobile terrain.');
       },
     });
-    this.auditService.summary(filters).subscribe({
-      next: (summary) => {
-        this.summary = summary;
-      },
-      error: () => {
-        this.summary = null;
-      },
+    this.auditService.summary(query).subscribe({
+      next: (res) => (this.summary = res),
+      error: () => (this.summary = null),
     });
   }
 
@@ -108,12 +100,15 @@ export class MobileActivityLogListComponent implements OnInit, OnDestroy {
   }
 
   clearFilters(): void {
+    this.resetFilterState();
+    this.applyFilters();
+  }
+
+  private resetFilterState(): void {
     this.filters = this.defaultFilters();
     this.offlineFilter = '';
     this.selectedEventTypes = [];
     this.singleEventType = '';
-    this.pageIndex = 0;
-    this.load();
   }
 
   onSingleEventTypeChange(value: string): void {
@@ -124,10 +119,7 @@ export class MobileActivityLogListComponent implements OnInit, OnDestroy {
   applyPreset(preset: 'promoters' | 'rm' | 'offline' | 'syncErrors' | 'authFail'): void {
     const now = new Date();
     const from = new Date(now.getTime() - 24 * 3600 * 1000);
-    this.filters = this.defaultFilters();
-    this.offlineFilter = '';
-    this.selectedEventTypes = [];
-    this.singleEventType = '';
+    this.resetFilterState();
     this.filters.from = from.toISOString();
     this.filters.to = now.toISOString();
 
@@ -148,27 +140,19 @@ export class MobileActivityLogListComponent implements OnInit, OnDestroy {
         'DEVICE_NOT_AUTHORIZED',
       ];
     }
-    this.pageIndex = 0;
-    this.load();
+    this.applyFilters();
   }
 
   setRangePreset(range: 'today' | '24h' | '7d' | '30d'): void {
     const now = new Date();
-    let from: Date;
-    if (range === 'today') {
-      from = new Date(now);
-      from.setHours(0, 0, 0, 0);
-    } else if (range === '24h') {
-      from = new Date(now.getTime() - 24 * 3600 * 1000);
-    } else if (range === '7d') {
-      from = new Date(now.getTime() - 7 * 24 * 3600 * 1000);
-    } else {
-      from = new Date(now.getTime() - 30 * 24 * 3600 * 1000);
-    }
+    const hoursMap: Record<'24h' | '7d' | '30d', number> = { '24h': 24, '7d': 24 * 7, '30d': 24 * 30 };
+    const from =
+      range === 'today'
+        ? new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0)
+        : new Date(now.getTime() - hoursMap[range] * 3600 * 1000);
     this.filters.from = from.toISOString();
     this.filters.to = now.toISOString();
-    this.pageIndex = 0;
-    this.load();
+    this.applyFilters();
   }
 
   onPage(event: PageEvent): void {
@@ -178,15 +162,11 @@ export class MobileActivityLogListComponent implements OnInit, OnDestroy {
   }
 
   openDetail(row: MobileActivityLog): void {
-    this.selected = row;
-    this.showSessionPanel = false;
-    this.sessionEvents = [];
+    this.resetDrawer(row);
   }
 
   closeDetail(): void {
-    this.selected = null;
-    this.showSessionPanel = false;
-    this.sessionEvents = [];
+    this.resetDrawer(null);
   }
 
   openSession(row: MobileActivityLog): void {
@@ -194,8 +174,7 @@ export class MobileActivityLogListComponent implements OnInit, OnDestroy {
       this.alertService.showError('Aucune session associée à cet événement.');
       return;
     }
-    this.selected = row;
-    this.showSessionPanel = true;
+    this.resetDrawer(row, true);
     this.sessionLoading = true;
     this.auditService.sessionTimeline(row.sessionId, this.filters.from, this.filters.to).subscribe({
       next: (events) => {
@@ -210,33 +189,33 @@ export class MobileActivityLogListComponent implements OnInit, OnDestroy {
   }
 
   filterByUsername(row: MobileActivityLog): void {
-    if (!row.username) {
-      return;
-    }
-    this.filters.username = row.username;
-    this.pageIndex = 0;
-    this.closeDetail();
-    this.load();
+    this.applyQuickFilter('username', row.username);
   }
 
   filterByDevice(row: MobileActivityLog): void {
-    if (!row.deviceId) {
-      return;
-    }
-    this.filters.deviceId = row.deviceId;
-    this.pageIndex = 0;
-    this.closeDetail();
-    this.load();
+    this.applyQuickFilter('deviceId', row.deviceId);
   }
 
   filterBySession(row: MobileActivityLog): void {
-    if (!row.sessionId) {
+    this.applyQuickFilter('sessionId', row.sessionId);
+  }
+
+  private applyQuickFilter(
+    field: 'username' | 'deviceId' | 'sessionId',
+    value: string | null | undefined,
+  ): void {
+    if (!value) {
       return;
     }
-    this.filters.sessionId = row.sessionId;
-    this.pageIndex = 0;
+    this.filters[field] = value;
     this.closeDetail();
-    this.load();
+    this.applyFilters();
+  }
+
+  private resetDrawer(row: MobileActivityLog | null, showSession = false): void {
+    this.selected = row;
+    this.showSessionPanel = showSession;
+    this.sessionEvents = [];
   }
 
   copyText(value: string | null | undefined): void {
