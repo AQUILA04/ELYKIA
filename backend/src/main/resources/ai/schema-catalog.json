@@ -8080,6 +8080,16 @@
           "name": "quantity",
           "type": "INTEGER",
           "description": "Quantité"
+        },
+        {
+          "name": "slot_label",
+          "type": "VARCHAR",
+          "description": "Libellé du poste (V177)"
+        },
+        {
+          "name": "default_article_id",
+          "type": "BIGINT",
+          "description": "Article par défaut du poste"
         }
       ]
     },
@@ -8266,6 +8276,155 @@
           "name": "allocated_line_amount",
           "type": "NUMERIC",
           "description": "Montant alloué prorata figé"
+        },
+        {
+          "name": "slot_label",
+          "type": "VARCHAR",
+          "description": "Libellé du poste (V177)"
+        },
+        {
+          "name": "default_article_id",
+          "type": "BIGINT",
+          "description": "Article par défaut du poste"
+        }
+      ]
+    },
+    {
+      "name": "catalog_pack_item_variant",
+      "description": "Articles au choix d'un poste du catalogue (V177).",
+      "columns": [
+        {
+          "name": "id",
+          "type": "BIGINT",
+          "description": "Identifiant"
+        },
+        {
+          "name": "catalog_pack_item_id",
+          "type": "BIGINT",
+          "description": "Poste"
+        },
+        {
+          "name": "article_id",
+          "type": "BIGINT",
+          "description": "Article"
+        },
+        {
+          "name": "article_name",
+          "type": "VARCHAR",
+          "description": "Nom de l'article"
+        },
+        {
+          "name": "sort_order",
+          "type": "INTEGER",
+          "description": "Ordre"
+        }
+      ]
+    },
+    {
+      "name": "tontine_pack_item_variant",
+      "description": "Articles au choix d'un poste d'offre, au même prix tontine (V177).",
+      "columns": [
+        {
+          "name": "id",
+          "type": "BIGINT",
+          "description": "Identifiant"
+        },
+        {
+          "name": "tontine_pack_item_id",
+          "type": "BIGINT",
+          "description": "Poste"
+        },
+        {
+          "name": "article_id",
+          "type": "BIGINT",
+          "description": "Article"
+        },
+        {
+          "name": "article_name",
+          "type": "VARCHAR",
+          "description": "Nom de l'article"
+        },
+        {
+          "name": "sort_order",
+          "type": "INTEGER",
+          "description": "Ordre"
+        },
+        {
+          "name": "tontine_unit_price",
+          "type": "NUMERIC",
+          "description": "Prix unitaire tontine"
+        }
+      ]
+    },
+    {
+      "name": "tontine_member_pack_choice",
+      "description": "Article retenu par poste pour un pack suivi (V177).",
+      "columns": [
+        {
+          "name": "id",
+          "type": "BIGINT",
+          "description": "Identifiant"
+        },
+        {
+          "name": "tontine_member_pack_id",
+          "type": "BIGINT",
+          "description": "Pack suivi"
+        },
+        {
+          "name": "tontine_pack_item_id",
+          "type": "BIGINT",
+          "description": "Poste"
+        },
+        {
+          "name": "chosen_article_id",
+          "type": "BIGINT",
+          "description": "Article retenu"
+        },
+        {
+          "name": "chosen_article_name",
+          "type": "VARCHAR",
+          "description": "Nom de l'article retenu"
+        },
+        {
+          "name": "customized",
+          "type": "BOOLEAN",
+          "description": "Choisi explicitement"
+        },
+        {
+          "name": "chosen_at",
+          "type": "TIMESTAMP",
+          "description": "Date du choix"
+        },
+        {
+          "name": "chosen_by",
+          "type": "VARCHAR",
+          "description": "Auteur du choix"
+        }
+      ]
+    },
+    {
+      "name": "tontine_membership_request_choice",
+      "description": "Articles demandés avec une demande d'adhésion (V177).",
+      "columns": [
+        {
+          "name": "id",
+          "type": "BIGINT",
+          "description": "Identifiant"
+        },
+        {
+          "name": "request_id",
+          "type": "BIGINT",
+          "description": "Demande"
+        },
+        {
+          "name": "tontine_pack_item_id",
+          "type": "BIGINT",
+          "description": "Poste"
+        },
+        {
+          "name": "chosen_article_id",
+          "type": "BIGINT",
+          "description": "Article demandé"
         }
       ]
     },
