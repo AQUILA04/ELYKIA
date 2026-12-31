@@ -69,12 +69,33 @@ async function confirmAmount(page: Page) {
   await expect(modal).toBeHidden({ timeout: 30_000 });
 }
 
+/** Le mot de passe du jour n'est demandé qu'à la première opération après la connexion. */
+async function confirmDayIfAsked(page: Page) {
+  const asked = await page.getByRole('button', { name: 'Démarrer mes opérations' }).waitFor({ timeout: 4_000 })
+    .then(() => true, () => false);
+  if (asked) await confirmDay(page);
+}
+
 /** Ventes du nouveau client connues du serveur. */
 async function serverSales() {
   const manager = await signIn('manager', ADMIN_PASS);
   const found = await api('/api/v1/credits?page=0&size=100&sort=id,desc', manager.token);
-  return unwrapList<{ id: number; totalAmount: number; totalAmountRemaining: number; client?: { lastname: string } }>(found.data)
+  return unwrapList<{ id: number; totalAmount: number; totalAmountRemaining: number; client?: { id: number; lastname: string } }>(found.data)
     .filter((credit) => credit.client?.lastname.toLowerCase() === client.lastname.toLowerCase());
+}
+
+/** La session annuelle finit le 30 novembre : sa fin est repoussée pour que la journée tourne à toute date. */
+async function openTontineSession() {
+  const manager = await signIn('manager', ADMIN_PASS);
+  const current = await api('/api/v1/tontines/sessions/current', manager.token);
+  expect(current.status, current.text).toBe(200);
+  const session = unwrap<{ startDate: string }>(current.data);
+  const endDate = new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10);
+  const updated = await api('/api/v1/tontines/sessions/current', manager.token, {
+    method: 'PUT',
+    body: JSON.stringify({ startDate: session.startDate, endDate }),
+  });
+  expect(updated.status, updated.text).toBe(200);
 }
 
 test.describe('Layer 3 Mobile — Journée complète d’un commercial @layer-3', () => {
@@ -103,6 +124,7 @@ test.describe('Layer 3 Mobile — Journée complète d’un commercial @layer-3'
     });
     setOffline = await routeBackend(page);
     await seedCommercialCredit();
+    await openTontineSession();
   });
 
   test.afterAll(async () => page.context().close());
@@ -216,9 +238,77 @@ test.describe('Layer 3 Mobile — Journée complète d’un commercial @layer-3'
       .toBe(amount);
     // 100 remis en trop : le serveur doit les compter une seule fois.
     const reliquats = await api('/api/v1/mobiles/reliquats?commercial=COM020&page=0&size=100', manager.token);
-    const rows = unwrapList<{ lastRecoveryId: string; totalAmount: number }>(reliquats.data);
-    expect(sale.id).toBeTruthy();
+    const rows = unwrapList<{ clientId: number; totalAmount: number }>(reliquats.data)
+      .filter((row) => row.clientId === sale.client!.id);
     expect(rows.map((row) => row.totalAmount)).toEqual([100]);
   });
-});
 
+  test('commande du nouveau client', async () => {
+    test.setTimeout(120_000);
+    await page.getByTestId('e2e-tab-dashboard').evaluate((el: HTMLElement) => el.click());
+    await page.getByText('Distributions', { exact: true }).last().click();
+    await page.getByText('Nouvelle Commande').click();
+    const order = page.locator('app-new-order');
+    await order.locator('.select-client-button').click();
+    await page.locator('ion-modal').getByText(client.lastname, { exact: false }).first().click();
+    await order.locator('.qty-btn').nth(1).click();
+    await order.locator('ion-footer ion-button').first().click();
+    await confirmAmount(page);
+    const manager = await signIn('manager', ADMIN_PASS);
+    await expect.poll(async () => {
+      const found = await api(`/api/v1/orders/by-client/${(await serverSales())[0].client!.id}`, manager.token);
+      return unwrapList(found.data).length;
+    }, { timeout: 60_000 }).toBe(1);
+    const total = page.locator('app-receipt-order-lines .grand b');
+    await expect(total).toHaveCSS('color', 'rgb(255, 255, 255)');
+    await page.locator('ion-modal').getByRole('button', { name: /fermer/i }).last().click();
+    await expect(page).toHaveURL(/tabs\/orders$/);
+  });
+
+  test('tontine hors ligne : inscription du nouveau client et première cotisation, puis envoi', async () => {
+    test.setTimeout(240_000);
+    await home(page);
+    await setOffline(true);
+    await page.getByTestId('e2e-action-tontine').click({ timeout: 15_000 });
+    await expect(page.locator('app-tontine-dashboard')).toContainText('Session annuelle');
+    await page.locator('app-tontine-dashboard ion-fab-button').click({ timeout: 15_000 });
+
+    const registration = page.locator('app-member-registration');
+    await registration.locator('.client-selector-card').click();
+    await page.locator('ion-modal').getByText(client.lastname, { exact: false }).first().click();
+    await registration.locator('ion-input[formcontrolname="amount"] input').fill('500');
+    await registration.locator('ion-footer ion-button').click();
+    await confirmDayIfAsked(page);
+    await page.locator('ion-alert').getByRole('button', { name: 'OK' }).click();
+
+    // La cotisation s'enchaîne sur le membre qui n'existe encore que sur le téléphone.
+    const dashboard = page.locator('app-tontine-dashboard');
+    await dashboard.getByText('Tous', { exact: true }).click();
+    await dashboard.getByText(client.lastname, { exact: false }).first().click();
+    await page.getByTestId('e2e-member-record-collection').click();
+    const collection = page.locator('app-collection-recording');
+    await collection.getByTestId('e2e-tontine-collection-amount').locator('input').fill('500');
+    await collection.getByTestId('e2e-tontine-collection-submit').click();
+    await confirmDayIfAsked(page);
+    await confirmAmount(page);
+    await page.waitForTimeout(3000);
+    const receipt = page.locator('ion-modal').filter({ hasText: 'REÇU TONTINE' });
+    await expect(receipt).toContainText('Quotidien');
+    await receipt.getByRole('button', { name: /fermer/i }).last().click();
+
+    await setOffline(false);
+    await page.locator('app-member-detail ion-header ion-button').first().click();
+    await page.locator('app-tontine-dashboard').getByRole('button', { name: 'Retour' }).click();
+    await home(page);
+    await runSync(page);
+
+    const manager = await signIn('manager', ADMIN_PASS);
+    await expect.poll(async () => {
+      const found = await api('/api/v1/tontines/members?page=0&size=100&sort=id,desc', manager.token);
+      return unwrapList<{ totalContribution: number; client?: { lastname: string } }>(found.data)
+        .filter((member) => member.client?.lastname.toLowerCase() === client.lastname.toLowerCase())
+        .map((member) => member.totalContribution);
+    }, { timeout: 60_000 }).toEqual([500]);
+    expect(syncProblems).toEqual([]);
+  });
+});

@@ -1,3 +1,4 @@
+import { TontineSessionRepository } from '../repositories/tontine-session.repository';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { COMMERCIAL, PHOTO, pendingPhone } from './testing/pending-v46';
 import { SCHEMA_V46 } from './testing/schema-v46';
@@ -51,6 +52,16 @@ describe('Saisies en attente lors de la mise à jour depuis la production (v46)'
     const types = (await outbox.fetchReadyBatch(COMMERCIAL, 50)).map(m => m.aggregateType);
     expect(types).not.toContain('RECOVERY');
     expect(types).toContain('DISTRIBUTION');
+  });
+
+  it('affiche la session annuelle même quand une session supplémentaire existe', async () => {
+    const { database } = await initialise('android', SCHEMA_V46);
+    await database.execute(`INSERT INTO tontine_sessions (id, year, name, kind) VALUES
+      ('a-annuelle', 2099, 'Annuelle', 'ANNUAL'), ('z-extra', 2099, 'Supplémentaire', 'EXTRA')`);
+
+    const session = await new TontineSessionRepository(database).getLatestSession();
+
+    expect(session?.id).toBe('a-annuelle');
   });
 });
 

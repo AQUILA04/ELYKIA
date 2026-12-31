@@ -9,8 +9,10 @@
 | Encaissement d'un crédit hors ligne, avec trop-perçu, puis envoi | Écran | `01`, `08-commercial-day` |
 | Hub du chef de recouvrement | Écran, partiel | `07` |
 | Vente à crédit au nouveau client, en ligne | Écran | `08-commercial-day` |
-| Commande, puis vente de la commande | Serveur seul | `04` |
-| Tontine : inscription, choix d'articles, collecte, livraison | Serveur seul | `01`, `04`, `08-tontine-pack-variants` |
+| Commande en ligne et reçu | Écran | `08-commercial-day` |
+| Vente d'une commande (mobile) | Serveur seul | `04` |
+| Tontine : inscription et cotisation hors ligne, puis envoi | Écran | `08-commercial-day` |
+| Tontine : choix d'articles, livraison | Serveur seul | `01`, `04`, `08-tontine-pack-variants` |
 | Modification de fiche, nouvelle photo, renouvellement | **Aucun** | |
 | Demande et réception de stock commercial | **Aucun à l'écran** | |
 | Rapport journalier, versement en caisse | **Aucun à l'écran** | |
