@@ -159,4 +159,59 @@ describe('MobileActivityJournalService & MobileTelemetryInterceptor', () => {
       expect.objectContaining({ httpStatus: 503, path: '/api/v1/clients/:id' }),
     );
   });
+
+  const tick = () => new Promise((r) => setTimeout(r, 0));
+  const nextSend = () => httpMock.expectOne((r) => r.url.includes(MOBILE_ACTIVITY_LOG_PATH));
+
+  async function queueTwo(): Promise<void> {
+    journal.bindUser('com001', 'PROMOTER');
+    await tick();
+    journal.track('RECOVERY_RECORDED', 'BUSINESS', { entityUid: 'poison' });
+    journal.track('RECOVERY_RECORDED', 'BUSINESS', { entityUid: 'sain' });
+    await tick();
+  }
+
+  it.each([400, 500])('isole l’événement refusé (%i) au lieu de bloquer la file', async (status) => {
+    await queueTwo();
+    const flush = journal.flush(true);
+    await tick();
+    nextSend().flush('ko', { status, statusText: 'ko' });
+    await tick();
+    nextSend().flush('ko', { status, statusText: 'ko' });
+    await tick();
+    nextSend().flush({ data: {} });
+    await flush;
+
+    expect(await queueRepo.countPending('com001')).toBe(0);
+  });
+
+  it('garde tout quand le serveur échoue sur chaque événement', async () => {
+    await queueTwo();
+    const flush = journal.flush(true);
+    for (let i = 0; i < 3; i++) {
+      await tick();
+      nextSend().flush('ko', { status: 500, statusText: 'ko' });
+    }
+    await flush;
+
+    expect(await queueRepo.countPending('com001')).toBe(2);
+  });
+
+  it('rend la main à la déconnexion même si le serveur ne répond pas', async () => {
+    await queueTwo();
+    await journal.flushWithin(10);
+
+    nextSend().flush({ data: {} });
+    await tick();
+  });
+
+  it('ne journalise ni le ping de santé ni deux fois le même échec', () => {
+    const trackSpy = vi.spyOn(journal, 'track');
+    for (const url of ['/actuator/health', '/api/v1/clients/1', '/api/v1/clients/2']) {
+      http.get(url).subscribe({ error: () => undefined });
+      httpMock.expectOne(url).flush('ko', { status: 503, statusText: 'ko' });
+    }
+
+    expect(trackSpy).toHaveBeenCalledTimes(1);
+  });
 });

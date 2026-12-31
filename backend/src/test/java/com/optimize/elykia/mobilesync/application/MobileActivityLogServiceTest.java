@@ -22,7 +22,12 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.UnexpectedRollbackException;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -30,6 +35,7 @@ import java.time.ZoneOffset;
 import java.util.*;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
@@ -46,13 +52,15 @@ class MobileActivityLogServiceTest {
     private SecurityAuthFacade securityAuthFacade;
     @Mock
     private EntityManager entityManager;
+    @Mock
+    private PlatformTransactionManager transactionManager;
 
     private MobileActivityLogService service;
 
     @BeforeEach
     void setUp() {
         Clock fixedClock = Clock.fixed(FIXED_NOW, ZoneOffset.UTC);
-        service = new MobileActivityLogService(repository, securityAuthFacade, entityManager, fixedClock);
+        service = new MobileActivityLogService(repository, securityAuthFacade, entityManager, fixedClock, transactionManager);
         ReflectionTestUtils.setField(service, "retentionDays", 180);
         ReflectionTestUtils.setField(service, "anonymousRateLimitPerMinute", 60);
     }
@@ -60,6 +68,7 @@ class MobileActivityLogServiceTest {
     @AfterEach
     void tearDown() {
         SecurityContextHolder.clearContext();
+        RequestContextHolder.resetRequestAttributes();
     }
 
     @Test
@@ -233,6 +242,54 @@ class MobileActivityLogServiceTest {
         assertThat(deleted).isEqualTo(14);
         Instant expectedCutoff = FIXED_NOW.minusSeconds(180L * 24L * 3600L);
         verify(repository).deleteOlderThan(expectedCutoff);
+    }
+
+    @Test
+    void recordServerEvent_swallowsCommitFailureAndBoundsHeadersToColumnSizes() {
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.addHeader("X-Elykia-Platform", "p".repeat(64));
+        request.addHeader("X-Elykia-App-Version", "v".repeat(64));
+        RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request));
+        doThrow(new UnexpectedRollbackException("rollback")).when(transactionManager).commit(any());
+
+        assertThatCode(() -> service.recordServerEvent(
+                "SYNC", "SYNC_PUSH_PROCESSED", "com001", "PROMOTER", 1L, "SYNC_BATCH", null, "ok", null))
+                .doesNotThrowAnyException();
+
+        ArgumentCaptor<MobileActivityLog> saved = ArgumentCaptor.forClass(MobileActivityLog.class);
+        verify(repository).save(saved.capture());
+        assertThat(saved.getValue().getPlatform()).hasSize(20);
+        assertThat(saved.getValue().getAppVersion()).hasSize(40);
+    }
+
+    @Test
+    void ingestMobileBatch_spoofedForwardedForDoesNotBypassTheAnonymousLimit() {
+        ReflectionTestUtils.setField(service, "anonymousRateLimitPerMinute", 1);
+        when(repository.findExistingEventIds(anyCollection())).thenReturn(Set.of());
+
+        assertThat(service.ingestMobileBatch(anonymousBatchFrom("10.0.0.1", "1.1.1.1"), null)).isEqualTo(1);
+        assertThatThrownBy(() -> service.ingestMobileBatch(anonymousBatchFrom("10.0.0.1", "2.2.2.2"), null))
+                .isInstanceOf(MobileActivityRateLimitExceededException.class);
+    }
+
+    @Test
+    void ingestMobileBatch_capsAnonymousEventsAcrossAllAddresses() {
+        ReflectionTestUtils.setField(service, "anonymousGlobalRateLimitPerMinute", 1);
+        when(repository.findExistingEventIds(anyCollection())).thenReturn(Set.of());
+
+        assertThat(service.ingestMobileBatch(anonymousBatchFrom("10.0.0.1", "1.1.1.1"), null)).isEqualTo(1);
+        assertThatThrownBy(() -> service.ingestMobileBatch(anonymousBatchFrom("10.0.0.2", "2.2.2.2"), null))
+                .isInstanceOf(MobileActivityRateLimitExceededException.class);
+    }
+
+    private static MobileActivityLogBatchRequest anonymousBatchFrom(String realIp, String forwardedFor) {
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.addHeader("X-Real-IP", realIp);
+        request.addHeader("X-Forwarded-For", forwardedFor);
+        RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request));
+        MobileActivityLogBatchRequest batch = new MobileActivityLogBatchRequest();
+        batch.setEvents(List.of(event(UUID.randomUUID(), "AUTH", "LOGIN_FAILED")));
+        return batch;
     }
 
     private static MobileActivityLogEventDto event(UUID id, String category, String eventType) {

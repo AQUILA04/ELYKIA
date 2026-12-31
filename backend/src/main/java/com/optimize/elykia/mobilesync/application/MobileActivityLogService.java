@@ -30,8 +30,10 @@ import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.util.StringUtils;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
@@ -80,12 +82,19 @@ public class MobileActivityLogService {
     private final SecurityAuthFacade securityAuthFacade;
     private final EntityManager entityManager;
     private final Clock clock;
+    private final PlatformTransactionManager transactionManager;
 
     @Value("${elykia.mobile.activity-log.retention-days:180}")
     private int retentionDays;
 
     @Value("${elykia.mobile.activity-log.anonymous-rate-limit-per-minute:60}")
     private int anonymousRateLimitPerMinute = 60;
+
+    /** Plafond toutes adresses confondues : tient même si l'adresse annoncée par l'appelant est falsifiée. */
+    @Value("${elykia.mobile.activity-log.anonymous-global-rate-limit-per-minute:600}")
+    private int anonymousGlobalRateLimitPerMinute = 600;
+
+    private IpRateWindow anonymousGlobalWindow;
 
     @Transactional
     public int ingestMobileBatch(MobileActivityLogBatchRequest request, String authorizationHeader) {
@@ -141,7 +150,10 @@ public class MobileActivityLogService {
         return toSave.size();
     }
 
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    /**
+     * Ne lève jamais : un échec d'audit ne doit pas faire échouer l'opération métier déjà enregistrée.
+     * La transaction est ouverte à l'intérieur du {@code try} pour que l'échec au commit soit aussi attrapé.
+     */
     public void recordServerEvent(
             String category,
             String eventType,
@@ -171,11 +183,13 @@ public class MobileActivityLogService {
             entity.setMetadata(sanitizeMetadata(metadata));
             entity.setIp(currentIp());
             entity.setUserAgent(truncate(currentUserAgent(), 512));
-            entity.setDeviceId(currentHeader("X-Elykia-Device-Id"));
-            entity.setSessionId(currentHeader("X-Elykia-Session-Id"));
-            entity.setPlatform(currentHeader("X-Elykia-Platform"));
-            entity.setAppVersion(currentHeader("X-Elykia-App-Version"));
-            repository.save(entity);
+            entity.setDeviceId(truncate(currentHeader("X-Elykia-Device-Id"), 64));
+            entity.setSessionId(truncate(currentHeader("X-Elykia-Session-Id"), 64));
+            entity.setPlatform(truncate(currentHeader("X-Elykia-Platform"), 20));
+            entity.setAppVersion(truncate(currentHeader("X-Elykia-App-Version"), 40));
+            TransactionTemplate transaction = new TransactionTemplate(transactionManager);
+            transaction.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+            transaction.executeWithoutResult(status -> repository.save(entity));
         } catch (Exception e) {
             log.warn("Failed to record mobile server activity event {}: {}", eventType, e.getMessage());
         }
@@ -266,6 +280,7 @@ public class MobileActivityLogService {
         }
         String clientKey = StringUtils.hasText(ip) ? ip : "unknown";
         long currentWindow = Instant.now(clock).getEpochSecond() / RATE_WINDOW_SECONDS;
+        int cost = Math.max(eventCount, 1);
 
         if (anonymousIpWindows.size() > MAX_TRACKED_ANON_IPS) {
             anonymousIpWindows.entrySet().removeIf(entry -> entry.getValue().windowEpochMinute < currentWindow);
@@ -281,11 +296,18 @@ public class MobileActivityLogService {
             return existing;
         });
 
-        int updated = window.count.addAndGet(Math.max(eventCount, 1));
-        if (updated > anonymousRateLimitPerMinute) {
+        // L'adresse est contrôlée d'abord : un appelant déjà bloqué n'entame pas le budget commun.
+        if (window.count.addAndGet(cost) > anonymousRateLimitPerMinute || exceedsGlobalLimit(currentWindow, cost)) {
             throw new MobileActivityRateLimitExceededException(
                     "Trop d'événements pré-authentification envoyés. Réessayez dans une minute.");
         }
+    }
+
+    private synchronized boolean exceedsGlobalLimit(long currentWindow, int cost) {
+        if (anonymousGlobalWindow == null || anonymousGlobalWindow.windowEpochMinute != currentWindow) {
+            anonymousGlobalWindow = new IpRateWindow(currentWindow);
+        }
+        return anonymousGlobalWindow.count.addAndGet(cost) > anonymousGlobalRateLimitPerMinute;
     }
 
     private static boolean hasBearerToken(String authorizationHeader) {
@@ -556,7 +578,7 @@ public class MobileActivityLogService {
         if (value instanceof Number || value instanceof Boolean) {
             return value;
         }
-        String repr = value instanceof String s ? s : String.valueOf(value);
+        String repr = (value instanceof String s ? s : String.valueOf(value)).replace("\u0000", "");
         int limit = value instanceof String ? 500 : 300;
         return repr.length() > limit ? repr.substring(0, 100) + "…[truncated]" : repr;
     }
@@ -565,7 +587,8 @@ public class MobileActivityLogService {
         if (value == null) {
             return null;
         }
-        String trimmed = value.trim();
+        // PostgreSQL refuse le caractère nul : un seul ferait échouer tout le lot.
+        String trimmed = value.replace("\u0000", "").trim();
         return trimmed.length() <= max ? trimmed : trimmed.substring(0, max);
     }
 
@@ -580,9 +603,9 @@ public class MobileActivityLogService {
         if (req == null) {
             return null;
         }
-        String forwarded = req.getHeader("X-Forwarded-For");
-        String candidate = StringUtils.hasText(forwarded) ? forwarded.split(",")[0].trim() : req.getRemoteAddr();
-        return truncate(candidate, 64);
+        // X-Real-IP est écrasé par nginx ; le début de X-Forwarded-For reste au choix de l'appelant.
+        String realIp = req.getHeader("X-Real-IP");
+        return truncate(StringUtils.hasText(realIp) ? realIp : req.getRemoteAddr(), 64);
     }
 
     private static String currentUserAgent() {

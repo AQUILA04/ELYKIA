@@ -22,6 +22,9 @@ import { DEVICE_NOT_AUTHORIZED_CODE } from '../interceptors/device-auth.intercep
 import { MobileOAuth2PkceService } from './mobile-oauth2-pkce.service';
 import { MobileActivityJournalService } from '../telemetry/mobile-activity-journal.service';
 
+/** La déconnexion n'attend jamais plus longtemps l'envoi du journal d'activité. */
+const LOGOUT_FLUSH_MAX_WAIT_MS = 3_000;
+
 @Injectable({
   providedIn: 'root'
 })
@@ -382,7 +385,7 @@ export class AuthService {
       this.activityJournal?.track('LOGOUT', 'AUTH', {
         message: 'Déconnexion utilisateur',
       });
-      await this.activityJournal?.flush(true);
+      await this.activityJournal?.flushWithin(LOGOUT_FLUSH_MAX_WAIT_MS);
     }
     if (current?.accessToken && current?.refreshToken) {
       try {

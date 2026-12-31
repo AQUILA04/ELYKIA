@@ -22,6 +22,10 @@ import {
   MobileActivityLogSummary,
 } from '../../services/mobile-activity-audit.service';
 
+type AuditRange = 'today' | '24h' | '7d' | '30d';
+
+const RANGE_HOURS: Record<Exclude<AuditRange, 'today'>, number> = { '24h': 24, '7d': 24 * 7, '30d': 24 * 30 };
+
 @Component({
   selector: 'app-mobile-activity-log-list',
   templateUrl: './mobile-activity-log-list.component.html',
@@ -52,6 +56,7 @@ export class MobileActivityLogListComponent implements OnInit, OnDestroy {
   readonly profilLabel = mobileAuditProfilLabel;
   readonly isFailureEvent = isMobileFailureEvent;
 
+  private range: AuditRange = '7d';
   filters: MobileActivityLogFilters = this.defaultFilters();
   offlineFilter: '' | 'true' | 'false' = '';
   selectedEventTypes: string[] = [];
@@ -94,7 +99,9 @@ export class MobileActivityLogListComponent implements OnInit, OnDestroy {
     });
   }
 
+  /** Relance la recherche sur une fenêtre qui se termine maintenant : « Filtrer » et « Actualiser ». */
   applyFilters(): void {
+    this.slideWindow();
     this.pageIndex = 0;
     this.load();
   }
@@ -104,7 +111,18 @@ export class MobileActivityLogListComponent implements OnInit, OnDestroy {
     this.applyFilters();
   }
 
+  private slideWindow(): void {
+    const now = new Date();
+    const from =
+      this.range === 'today'
+        ? new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0)
+        : new Date(now.getTime() - RANGE_HOURS[this.range] * 3600 * 1000);
+    this.filters.from = from.toISOString();
+    this.filters.to = now.toISOString();
+  }
+
   private resetFilterState(): void {
+    this.range = '7d';
     this.filters = this.defaultFilters();
     this.offlineFilter = '';
     this.selectedEventTypes = [];
@@ -117,11 +135,8 @@ export class MobileActivityLogListComponent implements OnInit, OnDestroy {
   }
 
   applyPreset(preset: 'promoters' | 'rm' | 'offline' | 'syncErrors' | 'authFail'): void {
-    const now = new Date();
-    const from = new Date(now.getTime() - 24 * 3600 * 1000);
     this.resetFilterState();
-    this.filters.from = from.toISOString();
-    this.filters.to = now.toISOString();
+    this.range = '24h';
 
     if (preset === 'promoters') {
       this.filters.actorProfil = 'PROMOTER';
@@ -143,15 +158,8 @@ export class MobileActivityLogListComponent implements OnInit, OnDestroy {
     this.applyFilters();
   }
 
-  setRangePreset(range: 'today' | '24h' | '7d' | '30d'): void {
-    const now = new Date();
-    const hoursMap: Record<'24h' | '7d' | '30d', number> = { '24h': 24, '7d': 24 * 7, '30d': 24 * 30 };
-    const from =
-      range === 'today'
-        ? new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0)
-        : new Date(now.getTime() - hoursMap[range] * 3600 * 1000);
-    this.filters.from = from.toISOString();
-    this.filters.to = now.toISOString();
+  setRangePreset(range: AuditRange): void {
+    this.range = range;
     this.applyFilters();
   }
 

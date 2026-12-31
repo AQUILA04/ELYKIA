@@ -16,6 +16,12 @@ export const MOBILE_ACTIVITY_QUEUE_DDL = `
     ON mobile_activity_queue (username, occurred_at ASC);
 `;
 
+/** Catégories sacrifiées en premier quand la file est pleine : les actions métier passent avant. */
+const EXPENDABLE_CATEGORIES: readonly string[] = ['NAVIGATION', 'ERROR'];
+const EXPENDABLE_FIRST_SQL = EXPENDABLE_CATEGORIES
+  .map((category) => `payload_json LIKE '%"category":"${category}"%'`)
+  .join(' OR ');
+
 interface MemoryEntry {
   eventId: string;
   username: string | null;
@@ -169,7 +175,8 @@ export class MobileActivityQueueRepository {
       event,
     });
     if (this.memoryBuffer.length > MOBILE_ACTIVITY_QUEUE_MAX) {
-      this.memoryBuffer = this.memoryBuffer.slice(this.memoryBuffer.length - MOBILE_ACTIVITY_QUEUE_MAX);
+      const expendable = this.memoryBuffer.findIndex((e) => EXPENDABLE_CATEGORIES.includes(e.event.category));
+      this.memoryBuffer.splice(Math.max(expendable, 0), 1);
     }
   }
 
@@ -211,7 +218,9 @@ export class MobileActivityQueueRepository {
       const toDrop = cnt - MOBILE_ACTIVITY_QUEUE_MAX;
       await db.run(
         `DELETE FROM mobile_activity_queue WHERE event_id IN (
-           SELECT event_id FROM mobile_activity_queue ORDER BY occurred_at ASC LIMIT ?
+           SELECT event_id FROM mobile_activity_queue
+           ORDER BY CASE WHEN ${EXPENDABLE_FIRST_SQL} THEN 0 ELSE 1 END, occurred_at ASC
+           LIMIT ?
          )`,
         [toDrop],
       );

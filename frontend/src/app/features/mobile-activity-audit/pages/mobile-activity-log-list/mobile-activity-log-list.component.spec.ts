@@ -104,4 +104,21 @@ describe('MobileActivityLogListComponent', () => {
 
     comp.ngOnDestroy();
   });
+
+  it('fait avancer la fenêtre à l’actualisation sans perdre la plage choisie', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-31T08:00:00Z'));
+    const fixture = TestBed.createComponent(MobileActivityLogListComponent);
+    const comp = fixture.componentInstance;
+    fixture.detectChanges();
+    comp.setRangePreset('24h');
+
+    vi.setSystemTime(new Date('2026-12-31T09:00:00Z'));
+    fixture.nativeElement.querySelector('.btn-refresh').click();
+
+    expect(comp.filters.from).toBe('2026-12-30T09:00:00.000Z');
+    expect(comp.filters.to).toBe('2026-12-31T09:00:00.000Z');
+    comp.ngOnDestroy();
+    vi.useRealTimers();
+  });
 });

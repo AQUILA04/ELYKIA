@@ -26,6 +26,9 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 - **Packs tontine —** les besoins en articles comptent tous les packs suivis, plus seulement le premier.
 - **Notifications tontine —** une offre et une demande d'adhésion de même numéro ne se heurtent plus : la demande du client n'échoue plus en erreur.
 
+#### Corrigé
+- Audit mobile : un échec d’écriture du journal ne fait plus échouer une synchronisation réussie ; la limite anonyme ne se contourne plus par `X-Forwarded-For` (adresse `X-Real-IP` et plafond global `anonymous-global-rate-limit-per-minute`, 600 par défaut).
+
 ### [2.63.0] - 2026-12-31
 
 #### Ajouté
@@ -251,6 +254,9 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 #### Ajouté
 - **Packs —** édition des postes et variantes au catalogue, avertissement sur les écarts de prix, bouton **Personnaliser** à l'inscription, sur la fiche du membre et sur les demandes.
 
+#### Corrigé
+- Audit mobile : **Actualiser** et **Filtrer** font avancer la période jusqu’à maintenant.
+
 ### [3.42.0] - 2026-12-31
 
 #### Ajouté
@@ -370,6 +376,9 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 #### Corrigé
 - **Packs tontine —** les tables locales des packs acceptent les identifiants de la synchronisation ; le catalogue des packs est rechargé après la mise à jour.
+
+#### Corrigé
+- Audit mobile : la déconnexion n’attend plus l’envoi du journal au-delà de 3 s ; un événement refusé ne bloque plus la file ; le ping de santé n’est plus journalisé, les erreurs HTTP identiques sont regroupées et la file pleine sacrifie d’abord la navigation et les erreurs.
 
 ### [3.19.2] - 2026-12-31
 

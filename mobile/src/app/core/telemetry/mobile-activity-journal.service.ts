@@ -3,7 +3,7 @@ import { HttpBackend, HttpClient, HttpErrorResponse, HttpHeaders } from '@angula
 import { App } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import { Network } from '@capacitor/network';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, timeout } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { AuthService } from '../services/auth.service';
 import {
@@ -21,6 +21,12 @@ export const MOBILE_ACTIVITY_LOG_PATH = '/api/v2/mobile/activity-logs';
 const BATCH_SIZE = 50;
 const FLUSH_INTERVAL_MS = 30_000;
 const MAX_BACKOFF_MS = 5 * 60_000;
+/** Sans délai maximal, une requête restée sans réponse bloquerait tous les envois suivants. */
+export const SEND_TIMEOUT_MS = 15_000;
+/** Refus liés au contenu : renvoyer le même événement ne changera rien. */
+const INVALID_EVENT_STATUSES = [400, 413, 422];
+/** Autant d'erreurs 500 sans un seul succès : le serveur est en panne, pas l'événement. */
+const MAX_FAILURES_WITHOUT_SUCCESS = 5;
 
 @Injectable({ providedIn: 'root' })
 export class MobileActivityJournalService implements OnDestroy {
@@ -265,13 +271,7 @@ export class MobileActivityJournalService implements OnDestroy {
         }
 
         try {
-          await firstValueFrom(
-            this.getHttp().post(
-              `${environment.apiUrl}${MOBILE_ACTIVITY_LOG_PATH}`,
-              { events: sendable },
-              { headers },
-            ),
-          );
+          await this.send(sendable, headers);
           await this.queueRepo.deleteByEventIds(sendable.map((e) => e.eventId));
           this.resetBackoff();
           if (sendable.length < batch.length) {
@@ -290,6 +290,17 @@ export class MobileActivityJournalService implements OnDestroy {
             this.applyBackoff();
             break;
           }
+          // Un lot refusé ne doit pas bloquer la file : on isole l'événement fautif.
+          const status = err instanceof HttpErrorResponse ? err.status : 0;
+          if (
+            (status === 500 || INVALID_EVENT_STATUSES.includes(status)) &&
+            (await this.sendOneByOne(sendable, headers))
+          ) {
+            if (sendable.length < batch.length) {
+              break;
+            }
+            continue;
+          }
           this.applyBackoff();
           break;
         }
@@ -297,6 +308,65 @@ export class MobileActivityJournalService implements OnDestroy {
     } finally {
       this.flushing = false;
     }
+  }
+
+  /**
+   * Tente un envoi sans faire attendre l'appelant plus de `maxWaitMs` ; l'envoi continue ensuite en
+   * arrière-plan et les événements non partis restent dans la file.
+   */
+  async flushWithin(maxWaitMs: number): Promise<void> {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const deadline = new Promise<void>((resolve) => {
+      timer = setTimeout(resolve, maxWaitMs);
+    });
+    try {
+      await Promise.race([this.flush(true).catch(() => undefined), deadline]);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  private async send(events: MobileQueuedActivityEvent[], headers: HttpHeaders): Promise<void> {
+    await firstValueFrom(
+      this.getHttp()
+        .post(`${environment.apiUrl}${MOBILE_ACTIVITY_LOG_PATH}`, { events }, { headers })
+        .pipe(timeout(SEND_TIMEOUT_MS)),
+    );
+  }
+
+  /**
+   * Renvoie un lot refusé événement par événement et retire de la file ceux qui sont acceptés ou
+   * définitivement refusés. Une erreur 500 n'écarte un événement que si un autre est passé.
+   * @returns vrai si la file a avancé.
+   */
+  private async sendOneByOne(
+    events: MobileQueuedActivityEvent[],
+    headers: HttpHeaders,
+  ): Promise<boolean> {
+    const accepted: string[] = [];
+    const invalid: string[] = [];
+    const failed: string[] = [];
+    for (const event of events) {
+      try {
+        await this.send([event], headers);
+        accepted.push(event.eventId);
+      } catch (err) {
+        const status = err instanceof HttpErrorResponse ? err.status : 0;
+        if (INVALID_EVENT_STATUSES.includes(status)) {
+          invalid.push(event.eventId);
+        } else if (status === 500) {
+          failed.push(event.eventId);
+          if (accepted.length === 0 && failed.length >= MAX_FAILURES_WITHOUT_SUCCESS) {
+            break;
+          }
+        } else {
+          break;
+        }
+      }
+    }
+    const done = [...accepted, ...invalid, ...(accepted.length ? failed : [])];
+    await this.queueRepo.deleteByEventIds(done);
+    return done.length > 0;
   }
 
   private startTimer(): void {

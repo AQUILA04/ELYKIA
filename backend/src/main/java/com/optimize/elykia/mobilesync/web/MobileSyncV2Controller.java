@@ -87,10 +87,9 @@ public class MobileSyncV2Controller {
     @Operation(summary = "Push batch topologique idempotent (zéro id_mappings, résolution directe par sync_uid)")
     public ResponseEntity<Response> push(@Valid @RequestBody PushRequest request) {
         UserDetailsImpl user = requireCurrentUser();
+        PushResponse response;
         try {
-            PushResponse response = pushService.push(request, user.getUsername(), user.getAgencyId());
-            recordPushAudit(user, response);
-            return ResponseEntity.ok(ResponseUtil.successResponse(response, "Lot de mutations traité."));
+            response = pushService.push(request, user.getUsername(), user.getAgencyId());
         } catch (RuntimeException ex) {
             int count = request != null && request.mutations() != null ? request.mutations().size() : 0;
             mobileActivityLogService.recordServerEvent(
@@ -106,6 +105,8 @@ public class MobileSyncV2Controller {
             );
             throw ex;
         }
+        recordPushAudit(user, response);
+        return ResponseEntity.ok(ResponseUtil.successResponse(response, "Lot de mutations traité."));
     }
 
     private void recordPushAudit(UserDetailsImpl user, PushResponse response) {

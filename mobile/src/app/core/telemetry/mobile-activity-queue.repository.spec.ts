@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { MobileActivityQueueRepository } from './mobile-activity-queue.repository';
+import { MOBILE_ACTIVITY_QUEUE_MAX, MobileActivityQueueRepository } from './mobile-activity-queue.repository';
 import { DatabaseService } from '../services/database.service';
 import { MobileQueuedActivityEvent } from './mobile-activity-event.types';
 
@@ -64,5 +64,19 @@ describe('MobileActivityQueueRepository', () => {
 
     await repo.deleteByEventIds(['e-1']);
     expect(run).toHaveBeenCalledWith('DELETE FROM mobile_activity_queue WHERE event_id IN (?)', ['e-1']);
+  });
+
+  it('sacrifie la navigation et les erreurs avant les actions métier quand la file est pleine', async () => {
+    const dbService = { getDb: vi.fn().mockReturnValue(null) } as unknown as DatabaseService;
+    const repo = new MobileActivityQueueRepository(dbService);
+    await repo.enqueue('com001', makeEvent('metier', '2026-12-31T06:00:00Z'));
+    await repo.enqueue('com001', { ...makeEvent('ecran', '2026-12-31T06:01:00Z'), category: 'NAVIGATION' });
+    for (let i = 0; i < MOBILE_ACTIVITY_QUEUE_MAX - 1; i++) {
+      await repo.enqueue('com001', makeEvent(`m${i}`, '2026-12-31T07:00:00Z'));
+    }
+
+    const ids = (await repo.dequeueBatch('com001', MOBILE_ACTIVITY_QUEUE_MAX)).map((e) => e.eventId);
+    expect(ids).toContain('metier');
+    expect(ids).not.toContain('ecran');
   });
 });
