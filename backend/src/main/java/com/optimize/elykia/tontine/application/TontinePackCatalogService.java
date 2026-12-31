@@ -1,5 +1,6 @@
 package com.optimize.elykia.tontine.application;
 
+import com.optimize.common.securities.security.agency.AgencyContext;
 import com.optimize.common.entities.exception.CustomValidationException;
 import com.optimize.common.entities.exception.ResourceNotFoundException;
 import com.optimize.elykia.inventory.application.CatalogPackService;
@@ -494,9 +495,11 @@ public class TontinePackCatalogService {
                 }
                 Articles other = articlesRepository.findById(variantId)
                         .orElseThrow(() -> new ResourceNotFoundException("Article introuvable : " + variantId));
-                BigDecimal otherPrice = resolveTontineUnitPrice(other, pricingAgency);
-                assertSamePrice(slotLabel, article.getName(), unitPrice, other.getName(), otherPrice);
-                item.getVariants().add(variant(item, other, order++, otherPrice));
+                Long comparisonAgency = comparisonAgency(pricingAgency);
+                assertSamePrice(slotLabel,
+                        article.getName(), resolveTontineUnitPrice(article, comparisonAgency),
+                        other.getName(), resolveTontineUnitPrice(other, comparisonAgency));
+                item.getVariants().add(variant(item, other, order++, unitPrice));
             }
 
             builtItems.add(item);
@@ -570,7 +573,7 @@ public class TontinePackCatalogService {
                 Articles article = articlesRepository.findById(variant.getArticleId())
                         .orElseThrow(() -> new CustomValidationException(
                                 "L'article « " + variant.getArticleName() + " » n'existe plus."));
-                BigDecimal price = resolveTontineUnitPrice(article, pricingAgency);
+                BigDecimal price = resolveTontineUnitPrice(article, comparisonAgency(pricingAgency));
                 if (reference == null) {
                     reference = price;
                 } else {
@@ -579,6 +582,14 @@ public class TontinePackCatalogService {
                 }
             }
         }
+    }
+
+    /**
+     * Grille qui sert à comparer les variantes : celle de l'agence visée par l'offre, sinon celle de l'agence
+     * de travail. Les prix tontine se saisissent par agence : sans elle, on comparerait les prix de vente.
+     */
+    static Long comparisonAgency(Long pricingAgency) {
+        return pricingAgency != null ? pricingAgency : AgencyContext.getCurrentAgencyId();
     }
 
     BigDecimal resolveTontineUnitPrice(Articles article, Long agencyId) {

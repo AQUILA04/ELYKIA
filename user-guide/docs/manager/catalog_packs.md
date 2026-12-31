@@ -17,7 +17,7 @@ Les packs du catalogue sont des lots d’articles réutilisables. Ils se prépar
 2. Indiquez le code, le nom, éventuellement la catégorie et la description.
 3. Cochez au moins un usage.
 4. Ajoutez au moins **2 postes** (bouton **Ajouter un poste**). Chaque poste a un libellé (par exemple **Riz**), un article par défaut et une quantité.
-5. Pour proposer un choix sur un poste, ajoutez ses **autres articles** (variantes). Un article ne figure qu'une fois dans le pack. Les variantes doivent être au **même prix tontine** : un avertissement signale un écart, et l'offre ne pourra pas être publiée.
+5. Pour proposer un choix sur un poste, ajoutez ses **autres articles** (variantes). Un article ne figure qu'une fois dans le pack. Les variantes doivent être au **même prix tontine** : un avertissement signale un écart, et l'offre tontine sera refusée.
 6. Cliquez sur **Enregistrer le brouillon**.
 
 Un pack déjà actif peut être modifié : si la composition change, une nouvelle version est créée. Les offres déjà publiées gardent leur version.

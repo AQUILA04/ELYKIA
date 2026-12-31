@@ -18,7 +18,8 @@ class TontineCatalogPackPriceAdvisor implements CatalogPackPriceAdvisor {
     @Override
     public BigDecimal tontineUnitPrice(Long articleId) {
         return articlesRepository.findById(articleId)
-                .map(article -> packService.getObject().resolveTontineUnitPrice(article, null))
+                .map(article -> packService.getObject().resolveTontineUnitPrice(article,
+                        TontinePackCatalogService.comparisonAgency(null)))
                 .orElse(null);
     }
 }

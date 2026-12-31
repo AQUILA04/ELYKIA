@@ -58,8 +58,10 @@ public class TontinePackOfferService {
                         .orElseThrow(() -> new ResourceNotFoundException(
                                 "Article introuvable : " + variant.getArticleId()));
                 BigDecimal otherPrice = packService.resolveTontineUnitPrice(other, agencyId);
-                variants.add(new TontinePackDtos.OfferPreviewVariant(
-                        variant.getArticleName(), otherPrice, otherPrice.compareTo(unitPrice) == 0));
+                Long comparisonAgency = TontinePackCatalogService.comparisonAgency(agencyId);
+                boolean samePrice = packService.resolveTontineUnitPrice(other, comparisonAgency)
+                        .compareTo(packService.resolveTontineUnitPrice(article, comparisonAgency)) == 0;
+                variants.add(new TontinePackDtos.OfferPreviewVariant(variant.getArticleName(), otherPrice, samePrice));
             }
             lines.add(new TontinePackDtos.OfferPreviewLine(
                     item.getArticleName(), item.getQuantity(), unitPrice, amount, item.getSlotLabel(), variants));

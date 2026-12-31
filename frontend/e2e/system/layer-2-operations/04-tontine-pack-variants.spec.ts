@@ -42,7 +42,7 @@ test.describe('Layer 2 — Variantes d’articles des packs tontine @layer-2', (
     const res = await rawApi<{ id: number }>('/api/v1/tontines/members', {
       method: 'POST',
       token,
-      body: { clientId: client.id, sessionId, frequency: 'DAILY', amount: 1000, tontinePackId: packId, ...body },
+      body: { clientId: client.id, sessionId, frequency: 'DAILY', amount: 100, tontinePackId: packId, ...body },
     });
     expect([200, 201], `enroll failed: ${res.status} ${res.text}`).toContain(res.status);
     return { memberId: unwrapData<{ id: number }>(res.data).id, lastName: client.fullName.split(' ').slice(-1)[0]! };
@@ -56,7 +56,7 @@ test.describe('Layer 2 — Variantes d’articles des packs tontine @layer-2', (
     });
   }
 
-  async function createOffer(tag: string): Promise<{ catalogId: number; offerId: number }> {
+  async function createOffer(tag: string, expected = 201): Promise<{ catalogId: number; offerId: number }> {
     const draft = await rawApi<{ id: number }>('/api/v2/stock/packs', {
       method: 'POST',
       token,
@@ -79,8 +79,8 @@ test.describe('Layer 2 — Variantes d’articles des packs tontine @layer-2', (
       token,
       body: { tontineSessionId: sessionId, catalogPackId: catalogId, packPrice: PACK_PRICE, scopeAllAgencies: true },
     });
-    expect(offer.status, offer.text).toBe(201);
-    return { catalogId, offerId: unwrapData<{ id: number }>(offer.data).id };
+    expect(offer.status, offer.text).toBe(expected);
+    return { catalogId, offerId: expected === 201 ? unwrapData<{ id: number }>(offer.data).id : 0 };
   }
 
   test.beforeAll(async () => {
@@ -106,20 +106,19 @@ test.describe('Layer 2 — Variantes d’articles des packs tontine @layer-2', (
     sessionId = unwrapData<{ id: number }>(session.data).id;
   });
 
-  test('publication refusée tant que les variantes ne sont pas au même prix', async () => {
+  test('offre refusée tant que les variantes ne sont pas au même prix', async () => {
     for (const id of [main, other]) {
       await setPrice(id, UNIT_PRICE);
     }
     await setPrice(variant, UNIT_PRICE + 1000);
-    const refused = await createOffer(uniqueTag('KO'));
-    const publish = await rawApi(`/api/v2/tontine/packs/${refused.offerId}/publish`, { method: 'POST', token });
-    expect(publish.status, publish.text).toBe(400);
+    await createOffer(uniqueTag('KO'), 400);
 
     await setPrice(variant, UNIT_PRICE);
   });
 
   test('offre figée, défaut enregistré, personnalisation, commande puis verrou', async ({ page }) => {
-    const { catalogId, offerId } = await createOffer(uniqueTag('OK'));
+    const tag = uniqueTag('OK');
+    const { catalogId, offerId } = await createOffer(tag);
     packId = offerId;
     const publish = await rawApi(`/api/v2/tontine/packs/${packId}/publish`, { method: 'POST', token });
     expect(publish.ok, publish.text).toBe(true);
@@ -129,7 +128,7 @@ test.describe('Layer 2 — Variantes d’articles des packs tontine @layer-2', (
       method: 'PUT',
       token,
       body: {
-        code: `VAR-${uniqueTag('UP')}`,
+        code: `VAR-${tag}`,
         name: 'Pack modifié',
         usages: ['TONTINE'],
         items: [{ articleId: main, quantity: 2 }, { articleId: other, quantity: 1 }],
@@ -162,6 +161,7 @@ test.describe('Layer 2 — Variantes d’articles des packs tontine @layer-2', (
     });
 
     await new BasePage(page).navigateTo(`/tontine/members/${silent.memberId}`);
+    await page.getByRole('tab', { name: 'Packs' }).click();
     await page.getByTestId('e2e-pack-customize').first().click();
     await expect(page.getByTestId('e2e-pack-customize-dialog')).toBeVisible();
     await page.getByTestId(`e2e-pack-slot-${riceItemId}`).selectOption({ index: 1 });
