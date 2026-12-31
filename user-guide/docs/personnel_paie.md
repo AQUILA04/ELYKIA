@@ -28,7 +28,7 @@ Un avenant s'approuve à partir de sa date d'effet ; le contrat change alors tou
 
 ## 2. Barèmes de commissions et simulateur
 
-- **Barèmes versionnés (`/equipe/remuneration/scales`)** : paramétrage par poste métier (avec priorité d'un barème d'agence sur un barème global), date d'effet, taux en pourcentage ou forfait par opération, seuil minimal et plafond.
+- **Barèmes versionnés (`/equipe/remuneration/scales`)** : paramétrage par poste métier (avec priorité d'un barème d'agence sur un barème global), date d'effet, taux en pourcentage ou forfait par opération, seuil minimal, plafond et nombre de jours tolérés après l'échéance d'un crédit.
 - **Simulateur** : permet d'estimer la commission sans écriture en base à partir de volumes de vente à crédit, de recouvrement crédit et de collecte tontine.
 - **Gains quotidiens & contestations** : le gain du jour est calculé à partir des ventes validées et des mises enregistrées. Il n'y a plus de saisie manuelle des volumes. La clôture de la journée de caisse fige le gain du jour. La validation de campagne fige le mois, y compris un gain resté provisoire. Rouvrir la journée remet le gain en provisoire seulement s'il n'est pas déjà pris dans une campagne validée. Un collaborateur peut contester un gain depuis son espace personnel.
 
@@ -77,10 +77,29 @@ La dérogation suit le contrat : après un renouvellement, saisissez-la à nouve
 - Une annulation ou une mise arrivée après le gel de la journée ajoute une **ligne de correction** ; le bulletin déjà validé ne change pas. **Ne saisissez pas d'ajustement manuel pour une annulation** : la correction est automatique, un ajustement la compterait deux fois.
 - Une reprise plus forte que la paie du mois donne un net à 0 et le reste est retenu le mois suivant.
 
+### Barèmes par défaut des contrats
+
+À la mise à jour, l'application crée et active deux barèmes, sauf si un barème global est déjà actif pour le poste. Ils prennent effet le jour de la mise à jour.
+
+| Activité | Commercial | Chef de recouvrement |
+| --- | --- | --- |
+| Vente à crédit validée | 0,5 % | |
+| Recouvrement de crédit fait par la personne | 2 % | 0,25 % |
+| Part sur un encaissement du chef chez son client | 0,25 % | |
+| Encaissement d'un crédit échu depuis plus de 10 jours | rien | 0,25 % |
+| Collecte tontine | 1 % | |
+| Tontine payée en ligne par le client | 0,5 % | |
+| Carnet vendu (droit d'adhésion encaissé) | 50 F par carnet | |
+
+- Le retard se compte en jours après la date de fin prévue du crédit. Au dixième jour, l'encaissement est encore dans les délais.
+- Le chef n'est payé que sur les sommes qu'il encaisse lui-même.
+- Le salaire de base (30 000 F pour le commercial, 60 000 F pour le chef) se saisit dans le contrat de chaque personne.
+- Un barème d'agence actif remplace le barème global pour son agence.
+
 ### Commission du chef de recouvrement
 
-- Un encaissement fait par le chef de recouvrement compte pour **le chef**, pas pour le commercial : personne n'est payé deux fois sur la même somme.
-- Crédit dont l'échéance est dépassée : seul le taux « recouvrement de crédit échu » s'applique (20 000 à 2 % donnent 400, et non 400 + 200). Sans ce taux au barème, ou s'il est à zéro, le taux de recouvrement ordinaire s'applique.
+- Un encaissement fait par le chef de recouvrement compte pour **le chef**. Le commercial du client n'en reçoit une part que si son barème porte le taux « part sur encaissement du chef ».
+- Crédit dont l'échéance est dépassée, au-delà des jours tolérés par le barème : seul le taux « recouvrement de crédit échu » s'applique (20 000 à 2 % donnent 400, et non 400 + 200). Sans ce taux au barème, ou s'il est à zéro, le taux de recouvrement ordinaire s'applique.
 - La commission est acquise quand le commercial verse la somme à la caisse.
 - Un barème porte un seul taux par activité.
 

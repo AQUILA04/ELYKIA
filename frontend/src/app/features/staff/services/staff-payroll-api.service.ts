@@ -112,6 +112,7 @@ export class StaffPayrollApiService {
     name: string;
     jobRoleCode: string;
     effectiveFrom: string;
+    lateGraceDays?: number | null;
     rules: PayrollScaleRule[];
   }): Observable<PayrollRoleScale> {
     return this.http.post<PayrollRoleScale>(`${this.payrollBase}/scales`, payload);

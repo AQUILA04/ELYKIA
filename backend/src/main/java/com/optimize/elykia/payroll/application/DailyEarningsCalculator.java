@@ -35,6 +35,7 @@ import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -166,46 +167,63 @@ public class DailyEarningsCalculator {
         return dailyEarningRepository.save(earning);
     }
 
+    /** Délai de tolérance du barème applicable au collaborateur ce jour-là, s'il en fixe un. */
+    public Optional<Integer> lateGraceDays(StaffMember member, LocalDate day) {
+        return effectiveScale(member, day).map(PayrollRoleScale::getLateGraceDays);
+    }
+
     /**
-     * Sans taux « recouvrement en retard » au barème ni au contrat, l'encaissement d'un crédit échu
-     * compte comme un recouvrement ordinaire : il n'est jamais perdu ni compté deux fois.
+     * Sans taux propre au barème ni au contrat, un crédit échu encaissé par le chef compte comme un
+     * recouvrement ordinaire, et une cotisation payée en ligne comme une collecte ordinaire : le montant
+     * n'est jamais perdu ni compté deux fois.
      */
-    private ComputeDailyEarningCommand withEffectiveActivities(StaffMember member, ComputeDailyEarningCommand cmd) {
+    ComputeDailyEarningCommand withEffectiveActivities(StaffMember member, ComputeDailyEarningCommand cmd) {
+        ComputeDailyEarningCommand merged = mergeIfNoRate(member, cmd,
+                PayrollActivityType.RM_LATE_RECOVERY, PayrollActivityType.CREDIT_RECOVERY);
+        return mergeIfNoRate(member, merged,
+                PayrollActivityType.TONTINE_ONLINE, PayrollActivityType.TONTINE_COLLECTION);
+    }
+
+    private ComputeDailyEarningCommand mergeIfNoRate(StaffMember member, ComputeDailyEarningCommand cmd,
+                                                     PayrollActivityType specific, PayrollActivityType ordinary) {
         Map<PayrollActivityType, BigDecimal> volumes = cmd.activityVolumes();
-        if (volumes == null || !volumes.containsKey(PayrollActivityType.RM_LATE_RECOVERY)
-                || hasLateRate(member, cmd.businessDate())) {
+        if (volumes == null || !volumes.containsKey(specific) || hasRate(member, cmd.businessDate(), specific)) {
             return cmd;
         }
         Map<PayrollActivityType, BigDecimal> merged = new EnumMap<>(volumes);
-        merged.merge(PayrollActivityType.CREDIT_RECOVERY,
-                merged.remove(PayrollActivityType.RM_LATE_RECOVERY), BigDecimal::add);
+        merged.merge(ordinary, merged.remove(specific), BigDecimal::add);
         Map<PayrollActivityType, Integer> counts = null;
         if (cmd.operationCounts() != null) {
             counts = new EnumMap<>(PayrollActivityType.class);
             counts.putAll(cmd.operationCounts());
-            Integer late = counts.remove(PayrollActivityType.RM_LATE_RECOVERY);
-            if (late != null) {
-                counts.merge(PayrollActivityType.CREDIT_RECOVERY, late, Integer::sum);
+            Integer moved = counts.remove(specific);
+            if (moved != null) {
+                counts.merge(ordinary, moved, Integer::sum);
             }
         }
         return new ComputeDailyEarningCommand(cmd.staffMemberId(), cmd.businessDate(), cmd.commercialUsername(),
                 cmd.sourceReference(), merged, counts);
     }
 
-    private boolean hasLateRate(StaffMember member, LocalDate day) {
+    private Optional<PayrollRoleScale> effectiveScale(StaffMember member, LocalDate day) {
         StaffContract contract = staffDirectoryService.getActiveContract(member.getId());
         String roleCode = contract != null ? contract.getJobRoleCode() : member.getJobRoleCode();
-        PayrollScaleRule rule = commissionScaleService.resolveEffectiveScale(roleCode, member.getAgencyId(), day)
+        return commissionScaleService.resolveEffectiveScale(roleCode, member.getAgencyId(), day);
+    }
+
+    private boolean hasRate(StaffMember member, LocalDate day, PayrollActivityType type) {
+        PayrollScaleRule rule = effectiveScale(member, day)
                 .flatMap(scale -> scale.getRules().stream()
-                        .filter(r -> r.isActive() && r.getActivityType() == PayrollActivityType.RM_LATE_RECOVERY)
+                        .filter(r -> r.isActive() && r.getActivityType() == type)
                         .findFirst())
                 .orElse(null);
         if (rule == null) {
             return false;
         }
+        StaffContract contract = staffDirectoryService.getActiveContract(member.getId());
         PayrollContractRateOverride override = contract == null ? null
                 : commissionScaleService.activeOverrides(contract.getId(), day).stream()
-                        .filter(o -> o.getActivityType() == PayrollActivityType.RM_LATE_RECOVERY)
+                        .filter(o -> o.getActivityType() == type)
                         .findFirst().orElse(null);
         // Un barème au forfait garde sa ligne ; au pourcentage il faut un taux non nul.
         BigDecimal rate = override != null && override.getOverrideRate() != null

@@ -11,6 +11,16 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ## Backend
 
+### [2.63.0] - 2026-12-31
+
+#### Ajouté
+- **Paie —** barèmes par défaut des contrats commercial et chef de recouvrement, actifs s'il n'existe pas déjà de barème global pour le poste (migration V176).
+- **Paie —** commissions sur la part du commercial quand le chef encaisse, sur la tontine payée en ligne et sur les carnets vendus.
+- **Paie —** un barème peut fixer des jours tolérés après l'échéance : au-delà, le commercial ne touche rien et le chef passe au taux « crédit échu ».
+
+#### Corrigé
+- **Paie —** le simulateur ne compte plus un forfait quand le volume saisi est nul.
+
 ### [2.62.2] - 2026-12-31
 
 #### Corrigé
@@ -214,6 +224,11 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 - `createPack`, `updatePack` et `duplicatePack` (composition libre), à retirer après la mise en production.
 
 ## Frontend
+
+### [3.42.0] - 2026-12-31
+
+#### Ajouté
+- **Barèmes —** saisie des taux « tontine en ligne » et « part sur encaissement du chef », du montant par carnet et des jours tolérés.
 
 ### [3.41.1] - 2026-12-30
 

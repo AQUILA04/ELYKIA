@@ -26,6 +26,8 @@ import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -65,10 +67,9 @@ class DailyEarningsVolumeServiceTest {
         when(saleVolumes.creditSales(any(), eq(day)))
                 .thenReturn(new PayrollSaleVolumeApi.Volume(new BigDecimal("100000"), 1));
         when(saleVolumes.cashSales(any(), eq(day))).thenReturn(PayrollSaleVolumeApi.Volume.zero());
-        when(saleVolumes.creditRecoveries(any(), eq(day))).thenReturn(PayrollSaleVolumeApi.Volume.zero());
+        stubNoRecovery(day);
+        stubNoOnlineNorFee(day);
         when(tontineVolumes.collections(any(), eq(day))).thenReturn(PayrollTontineVolumeApi.Volume.zero());
-        when(saleVolumes.recoveryManagerCollections(any(), eq(day), org.mockito.ArgumentMatchers.anyBoolean()))
-                .thenReturn(PayrollSaleVolumeApi.Volume.zero());
         PayrollDailyEarning saved = new PayrollDailyEarning();
         saved.setGrossVariable(new BigDecimal("2000.00"));
         when(calculator.computeForDay(any())).thenReturn(saved);
@@ -111,9 +112,10 @@ class DailyEarningsVolumeServiceTest {
         when(staffMemberRepository.findByUserId(7L)).thenReturn(Optional.of(staff));
         when(userRepository.findById(7L)).thenReturn(Optional.of(user));
         when(dailyEarningRepository.findForPendingRefresh(eq(3L), any())).thenReturn(List.of(earning));
-        when(saleVolumes.creditRecoveries(any(), eq(day))).thenReturn(PayrollSaleVolumeApi.Volume.zero());
-        when(saleVolumes.recoveryManagerCollections(any(), eq(day), org.mockito.ArgumentMatchers.anyBoolean()))
-                .thenReturn(PayrollSaleVolumeApi.Volume.zero());
+        stubNoRecovery(day);
+        stubNoOnlineNorFee(day);
+        when(saleVolumes.creditSales(any(), eq(day))).thenReturn(PayrollSaleVolumeApi.Volume.zero());
+        when(saleVolumes.cashSales(any(), eq(day))).thenReturn(PayrollSaleVolumeApi.Volume.zero());
         when(tontineVolumes.collections(any(), eq(day))).thenReturn(
                 new PayrollTontineVolumeApi.Volume(new BigDecimal("10000"), 1, List.of(piece)));
         when(depositCoverage.undepositedShares(any()))
@@ -127,6 +129,18 @@ class DailyEarningsVolumeServiceTest {
         service.refreshPending("com01", day);
         assertThat(earning.getPendingAmount()).isEqualByComparingTo("0");
         assertThat(line.getPayableAmount()).isEqualByComparingTo("100");
+    }
+
+    private void stubNoRecovery(LocalDate day) {
+        when(saleVolumes.creditRecoveries(any(), eq(day), any())).thenReturn(PayrollSaleVolumeApi.Volume.zero());
+        when(saleVolumes.recoveryManagerCollections(any(), eq(day), anyBoolean(), anyInt()))
+                .thenReturn(PayrollSaleVolumeApi.Volume.zero());
+        when(saleVolumes.sharedRecoveries(any(), eq(day), anyInt())).thenReturn(PayrollSaleVolumeApi.Volume.zero());
+    }
+
+    private void stubNoOnlineNorFee(LocalDate day) {
+        when(tontineVolumes.onlineCollections(any(), eq(day))).thenReturn(PayrollTontineVolumeApi.Volume.zero());
+        when(tontineVolumes.membershipFees(any(), eq(day))).thenReturn(PayrollTontineVolumeApi.Volume.zero());
     }
 
     private static User user(String username, Long id) {

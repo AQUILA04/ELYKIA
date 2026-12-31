@@ -11,6 +11,9 @@ const ACTIVITY_LABELS: Record<PayrollActivityType, string> = {
   CREDIT_RECOVERY: 'Recouvrement crédit',
   RM_LATE_RECOVERY: 'Recouvrement de crédit échu',
   TONTINE_COLLECTION: 'Collecte tontine',
+  RM_SHARED_RECOVERY: 'Part sur encaissement du chef',
+  TONTINE_ONLINE: 'Tontine payée en ligne',
+  MEMBERSHIP_FEE: 'Carnet vendu (adhésion)',
   FIXED_BONUS: 'Prime fixe',
 };
 
