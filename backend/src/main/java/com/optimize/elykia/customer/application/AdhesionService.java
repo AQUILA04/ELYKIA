@@ -22,6 +22,7 @@ import com.optimize.elykia.customer.domain.AdhesionType;
 import com.optimize.elykia.sale.domain.CreditPurpose;
 import com.optimize.elykia.shared.domain.OperationType;
 import com.optimize.elykia.customer.api.AdhesionCashEvent;
+import com.optimize.elykia.customer.api.ClientBookletSoldEvent;
 import com.optimize.elykia.customer.infrastructure.persistence.AdhesionBalanceMovementRepository;
 import com.optimize.elykia.customer.infrastructure.persistence.ClientAdhesionRepository;
 import com.optimize.elykia.sale.api.AdhesionCreditPort;
@@ -184,9 +185,11 @@ public class AdhesionService implements AdhesionCreditPort {
             clientService.markBusinessCreditAuthorizedFromAdhesion(clientId, performedBy);
         }
         syncAccountBalance(clientId);
+        String reference = "client-adhesion:" + adhesion.getId();
+        markBookletSold(adhesion, client, "adhesion:" + reference);
         if (publishCash) {
             publishCash(client, fee, cashType(type), "Adhésion " + label(type),
-                    "Encaissement adhésion " + label(type));
+                    "Encaissement adhésion " + label(type), reference);
         }
     }
 
@@ -204,17 +207,19 @@ public class AdhesionService implements AdhesionCreditPort {
             throw new CustomValidationException("Cette adhésion ne peut pas être rechargée.");
         }
         adhesion.setBalance(adhesion.getBalance() + amount);
+        String reference = java.util.UUID.randomUUID().toString();
         if (adhesion.getStatus() == AdhesionStatus.PENDING && adhesion.getBalance() + 0 >= feeFor(type)) {
             adhesion.setStatus(AdhesionStatus.ACTIVE);
             adhesion.setActivatedAt(LocalDateTime.now());
             adhesion.setActivatedBy(performedBy);
+            markBookletSold(adhesion, client, "adhesion:" + reference);
         }
         adhesionRepository.save(adhesion);
         recordMovement(adhesion, amount, AdhesionMovementType.TOP_UP, "Ajout au solde " + label(type));
         syncAccountBalance(clientId);
         if (publishCash) {
             publishCash(client, amount, OperationType.ADHESION_TOP_UP, "Recharge adhésion",
-                    "Ajout au solde " + label(type));
+                    "Ajout au solde " + label(type), reference);
         }
     }
 
@@ -238,6 +243,9 @@ public class AdhesionService implements AdhesionCreditPort {
         if (adhesion.getStatus() == AdhesionStatus.ACTIVE) {
             adhesion.setActivatedAt(LocalDateTime.now());
             adhesion.setActivatedBy("system");
+        }
+        if (adhesion.getStatus() == AdhesionStatus.ACTIVE) {
+            markBookletSold(adhesion, client, "new-account:" + client.getAccount().getAccountNumber());
         }
         adhesionRepository.save(adhesion);
         recordMovement(adhesion, adhesion.getBalance(), AdhesionMovementType.OPENING,
@@ -355,13 +363,28 @@ public class AdhesionService implements AdhesionCreditPort {
         }
     }
 
-    private void publishCash(Client client, double amount, OperationType type, String label, String description) {
+    /** Une adhésion payée est un carnet vendu, compté une seule fois. */
+    private void markBookletSold(ClientAdhesion adhesion, Client client, String cashKey) {
+        if (adhesion.getBookletSoldOn() != null || !StringUtils.hasText(client.getCollector())) {
+            return;
+        }
+        adhesion.setBookletCommercialUsername(client.getCollector());
+        adhesion.setBookletSoldOn(adhesion.getActivatedAt().toLocalDate());
+        adhesion.setBookletCashKey(cashKey);
+        adhesionRepository.save(adhesion);
+        if (eventPublisher != null) {
+            eventPublisher.publishEvent(new ClientBookletSoldEvent(
+                    this, adhesion.getBookletCommercialUsername(), adhesion.getBookletSoldOn()));
+        }
+    }
+
+    private void publishCash(Client client, double amount, OperationType type, String label, String description,
+                             String reference) {
         if (amount <= 0 || eventPublisher == null || !StringUtils.hasText(client.getCollector())) {
             return;
         }
         eventPublisher.publishEvent(new AdhesionCashEvent(
-                this, client.getCollector(), amount, type, label, description,
-                java.util.UUID.randomUUID().toString()));
+                this, client.getCollector(), amount, type, label, description, reference));
     }
 
     private OperationType cashType(AdhesionType type) {

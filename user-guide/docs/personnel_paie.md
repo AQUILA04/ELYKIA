@@ -89,10 +89,11 @@ La dérogation suit le contrat : après un renouvellement, saisissez-la à nouve
 | Encaissement d'un crédit échu depuis plus de 10 jours | rien | 0,25 % |
 | Collecte tontine | 1 % | |
 | Tontine payée en ligne par le client | 0,5 % | |
-| Carnet vendu (droit d'adhésion encaissé) | 50 F par carnet | |
+| Carnet vendu (adhésion crédit ou tontine payée) | 50 F par carnet | |
 
 - Le retard se compte en jours après la date de fin prévue du crédit. Au dixième jour, l'encaissement est encore dans les délais.
 - Le chef n'est payé que sur les sommes qu'il encaisse lui-même.
+- Un carnet de crédit est compté à l'ouverture d'un compte avec le droit d'adhésion, à la souscription d'une adhésion (guichet ou espace client), ou quand une recharge active une adhésion en attente. Une adhésion offerte et une simple recharge ne comptent pas. Le carnet reste au commercial du client le jour de la vente.
 - Le salaire de base (30 000 F pour le commercial, 60 000 F pour le chef) se saisit dans le contrat de chaque personne.
 - Un barème d'agence actif remplace le barème global pour son agence.
 

@@ -10,6 +10,7 @@
                 "finance",
                 "sale",
                 "tontine",
+                "customer :: api",
                 "carnet",
                 "commercialstock :: api",
                 "notification :: api"

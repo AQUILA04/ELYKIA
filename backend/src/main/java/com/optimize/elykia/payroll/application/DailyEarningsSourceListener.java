@@ -1,5 +1,6 @@
 package com.optimize.elykia.payroll.application;
 
+import com.optimize.elykia.customer.api.ClientBookletSoldEvent;
 import com.optimize.elykia.finance.event.CashDepositChangedEvent;
 import com.optimize.elykia.sale.api.PayrollSaleVolumeApi;
 import com.optimize.elykia.sale.event.CreditCollectionCancelledEvent;
@@ -78,6 +79,11 @@ public class DailyEarningsSourceListener {
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
     public void onMembershipFee(TontineMembershipFeeCashEvent event) {
         recompute(event.getCollector(), event.getBusinessDate(), "ADHESION-" + event.getPaymentId());
+    }
+
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
+    public void onClientBookletSold(ClientBookletSoldEvent event) {
+        recompute(event.getCommercialUsername(), event.getBusinessDate(), "CARNET");
     }
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)

@@ -3,6 +3,7 @@ package com.optimize.elykia.payroll.application;
 import com.optimize.common.entities.enums.State;
 import com.optimize.common.securities.models.User;
 import com.optimize.common.securities.repository.UserRepository;
+import com.optimize.elykia.customer.api.PayrollBookletVolumeApi;
 import com.optimize.elykia.finance.api.CashDepositCoveragePort;
 import com.optimize.elykia.organization.domain.CommercialAccountAssignment;
 import com.optimize.elykia.organization.domain.StaffMember;
@@ -48,6 +49,7 @@ public class DailyEarningsVolumeService {
     private final UserRepository userRepository;
     private final PayrollSaleVolumeApi saleVolumes;
     private final PayrollTontineVolumeApi tontineVolumes;
+    private final PayrollBookletVolumeApi bookletVolumes;
     private final DailyEarningsCalculator calculator;
     private final PayrollDailyEarningRepository dailyEarningRepository;
     private final CashDepositCoveragePort depositCoverage;
@@ -168,8 +170,16 @@ public class DailyEarningsVolumeService {
         found.put(PayrollActivityType.TONTINE_ONLINE,
                 asVolume(online.pieces(), online.amount(), online.operationCount()));
         PayrollTontineVolumeApi.Volume fees = tontineVolumes.membershipFees(usernames, day);
-        found.put(PayrollActivityType.MEMBERSHIP_FEE,
-                asVolume(fees.pieces(), fees.amount(), fees.operationCount()));
+        // Un carnet, qu'il ouvre une adhésion tontine ou une adhésion crédit.
+        List<PayrollSaleVolumeApi.Piece> booklets = bookletVolumes.booklets(usernames, day).stream()
+                .map(piece -> new PayrollSaleVolumeApi.Piece(piece.ledgerKey(), piece.amount()))
+                .toList();
+        found.put(PayrollActivityType.MEMBERSHIP_FEE, sum(
+                asVolume(fees.pieces(), fees.amount(), fees.operationCount()),
+                new PayrollSaleVolumeApi.Volume(
+                        booklets.stream().map(PayrollSaleVolumeApi.Piece::amount)
+                                .reduce(BigDecimal.ZERO, BigDecimal::add),
+                        booklets.size(), booklets)));
         return found;
     }
 

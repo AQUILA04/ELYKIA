@@ -1,5 +1,7 @@
 package com.optimize.elykia.integration;
 
+import com.optimize.elykia.customer.api.PayrollBookletVolumeApi;
+import com.optimize.elykia.customer.application.PayrollBookletVolumeService;
 import com.optimize.elykia.sale.api.PayrollSaleVolumeApi;
 import com.optimize.elykia.sale.application.PayrollSaleVolumeService;
 import com.optimize.elykia.tontine.api.PayrollTontineVolumeApi;
@@ -93,6 +95,13 @@ class PayrollContractScalesIntegrationTest extends IntegrationTestSupport {
                        (2, 1, 200, 'STAFF', 'STAFF_CASH', 'REFUNDED', 'com01', :day, NOW())
                 """).param("day", DAY).update();
 
+        jdbc.sql("""
+                INSERT INTO client_adhesion (reg_user_id, date_reg, visibility, client_id, adhesion_type, status,
+                    adhesion_fee, source, booklet_commercial_username, booklet_sold_on, booklet_cash_key)
+                VALUES ('test', NOW(), 'ENABLED', 1, 'PERSONAL', 'ACTIVE', 500, 'COUNTER', 'com01', :day, 'new-account:A1'),
+                       ('test', NOW(), 'ENABLED', 2, 'PERSONAL', 'ACTIVE', 0, 'MIGRATION', NULL, NULL, NULL)
+                """).param("day", DAY).update();
+
         LocalContainerEntityManagerFactoryBean factory = new LocalContainerEntityManagerFactoryBean();
         factory.setDataSource(dataSource);
         factory.setPackagesToScan("com.optimize.elykia.sale.api");
@@ -103,6 +112,8 @@ class PayrollContractScalesIntegrationTest extends IntegrationTestSupport {
             PayrollTontineVolumeApi tontine = new PayrollTontineVolumeService();
             ReflectionTestUtils.setField(sales, "entityManager", entityManager);
             ReflectionTestUtils.setField(tontine, "entityManager", entityManager);
+            PayrollBookletVolumeApi booklets = new PayrollBookletVolumeService();
+            ReflectionTestUtils.setField(booklets, "entityManager", entityManager);
             List<String> commercial = List.of("com01");
             List<String> chef = List.of("chef01");
 
@@ -115,6 +126,8 @@ class PayrollContractScalesIntegrationTest extends IntegrationTestSupport {
             assertThat(tontine.collections(commercial, DAY).amount()).isEqualByComparingTo("1300");
             assertThat(tontine.onlineCollections(commercial, DAY).amount()).isEqualByComparingTo("800");
             assertThat(tontine.membershipFees(commercial, DAY).operationCount()).isEqualTo(1);
+            assertThat(booklets.booklets(commercial, DAY)).singleElement()
+                    .satisfies(piece -> assertThat(piece.ledgerKey()).isEqualTo("new-account:A1"));
         }
     }
 

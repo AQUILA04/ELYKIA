@@ -41,6 +41,7 @@ class DailyEarningsVolumeServiceTest {
     @Mock private UserRepository userRepository;
     @Mock private PayrollSaleVolumeApi saleVolumes;
     @Mock private PayrollTontineVolumeApi tontineVolumes;
+    @Mock private com.optimize.elykia.customer.api.PayrollBookletVolumeApi bookletVolumes;
     @Mock private DailyEarningsCalculator calculator;
     @Mock private PayrollDailyEarningRepository dailyEarningRepository;
     @Mock private com.optimize.elykia.finance.api.CashDepositCoveragePort depositCoverage;
@@ -51,7 +52,7 @@ class DailyEarningsVolumeServiceTest {
     void setUp() {
         service = new DailyEarningsVolumeService(
                 staffMemberRepository, assignmentRepository, userRepository,
-                saleVolumes, tontineVolumes, calculator, dailyEarningRepository, depositCoverage);
+                saleVolumes, tontineVolumes, bookletVolumes, calculator, dailyEarningRepository, depositCoverage);
     }
 
     @Test

@@ -5,6 +5,14 @@ ALTER TABLE public.payroll_role_scale
 ALTER TABLE public.payroll_role_scale DROP CONSTRAINT IF EXISTS chk_payroll_scale_grace;
 ALTER TABLE public.payroll_role_scale ADD CONSTRAINT chk_payroll_scale_grace CHECK (late_grace_days >= 0);
 
+-- Carnet vendu à un client à crédit : commercial et jour figés à la vente, sans reprise de l'existant.
+ALTER TABLE public.client_adhesion
+    ADD COLUMN IF NOT EXISTS booklet_commercial_username VARCHAR(120),
+    ADD COLUMN IF NOT EXISTS booklet_sold_on DATE,
+    ADD COLUMN IF NOT EXISTS booklet_cash_key VARCHAR(200);
+CREATE INDEX IF NOT EXISTS idx_client_adhesion_booklet
+    ON public.client_adhesion (booklet_sold_on) WHERE booklet_sold_on IS NOT NULL;
+
 ALTER TABLE public.payroll_scale_rule DROP CONSTRAINT IF EXISTS chk_payroll_rule_activity;
 ALTER TABLE public.payroll_scale_rule ADD CONSTRAINT chk_payroll_rule_activity CHECK (
     activity_type IN ('CREDIT_RECOVERY', 'TONTINE_COLLECTION', 'CASH_SALE', 'CREDIT_SALE', 'FIXED_BONUS',

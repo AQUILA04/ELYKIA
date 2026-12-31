@@ -107,6 +107,12 @@ class AdhesionServiceSubscribeTest {
                 && a.isFeeWaived()
                 && a.getSource() == AdhesionSource.BUSINESS_UNLOCK));
         verify(clientService).markBusinessCreditAuthorizedFromAdhesion(7L, "ges");
+        // Un seul carnet vendu : les adhésions offertes n'en comptent pas.
+        assertEquals("com001", business.getBookletCommercialUsername());
+        assertEquals(List.of(business), saved.stream()
+                .filter(a -> a.getBookletSoldOn() != null)
+                .distinct()
+                .toList());
     }
 
     private Client clientWithActiveAccount() {

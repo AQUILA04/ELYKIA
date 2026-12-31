@@ -57,6 +57,16 @@ public class ClientAdhesion extends BaseEntity<String> {
     @Column(name = "activated_by")
     private String activatedBy;
 
+    /** Commercial crédité du carnet ; vide pour une adhésion offerte, reprise ou antérieure au suivi. */
+    @Column(name = "booklet_commercial_username", length = 120)
+    private String bookletCommercialUsername;
+
+    @Column(name = "booklet_sold_on")
+    private java.time.LocalDate bookletSoldOn;
+
+    @Column(name = "booklet_cash_key", length = 200)
+    private String bookletCashKey;
+
     @Column(name = "closed_at")
     private LocalDateTime closedAt;
 

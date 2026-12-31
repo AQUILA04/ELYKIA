@@ -15,7 +15,7 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 #### Ajouté
 - **Paie —** barèmes par défaut des contrats commercial et chef de recouvrement, actifs s'il n'existe pas déjà de barème global pour le poste (migration V176).
-- **Paie —** commissions sur la part du commercial quand le chef encaisse, sur la tontine payée en ligne et sur les carnets vendus.
+- **Paie —** commissions sur la part du commercial quand le chef encaisse, sur la tontine payée en ligne et sur les carnets vendus (adhésions crédit et tontine).
 - **Paie —** un barème peut fixer des jours tolérés après l'échéance : au-delà, le commercial ne touche rien et le chef passe au taux « crédit échu ».
 
 #### Corrigé
