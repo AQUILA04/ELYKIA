@@ -667,9 +667,11 @@ public class MobileSyncHydratorService {
             jdbc.sql("""
                     SELECT pi.id, pi.sync_uid, pi.pack_id, pi.article_id, a.sync_uid AS article_uid,
                            a.name AS article_name, pi.quantity, pi.tontine_unit_price,
-                           pi.retail_line_amount, pi.allocated_line_amount
+                           pi.retail_line_amount, pi.allocated_line_amount, pi.slot_label,
+                           d.id AS default_id, d.sync_uid AS default_uid
                     FROM public.tontine_pack_item pi
                     JOIN public.articles a ON a.id = pi.article_id
+                    JOIN public.articles d ON d.id = COALESCE(pi.default_article_id, pi.article_id)
                     WHERE pi.pack_id = ANY(:packIds)
                     ORDER BY pi.id ASC
                     """)
@@ -677,6 +679,11 @@ public class MobileSyncHydratorService {
                     .query((rs, rowNum) -> {
                         Map<String, Object> item = new LinkedHashMap<>();
                         item.put("uid", rs.getObject("sync_uid", UUID.class).toString());
+                        item.put("serverId", rs.getLong("id"));
+                        item.put("slotLabel", rs.getString("slot_label") != null
+                                ? rs.getString("slot_label") : rs.getString("article_name"));
+                        item.put("defaultArticleUid", rs.getObject("default_uid", UUID.class).toString());
+                        item.put("defaultArticleServerId", rs.getLong("default_id"));
                         item.put("articleUid", rs.getObject("article_uid", UUID.class).toString());
                         item.put("articleServerId", rs.getLong("article_id"));
                         item.put("articleName", rs.getString("article_name"));
@@ -687,11 +694,68 @@ public class MobileSyncHydratorService {
                         itemsByPack.computeIfAbsent(rs.getLong("pack_id"), k -> new ArrayList<>()).add(item);
                         return item;
                     }).list();
+            addPackVariants(itemsByPack.values().stream().flatMap(List::stream).toList(), packIds);
             for (SyncRecord rec : packs) {
                 rec.payload().put("items", itemsByPack.getOrDefault(rec.serverId(), List.of()));
             }
         }
         return packs;
+    }
+
+    /** Articles au choix de chaque poste, au même prix tontine : aucun coût ni marge. */
+    private void addPackVariants(List<Map<String, Object>> items, Long[] packIds) {
+        Map<Long, List<Map<String, Object>>> byItem = new LinkedHashMap<>();
+        jdbc.sql("""
+                SELECT v.tontine_pack_item_id, v.article_id, a.sync_uid AS article_uid, v.article_name,
+                       v.sort_order, v.tontine_unit_price
+                FROM public.tontine_pack_item_variant v
+                JOIN public.tontine_pack_item pi ON pi.id = v.tontine_pack_item_id
+                JOIN public.articles a ON a.id = v.article_id
+                WHERE pi.pack_id = ANY(:packIds)
+                ORDER BY v.sort_order, v.id
+                """)
+                .param("packIds", packIds)
+                .query(rs -> {
+                    Map<String, Object> variant = new LinkedHashMap<>();
+                    variant.put("articleUid", rs.getObject("article_uid", UUID.class).toString());
+                    variant.put("articleServerId", rs.getLong("article_id"));
+                    variant.put("articleName", rs.getString("article_name"));
+                    variant.put("sortOrder", rs.getInt("sort_order"));
+                    variant.put("tontineUnitPrice", rs.getBigDecimal("tontine_unit_price"));
+                    byItem.computeIfAbsent(rs.getLong("tontine_pack_item_id"), id -> new ArrayList<>()).add(variant);
+                });
+        items.forEach(item -> item.put("variants", byItem.getOrDefault((Long) item.get("serverId"), List.of())));
+    }
+
+    /** Article retenu pour chaque poste des packs suivis. */
+    private void addPackChoices(Map<Long, List<Map<String, Object>>> packsByMember, Long[] memberIds) {
+        Map<String, List<Map<String, Object>>> byMemberPack = new LinkedHashMap<>();
+        jdbc.sql("""
+                SELECT mp.tontine_member_id, mp.pack_id, pi.id AS item_id, pi.sync_uid AS item_uid, pi.slot_label,
+                       c.chosen_article_id, a.sync_uid AS article_uid, c.chosen_article_name, c.customized
+                FROM public.tontine_member_pack_choice c
+                JOIN public.tontine_member_pack mp ON mp.id = c.tontine_member_pack_id
+                JOIN public.tontine_pack_item pi ON pi.id = c.tontine_pack_item_id
+                JOIN public.articles a ON a.id = c.chosen_article_id
+                WHERE mp.ended_at IS NULL AND mp.tontine_member_id = ANY(:memberIds)
+                ORDER BY pi.id
+                """)
+                .param("memberIds", memberIds)
+                .query(rs -> {
+                    Map<String, Object> choice = new LinkedHashMap<>();
+                    choice.put("packItemUid", rs.getObject("item_uid", UUID.class).toString());
+                    choice.put("packItemServerId", rs.getLong("item_id"));
+                    choice.put("slotLabel", rs.getString("slot_label") != null
+                            ? rs.getString("slot_label") : rs.getString("chosen_article_name"));
+                    choice.put("articleUid", rs.getObject("article_uid", UUID.class).toString());
+                    choice.put("articleServerId", rs.getLong("chosen_article_id"));
+                    choice.put("articleName", rs.getString("chosen_article_name"));
+                    choice.put("customized", rs.getBoolean("customized"));
+                    byMemberPack.computeIfAbsent(rs.getLong("tontine_member_id") + ":" + rs.getLong("pack_id"),
+                            key -> new ArrayList<>()).add(choice);
+                });
+        packsByMember.forEach((memberId, packs) -> packs.forEach(pack -> pack.put("choices",
+                byMemberPack.getOrDefault(memberId + ":" + pack.get("packServerId"), List.of()))));
     }
 
     private List<SyncRecord> loadTontineMembers(Collection<UUID> uids, String commercialUsername, long afterId, int limit, long seq) {
@@ -783,6 +847,9 @@ public class MobileSyncHydratorService {
                     pack.put("dailyStake", rs.getBigDecimal("daily_stake"));
                     packsByMember.computeIfAbsent(rs.getLong("tontine_member_id"), id -> new ArrayList<>()).add(pack);
                 });
+        if (!packsByMember.isEmpty()) {
+            addPackChoices(packsByMember, members.stream().map(SyncRecord::serverId).toArray(Long[]::new));
+        }
         members.forEach(member -> member.payload()
                 .put("packs", packsByMember.getOrDefault(member.serverId(), List.of())));
     }

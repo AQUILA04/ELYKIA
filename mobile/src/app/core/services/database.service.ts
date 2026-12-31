@@ -125,7 +125,7 @@ export class DatabaseService {
     // 2. Migrations incrémentielles (natif uniquement).
     // Sur le web, createTables() porte le schéma complet ; on aligne user_version sans rejouer les ALTER.
     const currentVersion = await this.db.getVersion();
-    const targetVersion = 73; // v73 : file locale SQLite mobile_activity_queue pour l'audit d'activité mobile.
+    const targetVersion = 74; // v73 : postes et articles au choix des packs ; v74 : file locale mobile_activity_queue (audit).
     const dbVersion = currentVersion.version ?? 2;
 
     console.log('=== DATABASE VERSION CHECK ===');
@@ -703,8 +703,8 @@ export class DatabaseService {
 
         -- Tables des packs tontine publiés hors ligne (v48)
         CREATE TABLE IF NOT EXISTS tontine_packs (
-            id INTEGER PRIMARY KEY,
-            tontineSessionId INTEGER NOT NULL,
+            id TEXT PRIMARY KEY,
+            tontineSessionId TEXT,
             code TEXT NOT NULL,
             name TEXT NOT NULL,
             description TEXT,
@@ -719,14 +719,18 @@ export class DatabaseService {
         );
 
         CREATE TABLE IF NOT EXISTS tontine_pack_items (
-            id INTEGER PRIMARY KEY,
-            packId INTEGER NOT NULL,
-            articleId INTEGER NOT NULL,
+            id TEXT PRIMARY KEY,
+            packId TEXT NOT NULL,
+            articleId TEXT,
             articleName TEXT NOT NULL,
             quantity INTEGER NOT NULL DEFAULT 1,
             tontineUnitPrice REAL NOT NULL DEFAULT 0,
             retailLineAmount REAL NOT NULL DEFAULT 0,
-            allocatedLineAmount REAL NOT NULL DEFAULT 0
+            allocatedLineAmount REAL NOT NULL DEFAULT 0,
+            serverId INTEGER,
+            slotLabel TEXT,
+            defaultArticleId TEXT,
+            variantsJson TEXT
         );
 
         -- Miroir local-first Personnel & Paie (v49)

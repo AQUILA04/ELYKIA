@@ -161,6 +161,21 @@ public class CustomerApiController {
         return ResponseEntity.ok(customerPortalService.getTontinePackProgress(memberId));
     }
 
+    @GetMapping("/tontine/members/{memberId}/packs")
+    public ResponseEntity<List<com.optimize.elykia.tontine.web.dto.TontinePackDtos.MemberPackView>> getTontineMemberPacks(
+            @PathVariable Long memberId) {
+        return ResponseEntity.ok(customerPortalService.getTontineMemberPacks(memberId));
+    }
+
+    @PutMapping("/tontine/members/{memberId}/packs/{packId}/choices")
+    public ResponseEntity<List<com.optimize.elykia.tontine.web.dto.TontinePackDtos.PackSlotView>> updateTontinePackChoices(
+            @PathVariable Long memberId,
+            @PathVariable Long packId,
+            @RequestBody com.optimize.elykia.tontine.web.dto.TontinePackDtos.UpdatePackChoicesRequest request) {
+        return ResponseEntity.ok(customerPortalService.updateTontinePackChoices(
+                memberId, packId, request != null ? request.choices() : null));
+    }
+
     @GetMapping("/tontine/contributions/{memberId}/payments")
     public ResponseEntity<CustomerTontinePaymentPageDto> getTontineContributionPayments(
             @PathVariable Long memberId,

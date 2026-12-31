@@ -19,6 +19,16 @@
       <app-elyk-kpi-card label="Mise journalière" [value]="fmt(detail()!.dailyStake)" icon="cash-outline" variant="gold"></app-elyk-kpi-card>
       <app-elyk-kpi-card label="Progression" [value]="gaugeCaption() || (progressPercent() + ' %')" [hint]="statusLabel()" icon="calendar-outline" data-testid="e2e-tontine-detail-progress"></app-elyk-kpi-card>
     </div>
+    <div class="desk-card" style="margin-top:24px;" *ngIf="memberPacks().length" data-testid="e2e-tontine-detail-packs">
+      <app-pack-choices
+        *ngFor="let pack of memberPacks()"
+        [packName]="pack.packName"
+        [slots]="pack.slots"
+        [editable]="pack.editable"
+        (chosen)="choicesSaved.emit({ packId: pack.packId, choices: $event })">
+      </app-pack-choices>
+      <p class="elyk-form-error" *ngIf="packError()">{{ packError() }}</p>
+    </div>
     <div class="desk-card" style="margin-top:24px;">
       <h2 style="margin:0 0 16px;font-size:16px;">Carnet des {{ memberMonths() }} mois</h2>
       <app-tontine-monthly-pills [summaries]="detail()!.monthlySummaries" data-testid="e2e-tontine-carnet-pills"></app-tontine-monthly-pills>

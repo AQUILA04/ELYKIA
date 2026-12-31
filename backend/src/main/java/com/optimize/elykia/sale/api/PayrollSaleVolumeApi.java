@@ -15,10 +15,21 @@ public interface PayrollSaleVolumeApi {
 
     Volume cashSales(Collection<String> commercialUsernames, LocalDate businessDate);
 
-    Volume creditRecoveries(Collection<String> commercialUsernames, LocalDate businessDate);
+    /** {@code graceDays} non nul : écarte les crédits échus depuis plus de ce nombre de jours. */
+    Volume creditRecoveries(Collection<String> commercialUsernames, LocalDate businessDate, Integer graceDays);
 
-    /** Encaissements faits par un chef de recouvrement, sur crédit dans les délais ({@code late=false}) ou échu. */
-    Volume recoveryManagerCollections(Collection<String> recoveryManagerUsernames, LocalDate businessDate, boolean late);
+    /**
+     * Encaissements faits par un chef de recouvrement, sur crédit dans les délais ({@code late=false}) ou échu
+     * depuis plus de {@code graceDays} jours.
+     */
+    Volume recoveryManagerCollections(Collection<String> recoveryManagerUsernames, LocalDate businessDate,
+                                      boolean late, int graceDays);
+
+    /** Encaissements faits par un chef chez les clients de ces commerciaux, au plus {@code graceDays} jours après l'échéance. */
+    Volume sharedRecoveries(Collection<String> commercialUsernames, LocalDate businessDate, int graceDays);
+
+    /** Commercial du client dont le chef a encaissé cette pièce, le cas échéant. */
+    Optional<String> recoveryCommercialOf(String recoveryReference);
 
     /** Chef qui a encaissé cette pièce, le cas échéant. */
     Optional<String> recoveryManagerOf(String recoveryReference);

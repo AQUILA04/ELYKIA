@@ -253,6 +253,9 @@ export class MigrationService {
       case 73:
         await this.migrateToV73(db);
         break;
+      case 74:
+        await this.migrateToV74(db);
+        break;
       default:
         console.log(`No migration needed for version ${version}`);
     }
@@ -1425,14 +1428,66 @@ export class MigrationService {
     await this.addColumnIfNotExists(db, 'payroll_remuneration_summary_copy', 'dayVolumes', 'TEXT');
   }
 
+  /**
+   * v73 : postes et articles au choix des packs tontine.
+   * Les tables des packs gardaient des identifiants INTEGER alors que la synchro écrit des UUID : elles sont
+   * recréées, puis le curseur est remis à zéro pour recharger les packs et les choix des membres.
+   */
+  private async migrateToV73(db: SQLiteDBConnection): Promise<void> {
+    await this.log.log('Running migration to v73: tontine pack slots and member choices...');
+    await db.execute(`
+      DROP TABLE IF EXISTS tontine_pack_items;
+      DROP TABLE IF EXISTS tontine_packs;
+      CREATE TABLE tontine_packs (
+        id TEXT PRIMARY KEY,
+        tontineSessionId TEXT,
+        code TEXT NOT NULL DEFAULT '',
+        name TEXT NOT NULL DEFAULT '',
+        description TEXT,
+        retailValue REAL NOT NULL DEFAULT 0,
+        packPrice REAL NOT NULL DEFAULT 0,
+        discountAmount REAL NOT NULL DEFAULT 0,
+        associatedDailyStake REAL NOT NULL DEFAULT 200,
+        quota INTEGER,
+        enrolledCount INTEGER NOT NULL DEFAULT 0,
+        status TEXT NOT NULL DEFAULT 'PUBLISHED',
+        enrollmentStartDate TEXT,
+        enrollmentEndDate TEXT,
+        syncedAt TEXT,
+        serverId INTEGER,
+        serverSeq INTEGER NOT NULL DEFAULT 0,
+        syncState TEXT NOT NULL DEFAULT 'SYNCED',
+        dirtyFields TEXT,
+        deletedAt TEXT
+      );
+      CREATE TABLE tontine_pack_items (
+        id TEXT PRIMARY KEY,
+        packId TEXT NOT NULL,
+        articleId TEXT,
+        articleName TEXT NOT NULL DEFAULT '',
+        quantity INTEGER NOT NULL DEFAULT 1,
+        tontineUnitPrice REAL NOT NULL DEFAULT 0,
+        retailLineAmount REAL NOT NULL DEFAULT 0,
+        allocatedLineAmount REAL NOT NULL DEFAULT 0,
+        serverId INTEGER,
+        slotLabel TEXT,
+        defaultArticleId TEXT,
+        variantsJson TEXT
+      );
+    `);
+    await db.execute(`UPDATE sync_cursors SET cursor = 0, bootstrapState = 'NONE', bootstrapEntity = NULL,
+      bootstrapAfterId = 0, snapshotCursor = 0`);
+    await this.log.log('Migration to v73 successful.');
+  }
+
   /** v72 : les ventes, commandes et encaissements en attente reçoivent un identifiant accepté par le serveur. */
   private async migrateToV72(db: SQLiteDBConnection): Promise<void> {
     await this.addColumnIfNotExists(db, 'recoveries', 'reference', 'TEXT');
     await repairPendingLocalUids(db);
   }
 
-  /** v73 : file locale SQLite pour l'audit d'activité mobile (commercial et chef de recouvrement). */
-  private async migrateToV73(db: SQLiteDBConnection): Promise<void> {
+  /** v74 : file locale SQLite pour l'audit d'activité mobile (commercial et chef de recouvrement). */
+  private async migrateToV74(db: SQLiteDBConnection): Promise<void> {
     await db.execute(MOBILE_ACTIVITY_QUEUE_DDL);
   }
 

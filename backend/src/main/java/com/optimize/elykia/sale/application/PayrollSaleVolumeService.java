@@ -31,12 +31,14 @@ public class PayrollSaleVolumeService implements PayrollSaleVolumeApi {
     }
 
     @Override
-    public Volume creditRecoveries(Collection<String> commercialUsernames, LocalDate businessDate) {
+    public Volume creditRecoveries(Collection<String> commercialUsernames, LocalDate businessDate, Integer graceDays) {
         List<String> names = normalized(commercialUsernames);
         if (names.isEmpty() || businessDate == null) {
             return Volume.zero();
         }
-        List<?> rows = entityManager.createNativeQuery("""
+        String onTime = graceDays == null ? "" :
+                " AND COALESCE(CAST(ct.operation_date AS date) - c.expected_end_date <= :grace, TRUE)";
+        var query = entityManager.createNativeQuery("""
                         SELECT ct.reference, ct.amount
                         FROM credit_timeline ct
                         JOIN credit c ON c.id = ct.credit_id
@@ -48,16 +50,18 @@ public class PayrollSaleVolumeService implements PayrollSaleVolumeApi {
                                           WHERE o.credit_timeline_id = ct.id
                                             AND COALESCE(o.visibility, 'ENABLED') <> 'DELETED')
                           AND COALESCE(ct.accounting_date, CAST(ct.operation_date AS date)) = :day
-                        """)
+                        """ + onTime)
                 .setParameter("names", names)
-                .setParameter("day", businessDate)
-                .getResultList();
-        return volume(rows);
+                .setParameter("day", businessDate);
+        if (graceDays != null) {
+            query.setParameter("grace", graceDays);
+        }
+        return volume(query.getResultList());
     }
 
     @Override
     public Volume recoveryManagerCollections(Collection<String> recoveryManagerUsernames,
-                                             LocalDate businessDate, boolean late) {
+                                             LocalDate businessDate, boolean late, int graceDays) {
         List<String> names = normalized(recoveryManagerUsernames);
         if (names.isEmpty() || businessDate == null) {
             return Volume.zero();
@@ -71,13 +75,57 @@ public class PayrollSaleVolumeService implements PayrollSaleVolumeApi {
                           AND o.operation_date = :day
                           AND COALESCE(o.visibility, 'ENABLED') <> 'DELETED'
                           AND COALESCE(ct.visibility, 'ENABLED') <> 'DELETED'
-                          AND COALESCE(c.expected_end_date < o.operation_date, FALSE) = :late
+                          AND COALESCE(o.operation_date - c.expected_end_date > :grace, FALSE) = :late
                         """)
                 .setParameter("names", names)
                 .setParameter("day", businessDate)
                 .setParameter("late", late)
+                .setParameter("grace", graceDays)
                 .getResultList();
         return volume(rows);
+    }
+
+    @Override
+    public Volume sharedRecoveries(Collection<String> commercialUsernames, LocalDate businessDate, int graceDays) {
+        List<String> names = normalized(commercialUsernames);
+        if (names.isEmpty() || businessDate == null) {
+            return Volume.zero();
+        }
+        // Le chef qui encaisse chez son propre client n'a pas de part à partager avec lui-même.
+        List<?> rows = entityManager.createNativeQuery("""
+                        SELECT ct.reference, o.amount_collected
+                        FROM recovery_manager_operation o
+                        JOIN credit_timeline ct ON ct.id = o.credit_timeline_id
+                        JOIN credit c ON c.id = o.credit_id
+                        WHERE LOWER(o.commercial_username) IN (:names)
+                          AND LOWER(o.recovery_manager_username) NOT IN (:names)
+                          AND o.operation_date = :day
+                          AND COALESCE(o.visibility, 'ENABLED') <> 'DELETED'
+                          AND COALESCE(ct.visibility, 'ENABLED') <> 'DELETED'
+                          AND COALESCE(o.operation_date - c.expected_end_date <= :grace, TRUE)
+                        """)
+                .setParameter("names", names)
+                .setParameter("day", businessDate)
+                .setParameter("grace", graceDays)
+                .getResultList();
+        return volume(rows);
+    }
+
+    @Override
+    public Optional<String> recoveryCommercialOf(String recoveryReference) {
+        if (recoveryReference == null || recoveryReference.isBlank()) {
+            return Optional.empty();
+        }
+        List<?> rows = entityManager.createNativeQuery("""
+                        SELECT o.commercial_username
+                        FROM recovery_manager_operation o
+                        JOIN credit_timeline ct ON ct.id = o.credit_timeline_id
+                        WHERE ct.reference = :reference
+                        """)
+                .setParameter("reference", recoveryReference)
+                .setMaxResults(1)
+                .getResultList();
+        return rows.stream().findFirst().map(Object::toString);
     }
 
     @Override

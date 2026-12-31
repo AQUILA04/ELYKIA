@@ -58,6 +58,7 @@ import com.optimize.elykia.tontine.web.dto.CreateDeliveryDto;
 import com.optimize.elykia.tontine.web.dto.DeliveryItemDto;
 import com.optimize.elykia.tontine.web.dto.TontineCollectionDto;
 import com.optimize.elykia.tontine.web.dto.TontineMemberDto;
+import com.optimize.elykia.tontine.web.dto.TontinePackDtos;
 import jakarta.persistence.EntityManager;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -133,6 +134,14 @@ public class MobileSyncPushService {
     private final com.optimize.elykia.tontine.application.TontineCollectionCancelRequestService cancelRequestService;
     private final RmMobileSyncPushHandler rmPushHandler;
     private final SaleSyncFailureRecorder saleSyncFailures;
+
+    private com.optimize.elykia.tontine.application.TontinePackChoiceAccessService packChoiceAccessService;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public void setPackChoiceAccessService(
+            com.optimize.elykia.tontine.application.TontinePackChoiceAccessService packChoiceAccessService) {
+        this.packChoiceAccessService = packChoiceAccessService;
+    }
 
     public MobileSyncPushService(
             PlatformTransactionManager transactionManager,
@@ -1000,6 +1009,26 @@ public class MobileSyncPushService {
             dto.setTontinePackIds(packIds);
         }
 
+        dto.setPackChoices(packChoices(payload));
+
+        // Personnalisation avant commande : seuls les choix changent, l'adhésion n'est pas réécrite.
+        if ("UPDATE".equals(op) && Boolean.TRUE.equals(bool(payload, "packChoicesOnly"))) {
+            Long memberId = requireServerId(SyncEntityType.TONTINE_MEMBER, item.aggregateUid(), "Membre tontine introuvable");
+            Map<Long, List<TontinePackDtos.PackChoiceRequest>> byPack = dto.getPackChoices().stream()
+                    .peek(choice -> {
+                        if (choice.packId() == null) {
+                            throw new CustomValidationException("Un choix d'article n'indique pas son pack.");
+                        }
+                    })
+                    .collect(java.util.stream.Collectors.groupingBy(TontinePackDtos.PackChoiceRequest::packId));
+            byPack.forEach((packId, choices) ->
+                    packChoiceAccessService.updateByStaff(memberId, packId, choices, agencyId));
+            entityManager.flush();
+            long seq = uidResolver.latestSeqForEntity(SyncEntityType.TONTINE_MEMBER, memberId);
+            SyncRecord canonical = hydratorService.hydrateSingle(SyncEntityType.TONTINE_MEMBER, item.aggregateUid(), seq, commercialUsername, agencyId);
+            return MutationResult.applied(item.mutationId(), item.aggregateUid(), memberId, seq, canonical, List.of(), List.of());
+        }
+
         if ("UPDATE".equals(op)) {
             Long memberId = requireServerId(SyncEntityType.TONTINE_MEMBER, item.aggregateUid(), "Membre tontine introuvable");
             tontineService.updateMember(memberId, dto);
@@ -1014,6 +1043,30 @@ public class MobileSyncPushService {
         long seq = uidResolver.bindSyncUid(SyncEntityType.TONTINE_MEMBER, created.id(), item.aggregateUid());
         SyncRecord canonical = hydratorService.hydrateSingle(SyncEntityType.TONTINE_MEMBER, item.aggregateUid(), seq, commercialUsername, agencyId);
         return MutationResult.applied(item.mutationId(), item.aggregateUid(), created.id(), seq, canonical, List.of(), List.of());
+    }
+
+    /** {@code packChoices[]} : pack (uid ou id serveur), poste et article. */
+    private List<TontinePackDtos.PackChoiceRequest> packChoices(Map<String, Object> payload) {
+        if (!(payload.get("packChoices") instanceof Collection<?> values)) {
+            return List.of();
+        }
+        List<TontinePackDtos.PackChoiceRequest> choices = new java.util.ArrayList<>();
+        for (Object value : values) {
+            if (!(value instanceof Map<?, ?> raw)) {
+                continue;
+            }
+            Long packId = raw.get("tontinePackUid") != null
+                    ? requireServerId(SyncEntityType.TONTINE_PACK,
+                    UUID.fromString(raw.get("tontinePackUid").toString()), "Pack tontine introuvable")
+                    : number(raw.get("packId"));
+            choices.add(new TontinePackDtos.PackChoiceRequest(
+                    packId, number(raw.get("packItemId")), number(raw.get("articleId"))));
+        }
+        return choices;
+    }
+
+    private static Long number(Object value) {
+        return value == null ? null : Long.valueOf(new java.math.BigDecimal(value.toString()).longValue());
     }
 
     private List<Long> serverIds(SyncEntityType type, Object uids, String notFound) {

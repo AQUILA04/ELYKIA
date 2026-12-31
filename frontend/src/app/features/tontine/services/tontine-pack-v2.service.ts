@@ -24,6 +24,16 @@ export interface TontinePackItemView {
   retailLineAmount: number;
   allocatedLineAmount: number;
   estimatedUnitCost?: number | null;
+  slotLabel?: string | null;
+  defaultArticleId?: number | null;
+  customizable?: boolean;
+  variants?: TontinePackVariantView[];
+}
+
+export interface TontinePackVariantView {
+  articleId: number;
+  articleName: string;
+  sortOrder: number;
 }
 
 export interface TontineControlRow {
@@ -107,7 +117,14 @@ export interface TontineOfferPreview {
   versionNumber: number;
   retailValue: number;
   proposedDailyStake?: number | null;
-  lines: Array<{ articleName: string; quantity: number; unitPrice: number; lineAmount: number }>;
+  lines: Array<{
+    articleName: string;
+    quantity: number;
+    unitPrice: number;
+    lineAmount: number;
+    slotLabel?: string | null;
+    variants?: Array<{ articleName: string; unitPrice: number; samePrice: boolean }>;
+  }>;
 }
 
 export interface TontineCarryOverResult {
@@ -193,6 +210,23 @@ export interface TontineMemberPackView {
   packName: string | null;
   dailyStake: number;
   startDate: string;
+  slots?: TontinePackSlotView[];
+  /** Faux dès qu'une commande existe : les choix restent visibles. */
+  editable?: boolean;
+}
+
+/** Composition effective d'un poste d'un pack suivi ou demandé. */
+export interface TontinePackSlotView {
+  packItemId: number;
+  slotLabel: string;
+  quantity: number;
+  articleId: number;
+  articleName: string;
+  defaultArticleId: number;
+  defaultArticleName: string;
+  customized: boolean;
+  customizable: boolean;
+  variants: TontinePackVariantView[];
 }
 
 export interface TontinePackChange {
@@ -249,6 +283,18 @@ export class TontinePackV2Service {
 
   memberPackList(memberId: number): Observable<TontineMemberPackView[]> {
     return this.get(`members/${memberId}/packs`);
+  }
+
+  updateChoices(
+    memberId: number,
+    packId: number,
+    choices: Array<{ packItemId: number; articleId: number }>,
+  ): Observable<TontinePackSlotView[]> {
+    return this.http
+      .put<ApiEnvelope<TontinePackSlotView[]>>(`${this.baseUrl}/members/${memberId}/packs/${packId}/choices`, {
+        choices: choices.map((c) => ({ packId, ...c })),
+      })
+      .pipe(map((r) => r.data ?? []));
   }
 
   memberHistory(memberId: number): Observable<TontinePackChange[]> {

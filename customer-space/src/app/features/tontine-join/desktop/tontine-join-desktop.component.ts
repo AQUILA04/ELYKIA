@@ -6,6 +6,8 @@ import { RouterModule } from '@angular/router';
 import { IonicModule } from '@ionic/angular';
 import {
   CustomerTontineJoinResponse,
+  CustomerPackChoice,
+  CustomerPackChoiceSlot,
   CustomerTontinePack,
   CustomerTontineSession,
   MobileMoneyRecipient,
@@ -15,10 +17,13 @@ import { MobileMoneyRecipientsCardComponent } from '../../../shared/components/m
 import { PaymentProofPickerComponent } from '../../../shared/components/payment-proof-picker/payment-proof-picker.component';
 import { PaymentCollectionComponent } from '../../../shared/components/payment-collection/payment-collection.component';
 
+import { PackChoicesComponent } from '../../../shared/components/pack-choices/pack-choices.component';
+
 @Component({
   selector: 'app-tontine-join-desktop',
   standalone: true,
   imports: [
+    PackChoicesComponent,
     CommonModule, ReactiveFormsModule, IonicModule, RouterModule,
     ElykDesktopPageComponent, ElykOutlinedFieldComponent, MobileMoneyRecipientsCardComponent,
     PaymentProofPickerComponent,
@@ -56,6 +61,8 @@ export class TontineJoinDesktopComponent {
   readonly monthlyEstimate = input(0);
   readonly publishedPacks = input<CustomerTontinePack[]>([]);
   readonly selectedPackId = input<number | null>(null);
+  readonly selectedSlots = input<CustomerPackChoiceSlot[]>([]);
+  readonly packChosen = output<CustomerPackChoice[]>();
   readonly back = output<void>();
   readonly selectShortcut = output<number>();
   readonly selectPack = output<CustomerTontinePack | null>();

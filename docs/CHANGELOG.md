@@ -11,11 +11,30 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ## Backend
 
+### [2.65.0] - 2026-12-31
+
+#### Ajouté
+- Journal d’activité de l’application mobile terrain (`mobile_activity_log`, migration Flyway `V179`) : ingestion par lots idempotents (`POST /api/v2/mobile/activity-logs`, résolution anti-usurpation `username`/`actorProfil`/`agencyId` depuis le JWT, rejet `401` anti-perte si jeton invalide/expiré ou événement métier non authentifié, limitation de débit `429` sur les événements anonymes pré-authentification par IP, assainissement et bornage JSONB à 25 clés), journalisation serveur sur les lots Sync v2 (`SYNC_PUSH_SERVER_PROCESSED`, `SYNC_PUSH_FAILED`, `SYNC_MEDIA_UPLOADED`), purge automatique à 180 jours (`@SchedulerLock`), et API d’audit admin (`GET /api/v1/mobile-activity-logs`, `/summary`, `/sessions/{sessionId}` via JPA `Specification`) protégée par `ROLE_AUDIT` avec cloisonnement multi-agence.
+- Raccourci **Audit mobile terrain** (`/audit/mobile`) ajouté au tableau de bord du module Administration (`AdminModuleDashboardController`), déclaration de `mobile_activity_log` dans le catalogue Elykia IA (`schema-catalog.json`) et régénération de l’index RAG du guide utilisateur.
+
+### [2.64.0] - 2026-12-31
+
+#### Ajouté
+- **Packs tontine —** postes à plusieurs articles au même prix tontine : catalogue, offre d'édition figée, choix par membre et par demande, commande de clôture, besoins et livraison sur l'article choisi (migration V177, packs existants repris avec leur article comme défaut).
+
+#### Corrigé
+- **Packs tontine —** les besoins en articles comptent tous les packs suivis, plus seulement le premier.
+- **Notifications tontine —** une offre et une demande d'adhésion de même numéro ne se heurtent plus : la demande du client n'échoue plus en erreur.
+
 ### [2.63.0] - 2026-12-31
 
 #### Ajouté
-- Journal d’activité de l’application mobile terrain (`mobile_activity_log`, migration Flyway `V176`) : ingestion par lots idempotents (`POST /api/v2/mobile/activity-logs`, résolution anti-usurpation `username`/`actorProfil`/`agencyId` depuis le JWT, rejet `401` anti-perte si jeton invalide/expiré ou événement métier non authentifié, limitation de débit `429` sur les événements anonymes pré-authentification par IP, assainissement et bornage JSONB à 25 clés), journalisation serveur sur les lots Sync v2 (`SYNC_PUSH_SERVER_PROCESSED`, `SYNC_PUSH_FAILED`, `SYNC_MEDIA_UPLOADED`), purge automatique à 180 jours (`@SchedulerLock`), et API d’audit admin (`GET /api/v1/mobile-activity-logs`, `/summary`, `/sessions/{sessionId}` via JPA `Specification`) protégée par `ROLE_AUDIT` avec cloisonnement multi-agence.
-- Raccourci **Audit mobile terrain** (`/audit/mobile`) ajouté au tableau de bord du module Administration (`AdminModuleDashboardController`), déclaration de `mobile_activity_log` dans le catalogue Elykia IA (`schema-catalog.json`) et régénération de l’index RAG du guide utilisateur.
+- **Paie —** barèmes par défaut des contrats commercial et chef de recouvrement, actifs s'il n'existe pas déjà de barème global pour le poste (migration V176).
+- **Paie —** commissions sur la part du commercial quand le chef encaisse, sur la tontine payée en ligne et sur les carnets vendus.
+- **Paie —** un barème peut fixer des jours tolérés après l'échéance : au-delà, le commercial ne touche rien et le chef passe au taux « crédit échu ».
+
+#### Corrigé
+- **Paie —** le simulateur ne compte plus un forfait quand le volume saisi est nul.
 
 ### [2.62.2] - 2026-12-31
 
@@ -221,11 +240,21 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ## Frontend
 
-### [3.42.0] - 2026-12-31
+### [3.44.0] - 2026-12-31
 
 #### Ajouté
 - Nouvel écran **Audit mobile terrain** (`/audit/mobile`, module `Administration > Accès & Audit`, permission `ROLE_AUDIT`) : consultation paginée des actions des commerciaux et chefs de recouvrement, bandeau KPI (événements, agents actifs, actions hors ligne, erreurs/sync, sessions), presets rapides, filtres avancés (profil, catégorie, type d’événement précis, type d’entité métier, mode offline, identifiant de session), tiroir détail + timeline chronologique de session terrain (avec raccourci *Filtrer par cette session*) et export CSV.
 - Spec E2E Full-System `frontend/e2e/system/layer-4-analytics/05-mobile-activity-audit.spec.ts`, page du guide utilisateur `admin/mobile_activity_audit.md` (indexée dans `admin/index.md`) et reconstruction du guide statique `frontend/src/user-guide/`.
+
+### [3.43.0] - 2026-12-31
+
+#### Ajouté
+- **Packs —** édition des postes et variantes au catalogue, avertissement sur les écarts de prix, bouton **Personnaliser** à l'inscription, sur la fiche du membre et sur les demandes.
+
+### [3.42.0] - 2026-12-31
+
+#### Ajouté
+- **Barèmes —** saisie des taux « tontine en ligne » et « part sur encaissement du chef », du montant par carnet et des jours tolérés.
 
 ### [3.41.1] - 2026-12-30
 
@@ -328,11 +357,26 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ## Mobile
 
+### [3.21.0] - 2026-12-31
+
+#### Ajouté
+- Journalisation d’activité mobile terrain hors ligne et en ligne (`core/telemetry/`, migration SQLite `v74` `mobile_activity_queue` scopée par `username` avec opérations sérialisées, plafond 2 000 FIFO) pour les commerciaux et chefs de recouvrement : authentification, navigation (`SCREEN_VIEW`), mutations Sync v2, pont RM (`RmSyncV2BridgeService`, `RmEnrolmentService`, `RmHubApiService`), ventes en attente, impression/PDF de reçus, demandes/retours stock, contestations/avances paie, consentement journalier, bootstrap/sync, nettoyage local, sauvegarde/restauration et erreurs HTTP/Angular. Envoi par lots idempotents dès le retour du réseau avec rafraîchissement silencieux unique sur `401` et backoff exponentiel (sans jamais déconnecter l’utilisateur).
+- Spec E2E Full-System `mobile/e2e/system/08-mobile-activity-audit.spec.ts` (incluant la vérification du rejet `401` anti-perte sur événement métier non authentifié).
+
 ### [3.20.0] - 2026-12-31
 
 #### Ajouté
-- Journalisation d’activité mobile terrain hors ligne et en ligne (`core/telemetry/`, migration SQLite `v73` `mobile_activity_queue` scopée par `username` avec opérations sérialisées, plafond 2 000 FIFO) pour les commerciaux et chefs de recouvrement : authentification, navigation (`SCREEN_VIEW`), mutations Sync v2, pont RM (`RmSyncV2BridgeService`, `RmEnrolmentService`, `RmHubApiService`), ventes en attente, impression/PDF de reçus, demandes/retours stock, contestations/avances paie, consentement journalier, bootstrap/sync, nettoyage local, sauvegarde/restauration et erreurs HTTP/Angular. Envoi par lots idempotents dès le retour du réseau avec rafraîchissement silencieux unique sur `401` et backoff exponentiel (sans jamais déconnecter l’utilisateur).
-- Spec E2E Full-System `mobile/e2e/system/08-mobile-activity-audit.spec.ts` (incluant la vérification du rejet `401` anti-perte sur événement métier non authentifié).
+- **Packs tontine —** bouton **Personnaliser** à l'inscription et sur la fiche membre, hors ligne compris ; articles rappelés dans **Mes packs** (SQLite v73).
+
+#### Corrigé
+- **Packs tontine —** les tables locales des packs acceptent les identifiants de la synchronisation ; le catalogue des packs est rechargé après la mise à jour.
+
+### [3.19.2] - 2026-12-31
+
+#### Corrigé
+- Synchronisation : l'arrivée d'un reliquat client depuis le serveur faisait échouer l'enregistrement local (« erreurs » à l'écran alors que le serveur avait accepté l'encaissement).
+- Nouveau client : la photo de la pièce est jointe à l'envoi de la fiche ; sans elle, le serveur refusait la création.
+- Photos clients : la synchronisation les lit là où l'application les enregistre ; sur téléphone, elles n'étaient pas envoyées.
 
 ### [3.19.1] - 2026-12-31
 
@@ -444,6 +488,11 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 - Adhésion tontine : « Mise par jour », 100 FCFA au minimum ; une ancienne mise inchangée reste acceptée.
 
 ## Espace client
+
+### [0.28.0] - 2026-12-31
+
+#### Ajouté
+- **Tontine —** choix des articles d'un pack à l'inscription et dans le détail de la tontine, jusqu'à la commande.
 
 ### [0.27.8] - 2026-12-30
 

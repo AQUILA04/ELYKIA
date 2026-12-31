@@ -3,6 +3,12 @@ package com.optimize.elykia.inventory.domain;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
+import org.hibernate.annotations.Fetch;
+import org.hibernate.annotations.FetchMode;
+import org.springframework.util.StringUtils;
+
+import java.util.ArrayList;
+import java.util.List;
 
 @Entity
 @Table(name = "catalog_pack_item", uniqueConstraints = {
@@ -37,4 +43,25 @@ public class CatalogPackItem {
 
     @Column(name = "quantity", nullable = false)
     private int quantity = 1;
+
+    /** Libellé métier du poste (« Riz »). {@code article_id} reste l'article par défaut. */
+    @Column(name = "slot_label", length = 255)
+    private String slotLabel;
+
+    @Column(name = "default_article_id")
+    private Long defaultArticleId;
+
+    /** Articles au choix, défaut compris (ordre 0). */
+    @OneToMany(mappedBy = "item", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
+    @Fetch(FetchMode.SUBSELECT)
+    @OrderBy("sortOrder ASC, id ASC")
+    private List<CatalogPackItemVariant> variants = new ArrayList<>();
+
+    public String getSlotLabel() {
+        return StringUtils.hasText(slotLabel) ? slotLabel : articleName;
+    }
+
+    public Long getDefaultArticleId() {
+        return defaultArticleId != null ? defaultArticleId : articleId;
+    }
 }

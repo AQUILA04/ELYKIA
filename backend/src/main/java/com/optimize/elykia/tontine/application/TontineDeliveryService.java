@@ -825,6 +825,7 @@ public class TontineDeliveryService {
                 item.setTotalPrice(recorded.getTotalPrice());
                 item.setTontinePackItemId(recorded.getTontinePackItemId());
                 item.setAllocatedLineAmount(recorded.getAllocatedLineAmount());
+                item.setChosenFromDefault(recorded.getChosenFromDefault());
                 if (recorded.getSaleLine() != null) {
                     var pricing = new com.optimize.elykia.sale.domain.SaleLinePricing();
                     pricing.setSalePackMode(recorded.getSaleLine().getSalePackMode());
@@ -1084,6 +1085,13 @@ public class TontineDeliveryService {
         this.memberPackRepository = memberPackRepository;
     }
 
+    private TontinePackChoiceService packChoiceService;
+
+    @Autowired(required = false)
+    public void setPackChoiceService(TontinePackChoiceService packChoiceService) {
+        this.packChoiceService = packChoiceService;
+    }
+
     /**
      * Renseigne les métadonnées pack (tontinePackId, valeur détail, remise, tontinePackItemId, allocatedLineAmount)
      * sur la commande/livraison lorsqu'un membre est inscrit en formule Pack (RG-37, RG-42).
@@ -1110,16 +1118,30 @@ public class TontineDeliveryService {
         if (tontinePackRepository == null) {
             return;
         }
-        List<Long> packIds = memberPackRepository == null ? List.of()
-                : memberPackRepository.findByTontineMemberIdAndEndedAtIsNullOrderById(member.getId()).stream()
-                        .map(com.optimize.elykia.tontine.domain.TontineMemberPack::getPackId)
-                        .toList();
+        List<com.optimize.elykia.tontine.domain.TontineMemberPack> links = memberPackRepository == null
+                ? List.of()
+                : memberPackRepository.findByTontineMemberIdAndEndedAtIsNullOrderById(member.getId());
+        List<Long> packIds = links.stream()
+                .map(com.optimize.elykia.tontine.domain.TontineMemberPack::getPackId)
+                .toList();
         if (packIds.isEmpty() && member.getTontinePackId() != null) {
             packIds = List.of(member.getTontinePackId());
         }
         TontinePackLinePricing.apply(packIds.stream()
                 .map(tontinePackRepository::findById)
                 .flatMap(Optional::stream)
-                .toList(), items);
+                .toList(), items, chosenArticles(links));
+    }
+
+    private java.util.Map<Long, Long> chosenArticles(
+            List<com.optimize.elykia.tontine.domain.TontineMemberPack> links) {
+        if (packChoiceService == null) {
+            return java.util.Map.of();
+        }
+        return packChoiceService.choicesByItem(links.stream()
+                        .map(com.optimize.elykia.tontine.domain.TontineMemberPack::getId)
+                        .toList())
+                .entrySet().stream()
+                .collect(Collectors.toMap(java.util.Map.Entry::getKey, e -> e.getValue().getChosenArticleId()));
     }
 }

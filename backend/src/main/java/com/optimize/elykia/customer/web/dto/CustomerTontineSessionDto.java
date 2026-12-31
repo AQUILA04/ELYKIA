@@ -19,6 +19,8 @@ public class CustomerTontineSessionDto {
     private String memberId;
     private boolean pendingMembershipRequest;
     private String pendingRequestId;
+    /** Articles demandés avec la demande en attente, défauts compris. Vide sans pack à variantes. */
+    private java.util.List<com.optimize.elykia.tontine.web.dto.TontinePackDtos.PackSlotView> pendingPackSlots;
     private double membershipFeeAmount;
     private String membershipFeeStatus;
     private double minDailyStake;

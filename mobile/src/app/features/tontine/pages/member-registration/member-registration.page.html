@@ -53,7 +53,8 @@
       <p class="elyk-quarter-title">Packs (aucun : formule libre)</p>
       <ion-card class="elyk-card" data-testid="e2e-tontine-registration-packs">
         <ion-card-content>
-          <ion-item lines="none" *ngFor="let offer of offers">
+          <ng-container *ngFor="let offer of offers">
+            <ion-item lines="none">
             <ion-checkbox labelPlacement="end" justify="start" [checked]="isPackSelected(offer)"
               (ionChange)="togglePack(offer)">
               {{ offer.name }} · {{ offer.associatedDailyStake }} FCFA par jour
@@ -63,6 +64,9 @@
               Manque prévu : {{ shortfall(offer) | number:'1.0-0' }} F
             </span>
           </ion-item>
+            <app-pack-choices *ngIf="isPackSelected(offer)" class="ion-padding-start" [slots]="slotsOf(offer)"
+              (chosen)="onPackChoices(offer, $event)"></app-pack-choices>
+          </ng-container>
         </ion-card-content>
       </ion-card>
     </ng-container>

@@ -159,4 +159,25 @@ describe('SyncApplierService (Sync Engine v2)', () => {
       })
     );
   });
+
+  it('renseigne les colonnes obligatoires du reliquat reçu du serveur', async () => {
+    const record: any = {
+      entityType: 'RELIQUAT', uid: 'rel-1', serverId: 1, serverSeq: 7,
+      payload: { clientUid: 'cli-1', totalAmount: 100, commercialUsername: 'comm1' }
+    };
+    const cursor: SyncCursorState = {
+      commercialUsername: 'comm1', scope: 'MAIN', cursor: 7, bootstrapState: 'DONE',
+      bootstrapEntity: null, bootstrapAfterId: 0, snapshotCursor: 7, lastSyncedAt: '2026-12-31T00:00:00Z'
+    };
+
+    await applier.applyPageAtomically([record], [], cursor, 'comm1');
+
+    const upsert = dbMock.executeSet.mock.calls[0][0]
+      .find((s: any) => s.statement.includes('INSERT INTO client_reliquats'));
+    const columns: string[] = upsert.statement.match(/\(([^)]+)\) VALUES/)[1].split(', ');
+    expect(upsert.values[columns.indexOf('commercialId')]).toBe('comm1');
+    expect(upsert.values[columns.indexOf('createdAt')]).toBeTruthy();
+    expect(upsert.values[columns.indexOf('updatedAt')]).toBeTruthy();
+    expect(upsert.statement).not.toContain('createdAt = excluded.createdAt');
+  });
 });

@@ -19,7 +19,7 @@
     
     
       
-        <title>Personnel, Contrats & Paie (Module Organisation & Équipe) - Guide Utilisateur AMENOUVEVE-YAVEH</title>
+        <title>Personnel, Contrats & Paie (Module Organisation & Équipe) - Guide Utilisateur {{COMPANY_NAME}}</title>
       
     
     
@@ -84,7 +84,7 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="En-tête">
-    <a href=".." title="Guide Utilisateur AMENOUVEVE-YAVEH" class="md-header__button md-logo" aria-label="Guide Utilisateur AMENOUVEVE-YAVEH" data-md-component="logo">
+    <a href=".." title="Guide Utilisateur {{COMPANY_NAME}}" class="md-header__button md-logo" aria-label="Guide Utilisateur {{COMPANY_NAME}}" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
@@ -98,7 +98,7 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            Guide Utilisateur AMENOUVEVE-YAVEH
+            Guide Utilisateur {{COMPANY_NAME}}
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
@@ -182,13 +182,13 @@
 
 <nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href=".." title="Guide Utilisateur AMENOUVEVE-YAVEH" class="md-nav__button md-logo" aria-label="Guide Utilisateur AMENOUVEVE-YAVEH" data-md-component="logo">
+    <a href=".." title="Guide Utilisateur {{COMPANY_NAME}}" class="md-nav__button md-logo" aria-label="Guide Utilisateur {{COMPANY_NAME}}" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
 
     </a>
-    Guide Utilisateur AMENOUVEVE-YAVEH
+    Guide Utilisateur {{COMPANY_NAME}}
   </label>
   
   <ul class="md-nav__list" data-md-scrollfix>
@@ -2017,6 +2017,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#baremes-par-defaut-des-contrats" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Barèmes par défaut des contrats
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#commission-du-chef-de-recouvrement" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2098,7 +2109,7 @@
 
 <h2 id="2-baremes-de-commissions-et-simulateur">2. Barèmes de commissions et simulateur</h2>
 <ul>
-<li><strong>Barèmes versionnés (<code>/equipe/remuneration/scales</code>)</strong> : paramétrage par poste métier (avec priorité d'un barème d'agence sur un barème global), date d'effet, taux en pourcentage ou forfait par opération, seuil minimal et plafond.</li>
+<li><strong>Barèmes versionnés (<code>/equipe/remuneration/scales</code>)</strong> : paramétrage par poste métier (avec priorité d'un barème d'agence sur un barème global), date d'effet, taux en pourcentage ou forfait par opération, seuil minimal, plafond et nombre de jours tolérés après l'échéance d'un crédit.</li>
 <li><strong>Simulateur</strong> : permet d'estimer la commission sans écriture en base à partir de volumes de vente à crédit, de recouvrement crédit et de collecte tontine.</li>
 <li><strong>Gains quotidiens &amp; contestations</strong> : le gain du jour est calculé à partir des ventes validées et des mises enregistrées. Il n'y a plus de saisie manuelle des volumes. La clôture de la journée de caisse fige le gain du jour. La validation de campagne fige le mois, y compris un gain resté provisoire. Rouvrir la journée remet le gain en provisoire seulement s'il n'est pas déjà pris dans une campagne validée. Un collaborateur peut contester un gain depuis son espace personnel.</li>
 </ul>
@@ -2160,10 +2171,64 @@
 <li>Une annulation ou une mise arrivée après le gel de la journée ajoute une <strong>ligne de correction</strong> ; le bulletin déjà validé ne change pas. <strong>Ne saisissez pas d'ajustement manuel pour une annulation</strong> : la correction est automatique, un ajustement la compterait deux fois.</li>
 <li>Une reprise plus forte que la paie du mois donne un net à 0 et le reste est retenu le mois suivant.</li>
 </ul>
+<h3 id="baremes-par-defaut-des-contrats">Barèmes par défaut des contrats</h3>
+<p>À la mise à jour, l'application crée et active deux barèmes, sauf si un barème global est déjà actif pour le poste. Ils prennent effet le jour de la mise à jour.</p>
+<table>
+<thead>
+<tr>
+<th>Activité</th>
+<th>Commercial</th>
+<th>Chef de recouvrement</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Vente à crédit validée</td>
+<td>0,5 %</td>
+<td></td>
+</tr>
+<tr>
+<td>Recouvrement de crédit fait par la personne</td>
+<td>2 %</td>
+<td>0,25 %</td>
+</tr>
+<tr>
+<td>Part sur un encaissement du chef chez son client</td>
+<td>0,25 %</td>
+<td></td>
+</tr>
+<tr>
+<td>Encaissement d'un crédit échu depuis plus de 10 jours</td>
+<td>rien</td>
+<td>0,25 %</td>
+</tr>
+<tr>
+<td>Collecte tontine</td>
+<td>1 %</td>
+<td></td>
+</tr>
+<tr>
+<td>Tontine payée en ligne par le client</td>
+<td>0,5 %</td>
+<td></td>
+</tr>
+<tr>
+<td>Carnet vendu (droit d'adhésion encaissé)</td>
+<td>50 F par carnet</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>Le retard se compte en jours après la date de fin prévue du crédit. Au dixième jour, l'encaissement est encore dans les délais.</li>
+<li>Le chef n'est payé que sur les sommes qu'il encaisse lui-même.</li>
+<li>Le salaire de base (30 000 F pour le commercial, 60 000 F pour le chef) se saisit dans le contrat de chaque personne.</li>
+<li>Un barème d'agence actif remplace le barème global pour son agence.</li>
+</ul>
 <h3 id="commission-du-chef-de-recouvrement">Commission du chef de recouvrement</h3>
 <ul>
-<li>Un encaissement fait par le chef de recouvrement compte pour <strong>le chef</strong>, pas pour le commercial : personne n'est payé deux fois sur la même somme.</li>
-<li>Crédit dont l'échéance est dépassée : seul le taux « recouvrement de crédit échu » s'applique (20 000 à 2 % donnent 400, et non 400 + 200). Sans ce taux au barème, ou s'il est à zéro, le taux de recouvrement ordinaire s'applique.</li>
+<li>Un encaissement fait par le chef de recouvrement compte pour <strong>le chef</strong>. Le commercial du client n'en reçoit une part que si son barème porte le taux « part sur encaissement du chef ».</li>
+<li>Crédit dont l'échéance est dépassée, au-delà des jours tolérés par le barème : seul le taux « recouvrement de crédit échu » s'applique (20 000 à 2 % donnent 400, et non 400 + 200). Sans ce taux au barème, ou s'il est à zéro, le taux de recouvrement ordinaire s'applique.</li>
 <li>La commission est acquise quand le commercial verse la somme à la caisse.</li>
 <li>Un barème porte un seul taux par activité.</li>
 </ul>

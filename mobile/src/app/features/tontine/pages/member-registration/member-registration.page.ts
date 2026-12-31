@@ -20,7 +20,7 @@ import { loadTontineMembers } from 'src/app/store/tontine/tontine.actions';
 import { DailyConsentGuardService } from 'src/app/features/daily-consent/daily-consent-guard.service';
 import { DailyConsentStateService } from 'src/app/core/daily-consent/daily-consent-state.service';
 
-import { isOfferOpen, MemberPack, totalDailyStake } from '../../member-packs';
+import { isOfferOpen, MemberPack, PackSlot, packSlots, totalDailyStake, withSlotChoices } from '../../member-packs';
 import { LocalTontinePack, TontinePackRepository } from '../../../../core/repositories/tontine-pack.repository';
 import { PrintingService } from 'src/app/core/services/printing.service';
 
@@ -203,6 +203,17 @@ export class MemberRegistrationPage implements OnInit, OnDestroy {
 
     isPackSelected(offer: LocalTontinePack): boolean {
         return this.selectedPacks.some(pack => pack.packUid === String(offer.id));
+    }
+
+    slotsOf(offer: LocalTontinePack): PackSlot[] {
+        const chosen = this.selectedPacks.find(pack => pack.packUid === String(offer.id));
+        return packSlots(offer.items ?? [], chosen?.choices);
+    }
+
+    onPackChoices(offer: LocalTontinePack, selected: Record<string, string>): void {
+        this.selectedPacks = this.selectedPacks.map(pack => pack.packUid === String(offer.id)
+            ? withSlotChoices(pack, this.slotsOf(offer), selected)
+            : pack);
     }
 
     togglePack(offer: LocalTontinePack): void {

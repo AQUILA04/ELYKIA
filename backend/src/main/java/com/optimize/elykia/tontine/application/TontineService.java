@@ -512,6 +512,9 @@ public class TontineService extends GenericService<TontineMember, Long> {
                 : TontineMemberRegistrationSource.STAFF;
 
         List<Long> packIds = requestedPackIds(dto);
+        if (packIds.isEmpty() && dto.getPackChoices() != null && !dto.getPackChoices().isEmpty()) {
+            throw new CustomValidationException("Des choix d'articles sont envoyés sans pack.");
+        }
         if (!packIds.isEmpty() && packEnrollmentService != null) {
             BigDecimal imposed = TontineMoney.of(packEnrollmentService.requiredDailyStake(packIds));
             if (dto.getAmount() != null && TontineMoney.of(dto.getAmount()).compareTo(imposed) != 0) {
@@ -566,7 +569,7 @@ public class TontineService extends GenericService<TontineMember, Long> {
             savedMember.setMembershipFeeSource(source);
         }
         if (!packIds.isEmpty() && packEnrollmentService != null) {
-            packEnrollmentService.attachPacksOnEnrollment(savedMember, packIds, late);
+            packEnrollmentService.attachPacksOnEnrollment(savedMember, packIds, late, dto.getPackChoices());
         }
 
         if (eventPublisher != null) {

@@ -21,6 +21,12 @@ Un pack se compose une seule fois, dans **Stock & Logistique → Packs**. Sur un
 
 Une édition ne propose pas deux fois le même pack. Une offre **publiée** est figée : si le pack du catalogue change ensuite, l'offre garde sa composition.
 
+### Articles au choix
+
+L'offre reprend les postes du catalogue : libellé, article par défaut et variantes. Toutes les variantes d'un poste doivent être au même prix tontine, lu dans la grille de l'agence visée par l'offre ou, à défaut, de votre agence de travail ; sinon l'ajout de l'offre ou sa publication est refusé.
+
+Un membre reçoit l'article par défaut tant qu'il n'a rien choisi. Le bouton **Personnaliser** n'apparaît que pour les packs dont un poste a plusieurs articles : à l'inscription, sur la fiche du membre (packs suivis) et sur une demande d'adhésion. Le résumé affiche par exemple **Riz : riz thaïlandais**. Le choix reste modifiable **tant qu'aucune commande n'existe** ; ensuite il est figé. Le prix du pack et la mise ne changent pas. La commande, les besoins en articles et la livraison suivent l'article choisi.
+
 ### Fermer ou archiver
 
 - Lorsqu'un quota est atteint, l'offre se ferme automatiquement aux nouvelles adhésions. Un gestionnaire peut aussi la **Fermer** avec un motif.

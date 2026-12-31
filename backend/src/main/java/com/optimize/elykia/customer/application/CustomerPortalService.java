@@ -279,6 +279,32 @@ public class CustomerPortalService {
         return customerTontineProgressService.progressFor(member);
     }
 
+    private com.optimize.elykia.tontine.application.TontinePackEnrollmentService packEnrollmentService;
+    private com.optimize.elykia.tontine.application.TontinePackChoiceService packChoiceService;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public void setPackChoiceSupport(
+            com.optimize.elykia.tontine.application.TontinePackEnrollmentService packEnrollmentService,
+            com.optimize.elykia.tontine.application.TontinePackChoiceService packChoiceService) {
+        this.packEnrollmentService = packEnrollmentService;
+        this.packChoiceService = packChoiceService;
+    }
+
+    /** Packs suivis par le client, avec l'article retenu sur chaque poste. */
+    public List<com.optimize.elykia.tontine.web.dto.TontinePackDtos.MemberPackView> getTontineMemberPacks(
+            Long memberId) {
+        TontineMember member = requireOwnedTontineMember(memberId);
+        return packEnrollmentService.listMemberPacks(member.getId(), null);
+    }
+
+    @Transactional
+    public List<com.optimize.elykia.tontine.web.dto.TontinePackDtos.PackSlotView> updateTontinePackChoices(
+            Long memberId, Long packId,
+            List<com.optimize.elykia.tontine.web.dto.TontinePackDtos.PackChoiceRequest> choices) {
+        requireActiveClient();
+        return packChoiceService.updateChoices(requireOwnedTontineMember(memberId), packId, choices);
+    }
+
     /**
      * Session tontine de l'année en cours (lecture seule — ne crée jamais de session).
      */
@@ -359,6 +385,7 @@ public class CustomerPortalService {
                 .memberId(alreadyMember ? String.valueOf(memberOpt.get().getId()) : null)
                 .pendingMembershipRequest(pendingRequest)
                 .pendingRequestId(pending.map(r -> String.valueOf(r.getId())).orElse(null))
+                .pendingPackSlots(pending.map(membershipRequestService::requestSlots).orElse(null))
                 .membershipFeeAmount(pending.map(r -> r.getMembershipFeeAmount())
                         .or(() -> java.util.Optional.ofNullable(session.getMembershipFeeCustomerSpace()))
                         .map(java.math.BigDecimal::doubleValue)
@@ -410,7 +437,8 @@ public class CustomerPortalService {
                 request.getTontinePackId(),
                 request.getMembershipFeeAmount() == null
                         ? null
-                        : java.math.BigDecimal.valueOf(request.getMembershipFeeAmount()));
+                        : java.math.BigDecimal.valueOf(request.getMembershipFeeAmount()),
+                request.getPackChoices());
 
         return CustomerTontineJoinResponse.builder()
                 .requestId(String.valueOf(membershipRequest.getId()))

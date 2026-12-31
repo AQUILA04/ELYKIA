@@ -4,6 +4,7 @@ import com.optimize.common.entities.enums.State;
 import com.optimize.common.entities.exception.CustomValidationException;
 import com.optimize.common.entities.exception.ResourceNotFoundException;
 import com.optimize.elykia.inventory.api.CatalogPackOfferUsage;
+import com.optimize.elykia.inventory.api.CatalogPackPriceAdvisor;
 import com.optimize.elykia.inventory.domain.*;
 import com.optimize.elykia.inventory.infrastructure.persistence.ArticlesRepository;
 import com.optimize.elykia.inventory.infrastructure.persistence.CatalogPackHistoryRepository;
@@ -22,6 +23,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.*;
@@ -42,6 +44,7 @@ public class CatalogPackService {
     private final CatalogPackHistoryRepository historyRepository;
     private final ArticlesRepository articlesRepository;
     private final ObjectProvider<CatalogPackOfferUsage> offerUsage;
+    private final ObjectProvider<CatalogPackPriceAdvisor> priceAdvisor;
     private final Clock clock;
 
     public PageResponse<CatalogPackDtos.PackView> list(CatalogPackStatus status, String query, Pageable pageable) {
@@ -128,7 +131,7 @@ public class CatalogPackService {
         String actor = currentActor();
         CatalogPackVersion current = requireCurrentVersion(pack);
         String oldSummary = summaryJson(pack, current);
-        boolean compositionUnchanged = sameComposition(current, request.items());
+        boolean compositionUnchanged = sameComposition(current, request.items(), true);
         boolean headerUnchanged = sameHeader(pack, request, newCode);
 
         pack.setCode(newCode);
@@ -255,7 +258,7 @@ public class CatalogPackService {
         if (existing.isPresent()) {
             CatalogPack pack = existing.get();
             CatalogPackVersion current = requireCurrentVersion(pack);
-            if (!sameComposition(current, items)) {
+            if (!sameComposition(current, items, false)) {
                 throw new CustomValidationException(
                         "Le code « " + normalized + " » existe déjà au catalogue avec une autre composition.");
             }
@@ -309,7 +312,7 @@ public class CatalogPackService {
             update(pack.getId(), request);
             pack = requirePack(pack.getId());
         } else if (pack.getStatus() == CatalogPackStatus.ACTIVE
-                && !sameComposition(requireCurrentVersion(pack), items)) {
+                && !sameComposition(requireCurrentVersion(pack), items, false)) {
             throw new CustomValidationException(
                     "La composition vient du catalogue : modifiez le pack dans Stock > Packs, puis reprenez-le.");
         }
@@ -323,9 +326,11 @@ public class CatalogPackService {
     public boolean hasDisabledArticle(Long versionId) {
         CatalogPackVersion version = requireVersion(versionId);
         for (CatalogPackItem item : version.getItems()) {
-            Articles article = articlesRepository.findById(item.getArticleId()).orElse(null);
-            if (article == null || article.getState() != State.ENABLED) {
-                return true;
+            for (Long articleId : articleIds(item)) {
+                Articles article = articlesRepository.findById(articleId).orElse(null);
+                if (article == null || article.getState() != State.ENABLED) {
+                    return true;
+                }
             }
         }
         return false;
@@ -356,19 +361,12 @@ public class CatalogPackService {
         version.getItems().clear();
         Set<Long> seen = new HashSet<>();
         for (CatalogPackDtos.ItemRequest itemReq : items) {
-            if (itemReq.articleId() == null || !seen.add(itemReq.articleId())) {
-                throw new CustomValidationException("Chaque article d'un pack doit être distinct.");
-            }
+            Long defaultId = defaultArticleOf(itemReq);
             int qty = itemReq.quantity() != null ? itemReq.quantity() : 0;
             if (qty <= 0) {
                 throw new CustomValidationException("La quantité d'un article de pack doit être strictement positive.");
             }
-            Articles article = articlesRepository.findById(itemReq.articleId())
-                    .orElseThrow(() -> new ResourceNotFoundException("Article introuvable : " + itemReq.articleId()));
-            if (requireEnabled && article.getState() != State.ENABLED) {
-                throw new CustomValidationException(
-                        "L'article « " + article.getName() + " » est désactivé et bloque l'activation.");
-            }
+            Articles article = requireSlotArticle(defaultId, seen, requireEnabled);
             CatalogPackItem item = new CatalogPackItem();
             item.setVersion(version);
             item.setArticleId(article.getId());
@@ -377,21 +375,92 @@ public class CatalogPackService {
             item.setPackLabel(StringUtils.hasText(itemReq.packLabel()) ? itemReq.packLabel().trim() : null);
             item.setUnitsPerPack(itemReq.unitsPerPack() != null && itemReq.unitsPerPack() > 0 ? itemReq.unitsPerPack() : 1);
             item.setQuantity(qty);
+            item.setSlotLabel(slotLabelOf(itemReq, article.getName()));
+            item.setDefaultArticleId(article.getId());
+            item.getVariants().add(variant(item, article, 0));
+            int order = 1;
+            for (Long variantId : variantIdsOf(itemReq, defaultId)) {
+                Articles other = requireSlotArticle(variantId, seen, requireEnabled);
+                item.getVariants().add(variant(item, other, order++));
+            }
             version.getItems().add(item);
         }
     }
 
     private void requireEnabledArticles(CatalogPackVersion version, boolean blocking) {
         for (CatalogPackItem item : version.getItems()) {
-            Articles article = articlesRepository.findById(item.getArticleId()).orElse(null);
-            if (article == null || article.getState() != State.ENABLED) {
-                if (blocking) {
-                    String name = article != null ? article.getName() : ("#" + item.getArticleId());
-                    throw new CustomValidationException(
-                            "L'article « " + name + " » est désactivé et bloque l'activation.");
+            for (Long articleId : articleIds(item)) {
+                Articles article = articlesRepository.findById(articleId).orElse(null);
+                if (article == null || article.getState() != State.ENABLED) {
+                    if (blocking) {
+                        String name = article != null ? article.getName() : ("#" + articleId);
+                        throw new CustomValidationException(
+                                "L'article « " + name + " » est désactivé et bloque l'activation.");
+                    }
                 }
             }
         }
+    }
+
+    private static List<Long> articleIds(CatalogPackItem item) {
+        LinkedHashSet<Long> ids = new LinkedHashSet<>();
+        ids.add(item.getArticleId());
+        item.getVariants().forEach(v -> ids.add(v.getArticleId()));
+        return List.copyOf(ids);
+    }
+
+    /** Un article ne sert qu'à un seul poste du pack, en défaut comme au choix. */
+    private Articles requireSlotArticle(Long articleId, Set<Long> seen, boolean requireEnabled) {
+        Articles article = articlesRepository.findById(articleId)
+                .orElseThrow(() -> new ResourceNotFoundException("Article introuvable : " + articleId));
+        if (!seen.add(articleId)) {
+            throw new CustomValidationException("Chaque article d'un pack doit être distinct : « "
+                    + article.getName() + " » est proposé deux fois.");
+        }
+        if (requireEnabled && article.getState() != State.ENABLED) {
+            throw new CustomValidationException(
+                    "L'article « " + article.getName() + " » est désactivé et bloque l'activation.");
+        }
+        return article;
+    }
+
+    private static Long defaultArticleOf(CatalogPackDtos.ItemRequest req) {
+        Long defaultId = req.defaultArticleId() != null ? req.defaultArticleId() : req.articleId();
+        if (defaultId == null) {
+            throw new CustomValidationException("Chaque poste doit avoir un article par défaut.");
+        }
+        if (req.articleId() != null && !req.articleId().equals(defaultId)) {
+            throw new CustomValidationException("L'article d'un poste doit être son article par défaut.");
+        }
+        return defaultId;
+    }
+
+    /** Variantes hors défaut, sans doublon, dans l'ordre demandé. */
+    private static List<Long> variantIdsOf(CatalogPackDtos.ItemRequest req, Long defaultId) {
+        if (req.variants() == null) {
+            return List.of();
+        }
+        LinkedHashSet<Long> ids = new LinkedHashSet<>();
+        req.variants().stream()
+                .filter(v -> v != null && v.articleId() != null)
+                .sorted(Comparator.comparingInt(v -> v.sortOrder() != null ? v.sortOrder() : Integer.MAX_VALUE))
+                .forEach(v -> ids.add(v.articleId()));
+        ids.remove(defaultId);
+        return List.copyOf(ids);
+    }
+
+    private static String slotLabelOf(CatalogPackDtos.ItemRequest req, String articleName) {
+        String label = StringUtils.hasText(req.slotLabel()) ? req.slotLabel().trim() : articleName;
+        return label.length() > 255 ? label.substring(0, 255) : label;
+    }
+
+    private static CatalogPackItemVariant variant(CatalogPackItem item, Articles article, int order) {
+        CatalogPackItemVariant variant = new CatalogPackItemVariant();
+        variant.setItem(item);
+        variant.setArticleId(article.getId());
+        variant.setArticleName(article.getName());
+        variant.setSortOrder(order);
+        return variant;
     }
 
     private void validateSave(CatalogPackDtos.SaveRequest request, boolean requireTwoItems) {
@@ -412,7 +481,12 @@ public class CatalogPackService {
         }
     }
 
-    private boolean sameComposition(CatalogPackVersion version, List<CatalogPackDtos.ItemRequest> items) {
+    /**
+     * @param strict vrai pour l'écran du catalogue ; faux pour la saisie libre d'une offre, qui ne connaît
+     *               ni les libellés ni les variantes et ne les compare donc que s'ils sont fournis.
+     */
+    private boolean sameComposition(CatalogPackVersion version, List<CatalogPackDtos.ItemRequest> items,
+                                    boolean strict) {
         if (items == null || version.getItems().size() != items.size()) {
             return false;
         }
@@ -421,7 +495,8 @@ public class CatalogPackService {
             byArticle.put(item.getArticleId(), item);
         }
         for (CatalogPackDtos.ItemRequest req : items) {
-            CatalogPackItem existing = byArticle.get(req.articleId());
+            Long defaultId = req.defaultArticleId() != null ? req.defaultArticleId() : req.articleId();
+            CatalogPackItem existing = byArticle.get(defaultId);
             if (existing == null) {
                 return false;
             }
@@ -430,6 +505,15 @@ public class CatalogPackService {
             String mode = StringUtils.hasText(req.salePackMode()) ? req.salePackMode().trim() : "UNIT";
             if (existing.getQuantity() != qty || existing.getUnitsPerPack() != units
                     || !mode.equals(existing.getSalePackMode())) {
+                return false;
+            }
+            if ((strict || req.slotLabel() != null)
+                    && !slotLabelOf(req, existing.getArticleName()).equals(existing.getSlotLabel())) {
+                return false;
+            }
+            if ((strict || req.variants() != null)
+                    && !variantIdsOf(req, defaultId).equals(articleIds(existing).stream()
+                    .filter(id -> !id.equals(defaultId)).toList())) {
                 return false;
             }
         }
@@ -470,7 +554,32 @@ public class CatalogPackService {
                 pack.getUsages() != null ? Set.copyOf(pack.getUsages()) : Set.of(),
                 isUsed(pack.getId()),
                 current != null ? toVersionView(current).items() : List.of(),
-                versions);
+                versions,
+                current != null ? priceWarnings(current) : List.of());
+    }
+
+    private List<String> priceWarnings(CatalogPackVersion version) {
+        CatalogPackPriceAdvisor advisor = priceAdvisor.getIfAvailable();
+        if (advisor == null) {
+            return List.of();
+        }
+        List<String> warnings = new ArrayList<>();
+        for (CatalogPackItem item : version.getItems()) {
+            if (item.getVariants().size() < 2) {
+                continue;
+            }
+            BigDecimal reference = advisor.tontineUnitPrice(item.getArticleId());
+            for (CatalogPackItemVariant variant : item.getVariants()) {
+                BigDecimal price = advisor.tontineUnitPrice(variant.getArticleId());
+                if (reference != null && price != null && reference.compareTo(price) != 0) {
+                    warnings.add("Poste « " + item.getSlotLabel() + " » : « " + variant.getArticleName() + " » ("
+                            + price.stripTrailingZeros().toPlainString() + " FCFA) n'a pas le même prix tontine que « "
+                            + item.getArticleName() + " » (" + reference.stripTrailingZeros().toPlainString()
+                            + " FCFA). La publication de l'offre sera refusée.");
+                }
+            }
+        }
+        return warnings;
     }
 
     private CatalogPackDtos.VersionView toVersionView(CatalogPackVersion version) {
@@ -478,9 +587,17 @@ public class CatalogPackService {
                 .map(i -> {
                     Articles article = articlesRepository.findById(i.getArticleId()).orElse(null);
                     boolean enabled = article != null && article.getState() == State.ENABLED;
+                    List<CatalogPackDtos.VariantView> variants = i.getVariants().stream()
+                            .map(v -> new CatalogPackDtos.VariantView(
+                                    v.getArticleId(), v.getArticleName(), v.getSortOrder(),
+                                    articlesRepository.findById(v.getArticleId())
+                                            .map(a -> a.getState() == State.ENABLED)
+                                            .orElse(false)))
+                            .toList();
                     return new CatalogPackDtos.ItemView(
                             i.getId(), i.getArticleId(), i.getArticleName(), i.getSalePackMode(),
-                            i.getPackLabel(), i.getUnitsPerPack(), i.getQuantity(), enabled);
+                            i.getPackLabel(), i.getUnitsPerPack(), i.getQuantity(), enabled,
+                            i.getSlotLabel(), i.getDefaultArticleId(), variants);
                 })
                 .toList();
         return new CatalogPackDtos.VersionView(

@@ -31,6 +31,10 @@ Lorsque une session est ouverte et que vous n’y êtes pas encore inscrit :
 4. Le texte sous la mise rappelle que le premier versement se fait après acceptation de la demande.
 5. Le **droit d’entrée** s’affiche à part de la mise. S’il vaut 0, l’écran indique **Adhésion gratuite**.
 
+### Personnaliser un pack
+
+Si le pack choisi propose plusieurs articles, les articles retenus sont listés avec le bouton **Personnaliser**. Choisissez, puis **Enregistrer** : le prix et la mise ne changent pas. Sans choix, l'article par défaut est retenu.
+
 ### Envoyer la demande
 
 1. Appuyez sur **Confirmer mon inscription** (bouton en bas de l’écran).
@@ -61,6 +65,7 @@ Lorsque une session est ouverte et que vous n’y êtes pas encore inscrit :
 3. Appuyez sur **Déclarer un paiement** pour déclarer un transfert Mobile Money.
 4. Appuyez sur **Voir la timeline** pour l’historique des cotisations.
 5. Dans le **Carnet de mises mensuelles**, les mois commencent à votre période d’épargne.
+6. Avec un pack à articles au choix, la fiche rappelle vos articles. **Personnaliser** les change tant que votre commande n’est pas préparée.
 
 ### Déclarer une cotisation
 

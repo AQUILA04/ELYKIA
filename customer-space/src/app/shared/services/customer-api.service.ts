@@ -31,6 +31,9 @@ import {
   CustomerTontinePayment,
   CustomerTontinePaymentPage,
   CustomerTontineSession,
+  CustomerPackChoice,
+  CustomerPackChoiceSlot,
+  CustomerTontineMemberPack,
   CustomerTontinePack,
   CustomerTontineJoinRequest,
   CustomerTontineJoinResponse,
@@ -227,6 +230,21 @@ export class CustomerApiService {
       params['sessionId'] = String(sessionId);
     }
     return this.http.get<CustomerTontinePack[]>(`${this.base}/tontine/packs`, { params });
+  }
+
+  getTontineMemberPacks(memberId: string): Observable<CustomerTontineMemberPack[]> {
+    return this.http.get<CustomerTontineMemberPack[]>(`${this.base}/tontine/members/${memberId}/packs`);
+  }
+
+  updateTontinePackChoices(
+    memberId: string,
+    packId: number,
+    choices: CustomerPackChoice[],
+  ): Observable<CustomerPackChoiceSlot[]> {
+    return this.http.put<CustomerPackChoiceSlot[]>(
+      `${this.base}/tontine/members/${memberId}/packs/${packId}/choices`,
+      { choices: choices.map((c) => ({ packId, ...c })) },
+    );
   }
 
   joinTontineSession(payload: CustomerTontineJoinRequest): Observable<CustomerTontineJoinResponse> {

@@ -9,6 +9,8 @@ public interface TontineMemberPackRepository extends JpaRepository<TontineMember
 
     List<TontineMemberPack> findByTontineMemberIdAndEndedAtIsNullOrderById(Long tontineMemberId);
 
+    List<TontineMemberPack> findByTontineMemberIdInAndEndedAtIsNull(java.util.Collection<Long> tontineMemberIds);
+
     List<TontineMemberPack> findByTontineMemberIdAndPackIdAndEndedAtIsNotNullOrderByEndedAtDesc(
             Long tontineMemberId, Long packId);
 }

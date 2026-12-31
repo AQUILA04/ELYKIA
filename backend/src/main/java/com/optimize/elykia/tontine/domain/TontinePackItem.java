@@ -3,8 +3,13 @@ package com.optimize.elykia.tontine.domain;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
+import org.hibernate.annotations.Fetch;
+import org.hibernate.annotations.FetchMode;
+import org.springframework.util.StringUtils;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Ligne d'article d'un pack tontine prédéfini (RG-01, RG-02, RG-36 à RG-38).
@@ -54,4 +59,30 @@ public class TontinePackItem {
 
     @Column(name = "estimated_unit_cost", nullable = false, precision = 19, scale = 2)
     private BigDecimal estimatedUnitCost = TontineMoney.ZERO;
+
+    /** Libellé métier du poste (« Riz »). {@code article_id} reste l'article par défaut. */
+    @Column(name = "slot_label", length = 255)
+    private String slotLabel;
+
+    @Column(name = "default_article_id")
+    private Long defaultArticleId;
+
+    /** Articles au choix figés avec l'offre, défaut compris (ordre 0), au même prix tontine. */
+    @OneToMany(mappedBy = "item", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
+    @Fetch(FetchMode.SUBSELECT)
+    @OrderBy("sortOrder ASC, id ASC")
+    private List<TontinePackItemVariant> variants = new ArrayList<>();
+
+    public String getSlotLabel() {
+        return StringUtils.hasText(slotLabel) ? slotLabel : articleName;
+    }
+
+    public Long getDefaultArticleId() {
+        return defaultArticleId != null ? defaultArticleId : articleId;
+    }
+
+    /** Vrai quand le poste propose au moins deux articles. */
+    public boolean isCustomizable() {
+        return variants != null && variants.size() > 1;
+    }
 }

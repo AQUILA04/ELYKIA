@@ -35,7 +35,7 @@ export interface MarkTontineDeliveryDeliveredParams {
   deliveryDate?: string;
 }
 
-import { parseMemberPacks } from '../../features/tontine/member-packs';
+import { choicesForPush, MemberPack, parseMemberPacks } from '../../features/tontine/member-packs';
 
 @Injectable({
   providedIn: 'root'
@@ -83,7 +83,8 @@ export class TontineWriteService {
             notes: localMember.notes,
             operationConsentCode: localMember.operationConsentCode,
             tontinePackId: localMember.tontinePackId ?? null,
-            tontinePackUids: parseMemberPacks(localMember).map((pack) => pack.packUid)
+            tontinePackUids: parseMemberPacks(localMember).map((pack) => pack.packUid),
+            packChoices: choicesForPush(parseMemberPacks(localMember))
           }
         },
         localResult: localMember,
@@ -121,6 +122,29 @@ export class TontineWriteService {
       });
       return outcome.data;
     }
+  }
+
+  /** Articles choisis avant commande : enregistrés sur le téléphone puis envoyés, hors ligne compris. */
+  async updatePackChoices(member: TontineMember, packs: MemberPack[], packUid: string): Promise<TontineMember> {
+    const engine = requireSyncEngine(this.syncEngine);
+    const localMember: TontineMember = { ...member, packsJson: JSON.stringify(packs) };
+    await this.databaseService.execute('UPDATE tontine_members SET packsJson = ? WHERE id = ?',
+      [localMember.packsJson, localMember.id]);
+    await engine.enqueueAfterLocalWrite({
+      mutation: {
+        commercialUsername: localMember.commercialUsername || '',
+        aggregateType: 'TONTINE_MEMBER',
+        aggregateUid: localMember.id,
+        operation: 'UPDATE',
+        operationConsentCode: localMember.operationConsentCode ?? null,
+        payload: {
+          packChoicesOnly: true,
+          packChoices: choicesForPush(packs.filter((pack) => pack.packUid === packUid))
+        }
+      },
+      localResult: localMember
+    });
+    return localMember;
   }
 
   async recordCollection(
