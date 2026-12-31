@@ -1140,9 +1140,16 @@ export const APP_MODULES: readonly AppModule[] = [
           },
           {
             id: 'admin.audit',
-            label: 'Audit',
+            label: 'Audit espace client',
             icon: 'policy',
             route: '/audit',
+            permissions: ['ROLE_AUDIT'],
+          },
+          {
+            id: 'admin.audit-mobile',
+            label: 'Audit mobile terrain',
+            icon: 'smartphone',
+            route: '/audit/mobile',
             permissions: ['ROLE_AUDIT'],
           },
         ],

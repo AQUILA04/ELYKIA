@@ -34,6 +34,7 @@ public class DeviceAuthorizationFilter extends OncePerRequestFilter {
                 || path.startsWith("/api/customer/auth/")
                 || path.startsWith("/api/v1/customer/app/release/")
                 || path.startsWith("/api/v1/mobile/app/release/")
+                || path.startsWith("/api/v2/mobile/activity-logs")
                 || path.startsWith("/api/licences/")
                 || path.startsWith("/swagger")
                 || path.startsWith("/v3/api-docs")

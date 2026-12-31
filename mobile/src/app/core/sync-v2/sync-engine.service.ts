@@ -21,6 +21,8 @@ import { SyncV2ApiService } from './sync-api.service';
 import { SyncApplierService } from './sync-applier.service';
 import { EnqueueMutationInput, SyncOutboxRepository } from './sync-outbox.repository';
 import { OutboxSendGuard } from './outbox-send-guard';
+import { mapSyncMutationToActivityEvent } from '../telemetry/sync-mutation-audit.mapper';
+import { MobileActivityJournalService } from '../telemetry/mobile-activity-journal.service';
 import {
   OutboxMutation,
   PushMutationResult,
@@ -111,7 +113,8 @@ export class SyncEngineService {
     private readonly store: Store,
     private readonly log: LoggerService,
     @Optional() private readonly syncConsentPresenter?: SyncConsentPresenterService,
-    private readonly sendGuard: OutboxSendGuard = new OutboxSendGuard()
+    private readonly sendGuard: OutboxSendGuard = new OutboxSendGuard(),
+    @Optional() private readonly activityJournal?: MobileActivityJournalService
   ) {}
 
   /**
@@ -164,7 +167,33 @@ export class SyncEngineService {
       return this.emptySummary(false, 0);
     }
 
-    this.inFlightSync = this.executeSyncCycle(username, options.requireConsentIfNeeded ?? true, options.reason ?? 'manual')
+    const reason = options.reason ?? 'manual';
+    this.inFlightSync = this.executeSyncCycle(username, options.requireConsentIfNeeded ?? true, reason)
+      .then((summary) => {
+        const errorCount = summary.pushedRejected + (summary.errors?.length ?? 0);
+        const eventType = !summary.success
+          ? 'SYNC_PUSH_FAILED'
+          : errorCount > 0
+            ? 'SYNC_PUSH_PARTIAL_ERROR'
+            : 'SYNC_PUSH_SUCCESS';
+        this.activityJournal?.track(eventType, 'SYNC', {
+          message: `Sync (${reason}) : ${summary.pushedApplied} envoyée(s), ${errorCount} erreur(s), ${summary.pulledUpserts} MAJ`,
+          pushedApplied: summary.pushedApplied,
+          pushedRejected: summary.pushedRejected,
+          pulledUpserts: summary.pulledUpserts,
+          pulledDeletes: summary.pulledDeletes,
+          durationMs: summary.durationMs,
+          offline: false,
+        });
+        void this.activityJournal?.flush();
+        return summary;
+      })
+      .catch((err) => {
+        this.activityJournal?.track('SYNC_PUSH_FAILED', 'SYNC', {
+          message: `Échec sync (${reason}) : ${err instanceof Error ? err.message : String(err)}`.slice(0, 500),
+        });
+        throw err;
+      })
       .finally(() => {
         this.inFlightSync = null;
       });
@@ -190,7 +219,7 @@ export class SyncEngineService {
     await this.databaseService.executeSet([...options.projectionStatements, outboxStmt]);
     await this.refreshBadges(options.mutation.commercialUsername);
 
-    return this.tryFastPathPush(
+    const outcome = await this.tryFastPathPush(
       mutation,
       options.localResult,
       options.forceOffline === true,
@@ -203,6 +232,8 @@ export class SyncEngineService {
           }
         : undefined
     );
+    this.trackMutationAudit(mutation, outcome.mode === 'offline');
+    return outcome;
   }
 
   /**
@@ -215,7 +246,7 @@ export class SyncEngineService {
     const mutation = await this.outboxRepo.enqueue(options.mutation);
     await this.refreshBadges(options.mutation.commercialUsername);
 
-    return this.tryFastPathPush(
+    const outcome = await this.tryFastPathPush(
       mutation,
       options.localResult,
       options.forceOffline === true,
@@ -226,6 +257,25 @@ export class SyncEngineService {
           }
         : undefined
     );
+    this.trackMutationAudit(mutation, outcome.mode === 'offline');
+    return outcome;
+  }
+
+  private trackMutationAudit(mutation: OutboxMutation, offline: boolean): void {
+    if (!this.activityJournal) {
+      return;
+    }
+    const mapped = mapSyncMutationToActivityEvent(mutation.aggregateType, mutation.operation);
+    if (!mapped) {
+      return;
+    }
+    this.activityJournal.track(mapped.eventType, mapped.category, {
+      entityType: mutation.aggregateType,
+      entityUid: mutation.aggregateUid,
+      offline,
+      operation: mutation.operation,
+      mutationId: mutation.mutationId,
+    });
   }
 
   async enqueueClientMedia(params: {
@@ -452,64 +502,81 @@ export class SyncEngineService {
   }
 
   private async runResumableBootstrap(username: string, currentState: SyncCursorState): Promise<void> {
-    const caps = await this.api.getCapabilities();
-    const order = caps.bootstrapOrder;
-    const startIndex = currentState.bootstrapEntity
-      ? Math.max(0, order.indexOf(currentState.bootstrapEntity))
-      : 0;
-    let snapshotCursor = currentState.snapshotCursor > 0 ? currentState.snapshotCursor : caps.latestCursor;
-
-    for (let i = startIndex; i < order.length; i++) {
-      const entityType = order[i];
-      let afterId = i === startIndex && currentState.bootstrapEntity === entityType
-        ? currentState.bootstrapAfterId
-        : 0;
-      let hasMore = true;
-
-      while (hasMore) {
-        const pct = Math.round(((i + 0.5) / order.length) * 100);
-        this.emitProgress({
-          phase: 'BOOTSTRAPPING',
-          message: `Initialisation : ${entityType}...`,
-          percentage: pct,
-          processedItems: i,
-          totalItems: order.length,
-          currentEntity: entityType
-        });
-
-        const page = await this.api.bootstrapPage(entityType, afterId, caps.maxBatchSize, snapshotCursor);
-        if (snapshotCursor === 0 && page.snapshotCursor > 0) {
-          snapshotCursor = page.snapshotCursor;
-        }
-        hasMore = page.hasMore;
-        afterId = page.nextAfterId ?? afterId;
-
-        const nextState: SyncCursorState = {
-          commercialUsername: username,
-          scope: 'MAIN',
-          cursor: snapshotCursor,
-          bootstrapState: 'IN_PROGRESS',
-          bootstrapEntity: entityType,
-          bootstrapAfterId: afterId,
-          snapshotCursor,
-          lastSyncedAt: new Date().toISOString()
-        };
-
-        await this.applier.applyPageAtomically(page.items, [], nextState, username);
-      }
-    }
-
-    // Bootstrap achevé : on enregistre bootstrapState = 'DONE' et le cursor = snapshotCursor
-    await this.outboxRepo.saveCursorState({
-      commercialUsername: username,
-      scope: 'MAIN',
-      cursor: snapshotCursor,
-      bootstrapState: 'DONE',
-      bootstrapEntity: null,
-      bootstrapAfterId: 0,
-      snapshotCursor,
-      lastSyncedAt: new Date().toISOString()
+    const startedAt = Date.now();
+    this.activityJournal?.track('SYNC_BOOTSTRAP_STARTED', 'SYNC', {
+      offline: false,
+      resumeEntity: currentState.bootstrapEntity ?? null,
     });
+    try {
+      const caps = await this.api.getCapabilities();
+      const order = caps.bootstrapOrder;
+      const startIndex = currentState.bootstrapEntity
+        ? Math.max(0, order.indexOf(currentState.bootstrapEntity))
+        : 0;
+      let snapshotCursor = currentState.snapshotCursor > 0 ? currentState.snapshotCursor : caps.latestCursor;
+
+      for (let i = startIndex; i < order.length; i++) {
+        const entityType = order[i];
+        let afterId = i === startIndex && currentState.bootstrapEntity === entityType
+          ? currentState.bootstrapAfterId
+          : 0;
+        let hasMore = true;
+
+        while (hasMore) {
+          const pct = Math.round(((i + 0.5) / order.length) * 100);
+          this.emitProgress({
+            phase: 'BOOTSTRAPPING',
+            message: `Initialisation : ${entityType}...`,
+            percentage: pct,
+            processedItems: i,
+            totalItems: order.length,
+            currentEntity: entityType
+          });
+
+          const page = await this.api.bootstrapPage(entityType, afterId, caps.maxBatchSize, snapshotCursor);
+          if (snapshotCursor === 0 && page.snapshotCursor > 0) {
+            snapshotCursor = page.snapshotCursor;
+          }
+          hasMore = page.hasMore;
+          afterId = page.nextAfterId ?? afterId;
+
+          const nextState: SyncCursorState = {
+            commercialUsername: username,
+            scope: 'MAIN',
+            cursor: snapshotCursor,
+            bootstrapState: 'IN_PROGRESS',
+            bootstrapEntity: entityType,
+            bootstrapAfterId: afterId,
+            snapshotCursor,
+            lastSyncedAt: new Date().toISOString()
+          };
+
+          await this.applier.applyPageAtomically(page.items, [], nextState, username);
+        }
+      }
+
+      // Bootstrap achevé : on enregistre bootstrapState = 'DONE' et le cursor = snapshotCursor
+      await this.outboxRepo.saveCursorState({
+        commercialUsername: username,
+        scope: 'MAIN',
+        cursor: snapshotCursor,
+        bootstrapState: 'DONE',
+        bootstrapEntity: null,
+        bootstrapAfterId: 0,
+        snapshotCursor,
+        lastSyncedAt: new Date().toISOString()
+      });
+      this.activityJournal?.track('SYNC_BOOTSTRAP_SUCCESS', 'SYNC', {
+        offline: false,
+        snapshotCursor,
+        durationMs: Date.now() - startedAt,
+      });
+    } catch (err) {
+      this.activityJournal?.track('SYNC_BOOTSTRAP_FAILED', 'SYNC', {
+        message: `Échec bootstrap : ${err instanceof Error ? err.message : String(err)}`.slice(0, 500),
+      });
+      throw err;
+    }
   }
 
   private async runPushPhase(

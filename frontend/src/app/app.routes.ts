@@ -117,6 +117,20 @@ export const APP_ROUTES: Routes = [
         },
       },
       {
+        path: 'audit/mobile',
+        loadChildren: () =>
+          import('@features/mobile-activity-audit/mobile-activity-audit.routes').then(
+            (m) => m.MOBILE_ACTIVITY_AUDIT_ROUTES,
+          ),
+        canActivate: [NgxPermissionsGuard],
+        data: {
+          permissions: {
+            only: ['ROLE_AUDIT'],
+            redirectTo: '/home',
+          },
+        },
+      },
+      {
         path: 'audit',
         loadChildren: () =>
           import('@features/customer-activity-audit/customer-activity-audit.routes').then(

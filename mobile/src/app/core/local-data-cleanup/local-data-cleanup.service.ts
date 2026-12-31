@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, Optional } from '@angular/core';
 import { Storage } from '@ionic/storage-angular';
 import { InitializationValidationService } from '../services/initialization-validation.service';
 import { LocalDataCleanupRegistryService } from './local-data-cleanup-registry.service';
@@ -15,6 +15,7 @@ import {
 import { LocalDataCleanupHistoryService } from './local-data-cleanup-history.service';
 import { LocalDataCleanupTriggerAction } from './models/local-data-cleanup-history.model';
 import { LoggerService } from '../services/logger.service';
+import { MobileActivityJournalService } from '../telemetry/mobile-activity-journal.service';
 
 @Injectable({ providedIn: 'root' })
 export class LocalDataCleanupService {
@@ -25,7 +26,8 @@ export class LocalDataCleanupService {
     private readonly initValidationService: InitializationValidationService,
     private readonly registry: LocalDataCleanupRegistryService,
     private readonly historyService: LocalDataCleanupHistoryService,
-    private readonly log: LoggerService
+    private readonly log: LoggerService,
+    @Optional() private readonly activityJournal?: MobileActivityJournalService
   ) {}
 
   getTodayDateString(): string {
@@ -134,6 +136,13 @@ export class LocalDataCleanupService {
         this.getTodayDateString()
       );
       historyBatchId = batchId ?? undefined;
+    }
+
+    if (totalDeleted > 0) {
+      this.activityJournal?.track('LOCAL_DATA_CLEANUP_EXECUTED', 'SYNC', {
+        totalDeleted,
+        triggerAction: String(options.triggerAction ?? ''),
+      });
     }
 
     return { deletedByType, totalDeleted, historyBatchId };

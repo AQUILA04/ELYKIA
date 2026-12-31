@@ -23,7 +23,7 @@
     
     
       
-        <title>Menu Administration - Guide Utilisateur {{COMPANY_NAME}}</title>
+        <title>Menu Administration - Guide Utilisateur AMENOUVEVE-YAVEH</title>
       
     
     
@@ -88,7 +88,7 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="En-tête">
-    <a href=".." title="Guide Utilisateur {{COMPANY_NAME}}" class="md-header__button md-logo" aria-label="Guide Utilisateur {{COMPANY_NAME}}" data-md-component="logo">
+    <a href=".." title="Guide Utilisateur AMENOUVEVE-YAVEH" class="md-header__button md-logo" aria-label="Guide Utilisateur AMENOUVEVE-YAVEH" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
@@ -102,7 +102,7 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            Guide Utilisateur {{COMPANY_NAME}}
+            Guide Utilisateur AMENOUVEVE-YAVEH
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
@@ -186,13 +186,13 @@
 
 <nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href=".." title="Guide Utilisateur {{COMPANY_NAME}}" class="md-nav__button md-logo" aria-label="Guide Utilisateur {{COMPANY_NAME}}" data-md-component="logo">
+    <a href=".." title="Guide Utilisateur AMENOUVEVE-YAVEH" class="md-nav__button md-logo" aria-label="Guide Utilisateur AMENOUVEVE-YAVEH" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
 
     </a>
-    Guide Utilisateur {{COMPANY_NAME}}
+    Guide Utilisateur AMENOUVEVE-YAVEH
   </label>
   
   <ul class="md-nav__list" data-md-scrollfix>
@@ -1800,6 +1800,34 @@
   
   
     <li class="md-nav__item">
+      <a href="mobile_activity_audit/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Journal mobile terrain (Audit)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="sale_cancellation/" class="md-nav__link">
         
   
@@ -2003,7 +2031,8 @@
 <li>Dans le menu latéral, descendez jusqu’au dernier menu et cliquez sur <strong>Administration</strong>.</li>
 <li>Les sous-menus se déplient :</li>
 <li><strong>Entreprise &amp; Charte</strong> : personnalise les informations de l’entreprise, le logo et les couleurs de la charte graphique (réservé à <code>ROLE_ADMIN</code>).</li>
-<li><strong>Audit</strong> : ouvre le <strong>Journal espace client</strong>.</li>
+<li><strong>Audit espace client</strong> : ouvre le <strong>Journal espace client</strong> (<code>/audit</code>).</li>
+<li><strong>Audit mobile terrain</strong> : ouvre le <strong>Journal mobile terrain</strong> (<code>/audit/mobile</code>) pour suivre les actions des commerciaux et chefs de recouvrement.</li>
 <li><strong>Utilisateurs</strong> : ouvre la liste des comptes utilisateurs de l’application.</li>
 <li><strong>Sécurité</strong> : cliquez dessus pour afficher <strong>Profils</strong> et <strong>Permissions</strong>.</li>
 <li>Cliquez à nouveau sur <strong>Administration</strong> pour replier le menu.</li>
@@ -2023,9 +2052,14 @@
 <td>Configurer le nom de l’entreprise, le logo et la palette de couleurs de la plateforme.</td>
 </tr>
 <tr>
-<td>Audit</td>
+<td>Audit espace client</td>
 <td>Journal espace client</td>
 <td>Analyser les connexions, parcours, paiements et erreurs de l’espace client.</td>
+</tr>
+<tr>
+<td>Audit mobile terrain</td>
+<td>Journal mobile terrain</td>
+<td>Suivre les saisies hors ligne et en ligne des commerciaux et chefs de recouvrement, les synchronisations et la timeline de session.</td>
 </tr>
 <tr>
 <td>Utilisateurs</td>
@@ -2048,6 +2082,7 @@
 <ul>
 <li><a href="company_branding/">Entreprise &amp; Charte graphique</a> pour personnaliser l’identité, le logo et la charte de couleurs de l’entreprise.</li>
 <li><a href="customer_activity_audit/">Journal espace client (Audit)</a> pour consulter les actions, erreurs et parcours de l’espace client.</li>
+<li><a href="mobile_activity_audit/">Journal mobile terrain (Audit)</a> pour suivre les actions hors ligne et en ligne des commerciaux et chefs de recouvrement.</li>
 <li><a href="sale_cancellation/">Annulation de ventes</a> pour annuler une ou plusieurs ventes à crédit d’un commercial (menu <strong>Ventes &gt; Annulation Ventes</strong>).</li>
 <li><a href="expense_cancellation/">Annulation d'une dépense</a> pour retirer une ou plusieurs dépenses qui ne sont pas encore dans une remise.</li>
 <li><a href="cash_deposit_cancellation/">Annulation d'un versement</a> pour annuler un versement espèce du rapport journalier.</li>

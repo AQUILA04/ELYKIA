@@ -25,6 +25,7 @@ import { rmSqliteDdl, withRmBackupTables } from './rm/rm-sqlite.tables';
 import { hasPersistableTontineDeliveryId } from '../utils/tontine-delivery-status.util';
 import { SYNCED_LOCAL_TABLES, syncV2SqliteDdl } from '../sync-v2/sync-v2-sqlite.schema';
 import { buildGuardedUpsert } from '../sync-v2/guarded-upsert.util';
+import { MOBILE_ACTIVITY_QUEUE_DDL } from '../telemetry/mobile-activity-queue.repository';
 @Injectable({
   providedIn: 'root'
 })
@@ -119,11 +120,12 @@ export class DatabaseService {
     await this.ensureG10Tables();
     await this.ensureG4PayrollSchema();
     await this.ensureK2PackColumns();
+    await this.db.execute(MOBILE_ACTIVITY_QUEUE_DDL);
 
     // 2. Migrations incrémentielles (natif uniquement).
     // Sur le web, createTables() porte le schéma complet ; on aligne user_version sans rejouer les ALTER.
     const currentVersion = await this.db.getVersion();
-    const targetVersion = 72; // v72 : identifiants UUID pour les saisies locales en attente d’envoi.
+    const targetVersion = 73; // v73 : file locale SQLite mobile_activity_queue pour l'audit d'activité mobile.
     const dbVersion = currentVersion.version ?? 2;
 
     console.log('=== DATABASE VERSION CHECK ===');

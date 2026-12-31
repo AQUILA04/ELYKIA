@@ -1,4 +1,4 @@
-import { NgModule, isDevMode, LOCALE_ID, inject, provideAppInitializer } from '@angular/core';
+import { ErrorHandler, NgModule, isDevMode, LOCALE_ID, inject, provideAppInitializer } from '@angular/core';
 import { BrowserModule } from '@angular/platform-browser';
 import { RouteReuseStrategy } from '@angular/router';
 import { HTTP_INTERCEPTORS, provideHttpClient, withInterceptorsFromDi } from '@angular/common/http';
@@ -66,6 +66,8 @@ import { SecurityContextInterceptor } from './core/interceptors/security-context
 import { metaReducers } from './store/meta-reducers';
 import { LOCAL_DATA_CLEANUP_PROVIDERS } from './core/local-data-cleanup/local-data-cleanup.providers';
 import { CompanyBrandingService } from './core/services/company-branding.service';
+import { MobileTelemetryInterceptor } from './core/telemetry/mobile-telemetry.interceptor';
+import { MobileErrorHandler } from './core/telemetry/mobile-error-handler';
 
 // Register French locale data
 registerLocaleData(localeFr, 'fr-FR', localeFrExtra);
@@ -147,6 +149,15 @@ registerLocaleData(localeFr, 'fr-FR', localeFrExtra);
       provide: HTTP_INTERCEPTORS,
       useClass: SecurityContextInterceptor,
       multi: true,
+    },
+    {
+      provide: HTTP_INTERCEPTORS,
+      useClass: MobileTelemetryInterceptor,
+      multi: true,
+    },
+    {
+      provide: ErrorHandler,
+      useClass: MobileErrorHandler,
     },
     ...LOCAL_DATA_CLEANUP_PROVIDERS,
   ],

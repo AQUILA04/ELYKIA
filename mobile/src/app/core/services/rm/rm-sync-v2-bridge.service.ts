@@ -21,6 +21,8 @@ import { RmFieldControlQueueService } from './rm-field-control-queue.service';
 import { RmSocietyShareQueueService } from './rm-society-share-queue.service';
 import { RmTontineFieldControlQueueService } from './rm-tontine-field-control-queue.service';
 import { RM_SYNC_ENTITY, RmSyncEntityType, logRmSyncFailure, resolveRmSyncSuccess } from './rm-sync-failure';
+import { MobileActivityJournalService } from '../../telemetry/mobile-activity-journal.service';
+import { mapSyncMutationToActivityEvent } from '../../telemetry/sync-mutation-audit.mapper';
 
 export type RmV2AggregateType =
   | 'RM_COLLECTOR_ASSIGN'
@@ -92,7 +94,8 @@ export class RmSyncV2BridgeService {
     private readonly carnetQueue: RmCarnetVerificationQueueService,
     private readonly creditCarnetQueue: RmCreditCarnetVerificationQueueService,
     private readonly closeQueue: RmCloseQueueService,
-    @Optional() private readonly societyShareQueue?: RmSocietyShareQueueService
+    @Optional() private readonly societyShareQueue?: RmSocietyShareQueueService,
+    @Optional() private readonly activityJournal?: MobileActivityJournalService
   ) {}
 
   get isV2Available(): boolean {
@@ -128,6 +131,7 @@ export class RmSyncV2BridgeService {
 
     const hybridEnabled = await this.hybridSyncPreference.isHybridSyncEnabled();
     if (params.forceOffline === true || !hybridEnabled) {
+      this.trackRmMutation(params.aggregateType, params.operation, aggregateUid, mutationId, true, params.payload);
       return { status: 'offline', mutationId };
     }
 
@@ -136,6 +140,7 @@ export class RmSyncV2BridgeService {
       ConnectivityService.WRITE_PING_MAX_AGE_MS
     );
     if (!reachable) {
+      this.trackRmMutation(params.aggregateType, params.operation, aggregateUid, mutationId, true, params.payload);
       return { status: 'offline', mutationId };
     }
 
@@ -157,6 +162,7 @@ export class RmSyncV2BridgeService {
       const res = pushResp.results?.[0];
       if (res?.status === 'APPLIED') {
         await this.outboxRepo.markAcked(mutationId);
+        this.trackRmMutation(params.aggregateType, params.operation, aggregateUid, mutationId, false, params.payload);
         return {
           status: 'online',
           mutationId,
@@ -201,7 +207,47 @@ export class RmSyncV2BridgeService {
       void this.log.log(`[RmSyncV2] Fast-path fallback offline for ${params.aggregateType}:${params.localId}`);
     }
 
+    this.trackRmMutation(params.aggregateType, params.operation, aggregateUid, mutationId, true, params.payload);
     return { status: 'offline', mutationId };
+  }
+
+  private trackRmMutation(
+    aggregateType: RmV2AggregateType,
+    operation: string,
+    aggregateUid: string,
+    mutationId: string,
+    offline: boolean,
+    payload?: Record<string, any>,
+  ): void {
+    if (!this.activityJournal) {
+      return;
+    }
+    const mapped = mapSyncMutationToActivityEvent(aggregateType, operation);
+    if (!mapped) {
+      return;
+    }
+    this.activityJournal.track(mapped.eventType, mapped.category, {
+      entityType: aggregateType,
+      entityUid: aggregateUid,
+      offline,
+      operation,
+      mutationId,
+      creditId: typeof payload?.['creditId'] === 'number' ? payload['creditId'] : undefined,
+      clientId: typeof payload?.['clientId'] === 'number' ? payload['clientId'] : undefined,
+      declaredAmount: typeof payload?.['declaredAmount'] === 'number' ? payload['declaredAmount'] : undefined,
+    });
+    if (
+      aggregateType === 'RM_FIELD_VISIT' &&
+      (payload?.['promisedDate'] || typeof payload?.['promisedAmount'] === 'number')
+    ) {
+      this.activityJournal.track('RM_PAYMENT_PROMISE_RECORDED', 'RM_ACTION', {
+        entityType: 'RM_PAYMENT_PROMISE',
+        entityUid: aggregateUid,
+        offline,
+        creditId: typeof payload?.['creditId'] === 'number' ? payload['creditId'] : undefined,
+        promisedAmount: typeof payload?.['promisedAmount'] === 'number' ? payload['promisedAmount'] : undefined,
+      });
+    }
   }
 
   /**

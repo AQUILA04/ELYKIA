@@ -137,6 +137,7 @@ public class WebSecurityConfig {
                                         "/api/licences/renew",
                                         "/api/licences/validate",
                                         "/api/customer/auth/**",
+                                        "/api/v2/mobile/activity-logs",
                                         "/api/v1/paygate/callbacks",
                                         "/swagger-ui.html").permitAll()
                                 // Lecture booléenne utilisée avant connexion (web, espace client).

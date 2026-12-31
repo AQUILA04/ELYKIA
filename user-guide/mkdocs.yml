@@ -57,6 +57,7 @@ nav:
     - Menu Administration: admin/index.md
     - Entreprise & Charte graphique: admin/company_branding.md
     - Journal espace client (Audit): admin/customer_activity_audit.md
+    - Journal mobile terrain (Audit): admin/mobile_activity_audit.md
     - Annulation de ventes: admin/sale_cancellation.md
     - Annulation d'une dépense: admin/expense_cancellation.md
     - Annulation d'un versement: admin/cash_deposit_cancellation.md
