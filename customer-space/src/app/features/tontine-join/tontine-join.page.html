@@ -28,6 +28,8 @@
     [monthlyEstimate]="monthlyEstimate"
     [publishedPacks]="publishedPacks"
     [selectedPackId]="selectedPackId"
+    [selectedSlots]="selectedSlots"
+    (packChosen)="setPackChoices($event)"
     (back)="goBack()"
     (selectShortcut)="selectShortcut($event)"
     (selectPack)="selectPack($event)"
@@ -92,6 +94,10 @@
             {{ pack.name }} · {{ pack.packPrice | number:'1.0-0' }} F
           </button>
         </div>
+        <app-pack-choices [slots]="selectedSlots" (chosen)="setPackChoices($event)"></app-pack-choices>
+      </section>
+      <section class="join-card elyk-animate" *ngIf="session?.pendingPackSlots?.length">
+        <app-pack-choices packName="Votre pack demandé" [slots]="session!.pendingPackSlots!" [editable]="false"></app-pack-choices>
       </section>
 
       <section class="join-card elyk-animate" data-testid="e2e-tontine-join-stake">

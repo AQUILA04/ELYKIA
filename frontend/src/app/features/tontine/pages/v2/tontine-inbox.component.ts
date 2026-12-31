@@ -146,7 +146,14 @@ import {
                       <td class="tontine-mono">#{{ req.id }}</td>
                       <td>{{ req.clientName || ('Client #' + req.clientId) }}</td>
                       <td class="tontine-mono">Session #{{ req.tontineSessionId }}</td>
-                      <td>{{ req.packName || (req.tontinePackId ? ('Pack #' + req.tontinePackId) : 'Formule libre') }}</td>
+                      <td>
+                        {{ req.packName || (req.tontinePackId ? ('Pack #' + req.tontinePackId) : 'Formule libre') }}
+                        @if (hasChoices(req.packSlots)) {
+                          @for (slot of req.packSlots; track slot.packItemId) {
+                            <div class="tontine-muted">{{ slot.slotLabel }} : {{ slot.articleName }}</div>
+                          }
+                        }
+                      </td>
                       <td>{{ req.source === 'CUSTOMER_SPACE' ? 'Espace client' : (req.source || 'Espace client') }}</td>
                       <td class="tontine-num">{{ money(req.proposedAmount) }}</td>
                       <td class="tontine-num">
@@ -370,6 +377,11 @@ export class TontineInboxComponent implements OnInit {
           this.alerts.showError(apiMessage(err, 'Décision refusée.'));
         },
       });
+  }
+
+  /** Le détail des articles ne s'affiche que pour un pack à variantes. */
+  hasChoices(slots?: Array<{ customizable: boolean }>): boolean {
+    return !!slots?.some((s) => s.customizable);
   }
 
   money(v: number): string {

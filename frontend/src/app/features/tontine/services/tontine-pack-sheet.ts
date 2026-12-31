@@ -37,7 +37,9 @@ export function printPackSheet(pack: TontinePackView): boolean {
   add('th', 'Quantité', head);
   for (const item of pack.items) {
     const row = add('tr', '', table);
-    add('td', item.packLabel ? `${item.articleName} (${item.packLabel})` : item.articleName, row);
+    const name = item.packLabel ? `${item.articleName} (${item.packLabel})` : item.articleName;
+    const others = (item.variants ?? []).filter((v) => v.articleId !== item.articleId).map((v) => v.articleName);
+    add('td', others.length ? `${name} (au choix : ${others.join(', ')})` : name, row);
     add('td', String(item.quantity), row);
   }
   win.focus();

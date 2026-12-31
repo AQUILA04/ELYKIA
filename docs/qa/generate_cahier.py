@@ -45,6 +45,8 @@ SUITES = {
     "CB": C + "00-system-boot", "C1": C + "01-onboarding-orders-pay", "C2": C + "02-tontine-packs-client",
     "C3": C + "03-cart-substitutes", "C4": C + "04-registration-validation-rules",
     "C5": C + "desktop/01-onboarding-desktop",
+    "W2V": W + "layer-2-operations/04-tontine-pack-variants",
+    "MV": M + "08-tontine-pack-variants-sync", "CV": C + "05-tontine-pack-variants-client",
 }
 
 
@@ -167,6 +169,12 @@ phase("J1 Journée type", "09h Tontine", "Sessions, packs et adhésions", "TAD",
     (L, "P1", "Web", "Gestionnaire", "Substitut sans stock", "Commande pack", "Demander un substitut en rupture", "Refus avec quantité disponible", STOCK_NONE, ""),
     (A, "P2", "Web, Mobile", "Chef de recouvrement, Commercial", "Inscription par le chef puis prise en charge ou refus", "TAD-001", "Inscrire ; côté commercial prendre en charge une, refuser une", "Statuts à jour, motif obligatoire au refus", "Relance après 2 jours sans prise en charge", ""),
     (A, "P2", "Web, Espace client", "Client, Gestionnaire", "Demande d'adhésion depuis l'espace client", "Client avec accès", "Demander l'adhésion, la traiter", "Demande listée avec pack, source client, droit d'entrée", "Membre créé une seule fois à l'acceptation", "W2T#5"),
+    (N, "P1", "Web", "Gestionnaire", "Pack à articles au choix : postes, variantes et publication", "TAD-001", "Au catalogue, créer un pack avec un poste à deux articles au même prix tontine ; ajouter l'offre et publier ; puis modifier le pack du catalogue", "Offre publiée avec ses variantes", "L'offre publiée ne change pas quand le catalogue change ; aucun bouton « Personnaliser » sur un pack sans variante", "W2V#2"),
+    (L, "P1", "Web", "Gestionnaire", "Variantes à des prix tontine différents", "Pack à variantes", "Publier l'offre ; choisir pour un membre un article absent de la liste", "Publication refusée ; article refusé", "Aucune offre publiée, aucun choix modifié", "W2V#1 W2V#2"),
+    (N, "P1", "Web, Mobile, Espace client", "Gestionnaire, Commercial, Client", "Choisir ses articles puis les changer avant la commande", "Offre à variantes publiée", "Inscrire sans ouvrir « Personnaliser », puis inscrire en choisissant ; modifier sur la fiche (web, mobile hors ligne, espace client)", "Défaut enregistré et affiché ; résumé « Riz : … »", "Prix et mise inchangés ; le choix hors ligne arrive à la synchronisation ; le client ne voit ni coût, ni marge, ni part société", "W2V#2 MV#1 CV#1"),
+    (N, "P1", "Web", "Gestionnaire", "Commande de clôture et besoins sur l'article choisi", "Membres ayant choisi des articles différents", "Consulter les besoins, clôturer la session, ouvrir les commandes, tenter de changer un choix", "Lignes de commande sur les articles choisis, au montant du pack", "Besoins par article choisi, tous packs suivis ; choix figé après la commande ; substitution possible depuis l'article choisi", "W2V#2"),
+    (A, "P2", "Web, Mobile", "Gestionnaire, Commercial", "Deux packs, un seul personnalisé ; changement de pack", "Membre à deux packs", "Personnaliser un pack ; changer l'autre", "Nouveau pack sur ses articles par défaut", "Le choix du premier pack est conservé", ""),
+    (A, "P1", "Mobile", "Commercial", "Mise à jour d'un téléphone et reprise des packs existants", "Application précédente avec packs et membres en pack", "Mettre à jour, se reconnecter, synchroniser, ouvrir « Mes packs » et la fiche membre", "Packs rechargés, articles par défaut affichés", "Aucune erreur de synchronisation ; saisies en attente conservées ; anciens membres en pack avec l'article d'origine", "MV#1"),
 ])
 phase("J1 Journée type", "10h à 16h Tontine", "Collectes, commandes et remises", "TCO", [
     (N, "P1", "Web, Mobile", "Commercial", "Collecter deux dates et imprimer le reçu", "TAD-003", "Saisir deux collectes", "Deux collectes, reçus lisibles", "Cotisé + montant ; disponible = cotisé moins part société ; caisse du commercial + ; part société absente du reçu", "W2T#1"),
@@ -227,7 +235,7 @@ phase("Fin de mois", "J26 à J30", "Clôture comptable et paie", "FDM", [
     (N, "P1", "Web", "Gestionnaire", "Barème de commission et préparation de la paie", "Encaissements du mois", "Créer, activer le barème, voir l'historique, préparer la paie", "Bulletins calculés", "Commission = encaissements du mois selon le barème ; annulations déduites", "W3P#1"),
     (A, "P1", "Web, Mobile", "Commercial, Gestionnaire", "Avance sur salaire jusqu'à 50 %", "Contrat actif", "Demander, approuver ; renvoyer la demande", "Une seule avance", "Retenue sur le bulletin ; trésorerie − une fois", "W3P#2 M6#2"),
     (L, "P1", "Web", "Gestionnaire, Commercial", "Avance au-delà de 50 % ; isolation des paies", "Contrat actif", "Demander 60 % ; un commercial ouvre la paie d'un autre", "Refus", "Aucune avance ni bulletin modifié", "W3P#3"),
-    (N, "P2", "Web, Mobile", "Commercial", "Consulter son profil et sa rémunération", "Paie préparée", "Ouvrir son profil, puis le bulletin d'autrui", "Ses données seulement", "Aucune fuite", "W3P#4 M6#1"),
+    (N, "P2", "Web, Mobile", "Commercial", "Consulter son profil et sa rémunération", "Paie préparée", "Ouvrir son profil, puis le bulletin d'autrui", "Ses données seulement", "Aucune fuite", "W3P#4 M6#1 W3P#5"),
     (N, "P1", "Web", "Gestionnaire", "Clôturer la paie puis tenter de la modifier", "FDM-003", "Clôturer, payer, annuler un encaissement du mois", "Bulletin figé", "Correction reportée au mois suivant", ""),
     (L, "P1", "Web", "Gestionnaire", "Départ d'un agent : solde de tout compte", "Agent avec dettes et avance", "Lancer la sortie", "Solde calculé", "Dettes et surplus compensés ; comptes et stock soldés", ""),
 ])

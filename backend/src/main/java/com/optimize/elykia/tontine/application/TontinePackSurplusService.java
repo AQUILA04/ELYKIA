@@ -101,7 +101,11 @@ public class TontinePackSurplusService {
         Set<Long> allowed = new HashSet<>();
         BigDecimal prices = TontineMoney.ZERO;
         for (Followed one : followed) {
-            one.pack().getItems().stream().map(TontinePackItem::getArticleId).forEach(allowed::add);
+            for (TontinePackItem packItem : one.pack().getItems()) {
+                allowed.add(packItem.getArticleId());
+                // Un article au choix du poste fait partie du pack.
+                packItem.getVariants().forEach(variant -> allowed.add(variant.getArticleId()));
+            }
             prices = TontineMoney.add(prices, one.pack().getPackPrice());
         }
         if (!TontinePackSurplusRule.anyCashEligible(shares) && available.compareTo(prices) > 0) {

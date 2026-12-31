@@ -11,6 +11,15 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ## Backend
 
+### [2.64.0] - 2026-12-31
+
+#### Ajouté
+- **Packs tontine —** postes à plusieurs articles au même prix tontine : catalogue, offre d'édition figée, choix par membre et par demande, commande de clôture, besoins et livraison sur l'article choisi (migration V177, packs existants repris avec leur article comme défaut).
+
+#### Corrigé
+- **Packs tontine —** les besoins en articles comptent tous les packs suivis, plus seulement le premier.
+- **Notifications tontine —** une offre et une demande d'adhésion de même numéro ne se heurtent plus : la demande du client n'échoue plus en erreur.
+
 ### [2.63.0] - 2026-12-31
 
 #### Ajouté
@@ -225,6 +234,11 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ## Frontend
 
+### [3.43.0] - 2026-12-31
+
+#### Ajouté
+- **Packs —** édition des postes et variantes au catalogue, avertissement sur les écarts de prix, bouton **Personnaliser** à l'inscription, sur la fiche du membre et sur les demandes.
+
 ### [3.42.0] - 2026-12-31
 
 #### Ajouté
@@ -330,6 +344,14 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 - **V2-C2 —** Tontine > Packs de l'édition : ajout depuis le catalogue, modification du brouillon, dates d'adhésion, filtre par édition et reprise d'édition. La saisie libre de composition et la duplication ne sont plus proposées.
 
 ## Mobile
+
+### [3.20.0] - 2026-12-31
+
+#### Ajouté
+- **Packs tontine —** bouton **Personnaliser** à l'inscription et sur la fiche membre, hors ligne compris ; articles rappelés dans **Mes packs** (SQLite v73).
+
+#### Corrigé
+- **Packs tontine —** les tables locales des packs acceptent les identifiants de la synchronisation ; le catalogue des packs est rechargé après la mise à jour.
 
 ### [3.19.2] - 2026-12-31
 
@@ -448,6 +470,11 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 - Adhésion tontine : « Mise par jour », 100 FCFA au minimum ; une ancienne mise inchangée reste acceptée.
 
 ## Espace client
+
+### [0.28.0] - 2026-12-31
+
+#### Ajouté
+- **Tontine —** choix des articles d'un pack à l'inscription et dans le détail de la tontine, jusqu'à la commande.
 
 ### [0.27.8] - 2026-12-30
 

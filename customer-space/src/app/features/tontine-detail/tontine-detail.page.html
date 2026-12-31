@@ -4,6 +4,9 @@
     [detail]="detail"
     [isLoading]="isLoading"
     [progressPercent]="desktopProgressPercent()"
+    [memberPacks]="hasCustomizablePack() ? memberPacks : []"
+    [packError]="packError"
+    (choicesSaved)="saveChoices($event.packId, $event.choices)"
     [memberMonths]="memberMonths"
     [gaugeCaption]="gaugeCaption()"
     [statusLabel]="statusLabel()"
@@ -72,6 +75,17 @@
           <ion-icon slot="start" name="time-outline" aria-hidden="true"></ion-icon>
           Voir la timeline
         </ion-button>
+      </section>
+
+      <section class="summary-card elyk-animate" *ngIf="hasCustomizablePack()" data-testid="e2e-tontine-detail-packs">
+        <app-pack-choices
+          *ngFor="let pack of memberPacks"
+          [packName]="pack.packName"
+          [slots]="pack.slots"
+          [editable]="pack.editable"
+          (chosen)="saveChoices(pack.packId, $event)">
+        </app-pack-choices>
+        <p class="elyk-form-error" *ngIf="packError">{{ packError }}</p>
       </section>
 
       <app-tontine-monthly-pills

@@ -289,6 +289,62 @@ class TontinePackEnrollmentAndTrackingTest {
     }
 
     @Test
+    void computeNeeds_suitLArticleChoisiDeChaqueMembreEtDeChaquePack() {
+        TontinePackItem rice = new TontinePackItem();
+        rice.setId(100L);
+        rice.setArticleId(10L);
+        rice.setArticleName("Rizizia");
+        rice.setQuantity(1);
+        TontinePack first = new TontinePack();
+        first.setId(7L);
+        first.setPackPrice(new BigDecimal("30000"));
+        first.getItems().add(rice);
+        TontinePackItem stock = new TontinePackItem();
+        stock.setId(200L);
+        stock.setArticleId(20L);
+        stock.setArticleName("Magie");
+        stock.setQuantity(2);
+        TontinePack second = new TontinePack();
+        second.setId(8L);
+        second.setPackPrice(new BigDecimal("10000"));
+        second.getItems().add(stock);
+        when(packRepository.findByTontineSessionIdOrderByPackPriceAsc(1L)).thenReturn(List.of(second, first));
+
+        TontineMember local = new TontineMember();
+        local.setId(1L);
+        local.setTontinePackId(7L);
+        TontineMember usual = new TontineMember();
+        usual.setId(2L);
+        usual.setTontinePackId(7L);
+        when(memberRepository.findByTontineSessionIdAndState(eq(1L), any(com.optimize.common.entities.enums.State.class)))
+                .thenReturn(List.of(local, usual));
+        when(memberPackRepository.findByTontineMemberIdInAndEndedAtIsNull(any()))
+                .thenReturn(List.of(link(51L, 1L, 7L), link(52L, 1L, 8L), link(53L, 2L, 7L)));
+        TontinePackChoiceService choices = mock(TontinePackChoiceService.class);
+        TontineMemberPackChoice localRice = new TontineMemberPackChoice();
+        localRice.setChosenArticleId(12L);
+        localRice.setChosenArticleName("Riz local");
+        when(choices.choicesByPackAndItem(any()))
+                .thenReturn(java.util.Map.of(new TontinePackChoiceService.ChoiceKey(51L, 100L), localRice));
+        trackingService.setChoiceSupport(memberPackRepository, choices);
+        when(projectedBalanceCalculator.projectExact(any(TontineMember.class))).thenReturn(BigDecimal.ZERO);
+
+        List<TontinePackDtos.NeedArticleRow> rows = trackingService.computeNeedsReadOnly(1L, null);
+
+        java.util.Map<Long, Integer> quantities = rows.stream().collect(java.util.stream.Collectors.toMap(
+                TontinePackDtos.NeedArticleRow::articleId, TontinePackDtos.NeedArticleRow::maxQty));
+        assertEquals(java.util.Map.of(12L, 1, 10L, 1, 20L, 2), quantities);
+    }
+
+    private static TontineMemberPack link(long id, long memberId, long packId) {
+        TontineMemberPack link = new TontineMemberPack();
+        link.setId(id);
+        link.setTontineMemberId(memberId);
+        link.setPackId(packId);
+        return link;
+    }
+
+    @Test
     void attachPackOnEnrollment_readsWeeklyMemberStakeAsDaily() {
         TontineSession session = new TontineSession();
         session.setId(1L);

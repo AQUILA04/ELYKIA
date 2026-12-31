@@ -22,6 +22,7 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.*;
+import java.util.stream.Collectors;
 
 /**
  * Moteurs de suivi de collecte, prévision des besoins, substitutions d'articles, règlement pack+argent
@@ -44,6 +45,16 @@ public class TontinePackTrackingAndDeliveryService {
     private final Clock clock;
 
     private com.optimize.elykia.inventory.api.WarehouseStockPort warehouseStockPort;
+
+    private TontineMemberPackRepository memberPackRepository;
+    private TontinePackChoiceService choiceService;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public void setChoiceSupport(TontineMemberPackRepository memberPackRepository,
+                                 TontinePackChoiceService choiceService) {
+        this.memberPackRepository = memberPackRepository;
+        this.choiceService = choiceService;
+    }
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     public void setWarehouseStockPort(com.optimize.elykia.inventory.api.WarehouseStockPort warehouseStockPort) {
@@ -127,33 +138,58 @@ public class TontinePackTrackingAndDeliveryService {
         Map<Long, int[]> qtyByArticle = new LinkedHashMap<>(); // [maxQty, probableQty]
         Map<Long, String> namesByArticle = new HashMap<>();
 
-        for (TontineMember member : memberRepository.findByTontineSessionIdAndState(resolvedSession, State.ENABLED)) {
-            if (member.getTontinePackId() == null) {
-                continue;
-            }
-            // Exclure les membres déjà livrés ou soldés sans livraison pour ne pas surestimer les besoins.
-            if (isAlreadyDeliveredOrSettled(member)) {
-                continue;
-            }
-            if (agencyId != null && (member.getClient() == null || !agencyId.equals(member.getClient().getAgencyId()))) {
-                continue;
-            }
-            TontinePack pack = packsById.get(member.getTontinePackId());
-            if (pack == null) {
-                continue;
-            }
-            TontinePackProgressStatus status = evaluateProgressStatus(member, pack);
-            boolean probable = status == TontinePackProgressStatus.PACK_REACHED
-                    || status == TontinePackProgressStatus.ON_TRACK;
+        List<TontineMember> followers = memberRepository
+                .findByTontineSessionIdAndState(resolvedSession, State.ENABLED).stream()
+                .filter(member -> member.getTontinePackId() != null)
+                // Exclure les membres déjà livrés ou soldés sans livraison pour ne pas surestimer les besoins.
+                .filter(member -> !isAlreadyDeliveredOrSettled(member))
+                .filter(member -> agencyId == null
+                        || (member.getClient() != null && agencyId.equals(member.getClient().getAgencyId())))
+                .toList();
+        Map<Long, List<TontineMemberPack>> linksByMember = memberPackRepository == null || followers.isEmpty()
+                ? new HashMap<>()
+                : memberPackRepository.findByTontineMemberIdInAndEndedAtIsNull(
+                        followers.stream().map(TontineMember::getId).toList()).stream()
+                .collect(Collectors.groupingBy(TontineMemberPack::getTontineMemberId));
+        Map<TontinePackChoiceService.ChoiceKey, TontineMemberPackChoice> choices = choiceService == null ? Map.of()
+                : choiceService.choicesByPackAndItem(linksByMember.values().stream()
+                .flatMap(List::stream)
+                .map(TontineMemberPack::getId)
+                .toList());
 
-            for (TontinePackItem item : pack.getItems()) {
-                int units = item.getQuantity() * Math.max(1, item.getUnitsPerPack());
-                int[] agg = qtyByArticle.computeIfAbsent(item.getArticleId(), k -> new int[2]);
-                agg[0] += units;
-                if (probable) {
-                    agg[1] += units;
+        for (TontineMember member : followers) {
+            List<TontineMemberPack> links = linksByMember.getOrDefault(member.getId(), List.of());
+            // Un membre sans ligne de pack suivi (données anciennes) garde son pack principal.
+            List<Long> packIds = links.isEmpty()
+                    ? List.of(member.getTontinePackId())
+                    : links.stream().map(TontineMemberPack::getPackId).toList();
+            for (Long followedPackId : packIds) {
+                TontinePack pack = packsById.get(followedPackId);
+                if (pack == null) {
+                    continue;
                 }
-                namesByArticle.putIfAbsent(item.getArticleId(), item.getArticleName());
+                TontinePackProgressStatus status = evaluateProgressStatus(member, pack);
+                boolean probable = status == TontinePackProgressStatus.PACK_REACHED
+                        || status == TontinePackProgressStatus.ON_TRACK;
+                Long linkId = links.stream()
+                        .filter(link -> link.getPackId().equals(followedPackId))
+                        .map(TontineMemberPack::getId)
+                        .findFirst()
+                        .orElse(null);
+
+                for (TontinePackItem item : pack.getItems()) {
+                    int units = item.getQuantity() * Math.max(1, item.getUnitsPerPack());
+                    // Deux membres partagent le même poste : le choix se lit sur le pack suivi de chacun.
+                    TontineMemberPackChoice choice = choices.get(new TontinePackChoiceService.ChoiceKey(linkId, item.getId()));
+                    Long articleId = choice != null ? choice.getChosenArticleId() : item.getArticleId();
+                    int[] agg = qtyByArticle.computeIfAbsent(articleId, k -> new int[2]);
+                    agg[0] += units;
+                    if (probable) {
+                        agg[1] += units;
+                    }
+                    namesByArticle.putIfAbsent(articleId,
+                            choice != null ? choice.getChosenArticleName() : item.getArticleName());
+                }
             }
         }
 

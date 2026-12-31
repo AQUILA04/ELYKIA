@@ -20,6 +20,16 @@ export interface CatalogPackItemView {
   unitsPerPack: number;
   quantity: number;
   articleEnabled: boolean;
+  slotLabel?: string | null;
+  defaultArticleId?: number | null;
+  variants?: CatalogPackVariantView[];
+}
+
+export interface CatalogPackVariantView {
+  articleId: number;
+  articleName: string;
+  sortOrder: number;
+  articleEnabled: boolean;
 }
 
 export interface CatalogPackVersionView {
@@ -44,6 +54,8 @@ export interface CatalogPackView {
   usedByOffer: boolean;
   items: CatalogPackItemView[];
   versions: CatalogPackVersionView[];
+  /** Variantes dont le prix tontine diffère de l'article par défaut. */
+  warnings?: string[];
 }
 
 export interface SaveCatalogPackRequest {
@@ -52,7 +64,15 @@ export interface SaveCatalogPackRequest {
   description?: string | null;
   category?: string | null;
   usages: CatalogPackUsage[];
-  items: Array<{ articleId: number; quantity: number; salePackMode?: string; unitsPerPack?: number }>;
+  items: Array<{
+    articleId: number;
+    quantity: number;
+    salePackMode?: string;
+    unitsPerPack?: number;
+    slotLabel?: string | null;
+    defaultArticleId?: number;
+    variants?: Array<{ articleId: number; sortOrder: number }>;
+  }>;
 }
 
 @Injectable({ providedIn: 'root' })

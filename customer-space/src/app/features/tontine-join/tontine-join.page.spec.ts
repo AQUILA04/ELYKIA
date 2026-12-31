@@ -252,4 +252,43 @@ describe('TontineJoinPage', () => {
     await fixture.componentInstance.submit();
     expect(api.joinTontineSession).toHaveBeenCalledWith({ dailyStake: 300, tontinePackId: 7, membershipFeeAmount: 0 });
   });
+
+  it('sends the customised articles of the selected pack with the request', async () => {
+    await enterPage();
+    const page = fixture.componentInstance;
+    const pack = {
+      id: 7,
+      tontineSessionId: 1,
+      code: 'PACK-OR',
+      name: 'Pack Or',
+      retailValue: 90000,
+      packPrice: 80000,
+      discountAmount: 10000,
+      associatedDailyStake: 300,
+      enrolledCount: 2,
+      items: [
+        {
+          id: 1, articleId: 10, articleName: 'riz local', quantity: 1, tontineUnitPrice: 500, retailLineAmount: 600,
+          slotLabel: 'Riz',
+          variants: [
+            { articleId: 10, articleName: 'riz local', sortOrder: 0 },
+            { articleId: 11, articleName: 'riz thaï', sortOrder: 1 },
+          ],
+        },
+      ],
+    };
+    page.publishedPacks = [pack];
+    page.selectPack(pack);
+    page.setPackChoices([{ packItemId: 1, articleId: 11 }]);
+
+    expect(page.selectedSlots[0].articleId).toBe(11);
+    await page.submit();
+
+    expect(api.joinTontineSession).toHaveBeenCalledWith({
+      dailyStake: 300,
+      tontinePackId: 7,
+      packChoices: [{ packId: 7, packItemId: 1, articleId: 11 }],
+      membershipFeeAmount: 0,
+    });
+  });
 });

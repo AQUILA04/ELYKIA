@@ -26,6 +26,8 @@ public class TontineMemberDto {
     private Long tontinePackId;
     /** Plusieurs packs à l'adhésion. Prime sur {@code tontinePackId}. La mise est la somme de leurs mises. */
     private java.util.List<Long> tontinePackIds;
+    /** Choix d'articles des packs choisis ; absent : l'article par défaut de chaque poste. */
+    private java.util.List<TontinePackDtos.PackChoiceRequest> packChoices;
     /** Droit d'entrée déclaré. Doit égaler le tarif Staff de la session. */
     private Double membershipFeeAmount;
     /** Confirmation d'encaissement du droit d'entrée Staff lorsque le tarif est supérieur à 0. */

@@ -8,11 +8,11 @@ import {
   TontineHandoverPreview,
   TontineMemberPackView,
   TontinePackChange,
-  TontinePackItemView,
   TontinePackV2Service,
   TontinePackView,
 } from '../../services/tontine-pack-v2.service';
 import { TontineV2Service } from '../../tontine-v2.service';
+import { TontineChoice, TontinePackChoicesComponent } from './tontine-pack-choices.component';
 
 const CHANGE_LABELS: Record<TontinePackChange['status'], string> = {
   APPLIED: 'Appliqué',
@@ -26,11 +26,13 @@ const CHANGE_LABELS: Record<TontinePackChange['status'], string> = {
   selector: 'app-tontine-member-packs-panel',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, TontinePackChoicesComponent],
   template: `
     <div data-testid="e2e-member-packs">
       @for (p of current(); track p.packId) {
         <p><strong>{{ p.packName }}</strong> · {{ p.dailyStake | number:'1.0-0' }} F par jour · depuis le {{ p.startDate | date:'dd/MM/yyyy' }}</p>
+        <app-tontine-pack-choices [packName]="p.packName" [slots]="p.slots ?? []" [editable]="!!p.editable"
+          (chosen)="saveChoices(p.packId, $event)" />
       } @empty {
         <p>Formule libre : aucun pack suivi.</p>
       }
@@ -149,9 +151,13 @@ export class TontineMemberPacksPanelComponent implements OnInit {
     });
   }
 
-  packItems(): TontinePackItemView[] {
+  /** Articles retenus par le membre ; à défaut ceux de l'offre. */
+  packItems(): Array<{ articleId: number; articleName: string }> {
     const ids = new Set(this.current().map((p) => p.packId));
-    return this.offers().filter((o) => ids.has(o.id)).flatMap((o) => o.items);
+    const chosen = this.current().flatMap((p) => p.slots ?? []);
+    return chosen.length
+      ? chosen
+      : this.offers().filter((o) => ids.has(o.id)).flatMap((o) => o.items);
   }
 
   packName(packId: number | null): string {
@@ -161,6 +167,10 @@ export class TontineMemberPacksPanelComponent implements OnInit {
 
   statusLabel(change: TontinePackChange): string {
     return CHANGE_LABELS[change.status];
+  }
+
+  saveChoices(packId: number, choices: TontineChoice[]): void {
+    this.run(this.packs.updateChoices(this.memberId(), packId, choices), 'Choix enregistrés.');
   }
 
   change(): void {

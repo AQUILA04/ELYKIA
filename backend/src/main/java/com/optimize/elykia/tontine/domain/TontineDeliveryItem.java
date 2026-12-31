@@ -56,6 +56,10 @@ public class TontineDeliveryItem {
     @Column(name = "substituted_from_article_id")
     private Long substitutedFromArticleId;
 
+    /** Commande de pack : faux quand l'article vient d'une personnalisation du membre. Nul hors pack. */
+    @Column(name = "chosen_from_default")
+    private Boolean chosenFromDefault;
+
     @Column(name = "allocated_line_amount", precision = 19, scale = 2)
     private BigDecimal allocatedLineAmount;
 

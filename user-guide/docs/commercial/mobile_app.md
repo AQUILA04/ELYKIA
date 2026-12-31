@@ -255,6 +255,8 @@ Le module **Tontine** permet aux clientes de mettre de l'argent de côté chaque
 7. **Enregistrez** : touchez le bouton vert **Enregistrer**. La membre apparaît immédiatement dans votre carnet tontine avec le badge **Local** !
 8. **À la synchronisation** : l'adhésion est comptée dans la case **Tontine Adhésions** du rapport journalier du commercial tontine de la cliente. Si la cliente n'a pas de commercial tontine sur sa fiche, l'adhésion est refusée : faites renseigner son commercial tontine, puis inscrivez-la à nouveau.
 
+**Articles au choix d'un pack** : quand vous cochez un pack qui propose plusieurs articles sur un poste, les articles retenus s'affichent sous le pack avec le bouton **Personnaliser**. Choisissez, puis touchez **Enregistrer**. Vous pouvez aussi le faire sur la fiche de la membre (carte **Pack**) tant qu'aucune commande n'est enregistrée. Cela fonctionne sans réseau ; le choix part à la synchronisation. Un choix refusé par le serveur apparaît dans la liste des envois en échec avec son motif.
+
 ### C. Consulter la fiche complète d'une membre tontine
 Dans la liste de tontine, touchez le nom d'une membre pour ouvrir son carnet :
 * Vous voyez le montant de sa mise, le total déjà cotisé en vert et son quartier.
@@ -536,7 +538,7 @@ Cet écran demande une connexion. Tant que l'inscription n'est pas prise en char
 
 ## Mes packs
 
-Dans **Tontine**, ouvrez **Options** puis **Mes packs**. Les membres en retard sont en tête, avec le manque prévu à la fin de la session. L'écran fonctionne sans réseau ; il donne une estimation à partir des données du téléphone. Touchez un membre pour ouvrir sa fiche.
+Dans **Tontine**, ouvrez **Options** puis **Mes packs**. Les membres en retard sont en tête, avec le manque prévu à la fin de la session. Sous chaque membre, les articles retenus sont rappelés quand le pack propose un choix. L'écran fonctionne sans réseau ; il donne une estimation à partir des données du téléphone. Touchez un membre pour ouvrir sa fiche.
 
 <!-- CAPTURE À INSÉRER : Mes packs -->
 

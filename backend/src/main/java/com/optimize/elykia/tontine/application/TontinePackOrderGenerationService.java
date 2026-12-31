@@ -10,6 +10,7 @@ import com.optimize.elykia.tontine.domain.TontineDeliveryOrderStatus;
 import com.optimize.elykia.tontine.domain.TontineMember;
 import com.optimize.elykia.tontine.domain.TontineMemberDeliveryStatus;
 import com.optimize.elykia.tontine.domain.TontineMemberPack;
+import com.optimize.elykia.tontine.domain.TontineMemberPackChoice;
 import com.optimize.elykia.tontine.domain.TontineMoney;
 import com.optimize.elykia.tontine.domain.TontinePack;
 import com.optimize.elykia.tontine.domain.TontinePackItem;
@@ -34,6 +35,7 @@ import java.math.RoundingMode;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Commandes de pack créées à la clôture de la collecte (V2-K4, CH-13 A) : une seule commande ouverte par membre,
@@ -54,6 +56,13 @@ public class TontinePackOrderGenerationService {
     private final TontineProjectedBalanceCalculator projectedBalanceCalculator;
     private final TontineSettings settings;
     private final Clock clock;
+
+    private TontinePackChoiceService choiceService;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public void setChoiceService(TontinePackChoiceService choiceService) {
+        this.choiceService = choiceService;
+    }
 
     @EventListener
     public void onCollectionClosed(TontineCollectionClosedEvent event) {
@@ -86,8 +95,9 @@ public class TontinePackOrderGenerationService {
                 || deliveryRepository.findByTontineMemberId(member.getId()).isPresent()) {
             return false;
         }
-        List<Long> packIds = memberPackRepository.findByTontineMemberIdAndEndedAtIsNullOrderById(member.getId())
-                .stream().map(TontineMemberPack::getPackId).toList();
+        List<TontineMemberPack> links =
+                memberPackRepository.findByTontineMemberIdAndEndedAtIsNullOrderById(member.getId());
+        List<Long> packIds = links.stream().map(TontineMemberPack::getPackId).toList();
         if (packIds.isEmpty() && member.getTontinePackId() != null) {
             packIds = List.of(member.getTontinePackId());
         }
@@ -100,6 +110,8 @@ public class TontinePackOrderGenerationService {
             return false;
         }
 
+        Map<Long, TontineMemberPackChoice> choices = choiceService == null ? Map.of()
+                : choiceService.choicesByItem(links.stream().map(TontineMemberPack::getId).toList());
         LocalDateTime now = LocalDateTime.now(clock);
         TontineDelivery delivery = new TontineDelivery();
         delivery.setTontineMember(member);
@@ -115,10 +127,15 @@ public class TontinePackOrderGenerationService {
             retail = TontineMoney.add(retail, pack.getRetailValue());
             discount = TontineMoney.add(discount, pack.getDiscountAmount());
             for (TontinePackItem packItem : pack.getItems()) {
-                TontineDeliveryItem item = toItem(packItem);
+                TontineMemberPackChoice choice = choices.get(packItem.getId());
+                if (choice == null && packItem.isCustomizable()) {
+                    log.warn("Membre {} : aucun choix enregistré pour le poste {}, article par défaut retenu.",
+                            member.getId(), packItem.getId());
+                }
+                TontineDeliveryItem item = toItem(packItem, choice);
                 if (item == null) {
-                    log.warn("Membre {} : article {} introuvable, commande non créée.",
-                            member.getId(), packItem.getArticleId());
+                    log.warn("Membre {} : article {} introuvable, commande non créée.", member.getId(),
+                            choice != null ? choice.getChosenArticleId() : packItem.getArticleId());
                     return false;
                 }
                 total = TontineMoney.add(total, item.getTotalPrice());
@@ -152,8 +169,9 @@ public class TontinePackOrderGenerationService {
     }
 
     /** Ligne au montant réparti du pack : le total de la commande est le prix des packs. */
-    private TontineDeliveryItem toItem(TontinePackItem packItem) {
-        Articles article = articlesRepository.findById(packItem.getArticleId()).orElse(null);
+    private TontineDeliveryItem toItem(TontinePackItem packItem, TontineMemberPackChoice choice) {
+        Long articleId = choice != null ? choice.getChosenArticleId() : packItem.getArticleId();
+        Articles article = articlesRepository.findById(articleId).orElse(null);
         if (article == null) {
             return null;
         }
@@ -168,6 +186,8 @@ public class TontinePackOrderGenerationService {
         item.setUnitPrice(amount.divide(BigDecimal.valueOf(units), 2, RoundingMode.HALF_UP));
         item.setTotalPrice(amount);
         item.setTontinePackItemId(packItem.getId());
+        item.setChosenFromDefault(choice == null || !choice.isCustomized()
+                && articleId.equals(packItem.getArticleId()));
         item.setAllocatedLineAmount(amount);
         return item;
     }

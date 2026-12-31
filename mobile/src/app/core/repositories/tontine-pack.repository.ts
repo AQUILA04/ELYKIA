@@ -10,6 +10,11 @@ export interface LocalTontinePackItem {
   tontineUnitPrice: number;
   retailLineAmount: number;
   allocatedLineAmount: number;
+  serverId?: number | null;
+  slotLabel?: string | null;
+  defaultArticleId?: string | null;
+  /** `PackVariant[]` sérialisé : articles au choix du poste. */
+  variantsJson?: string | null;
 }
 
 export interface LocalTontinePack {
@@ -61,6 +66,15 @@ export class TontinePackRepository {
     return packs;
   }
 
+  async listItems(packId: string): Promise<LocalTontinePackItem[]> {
+    const db = this.dbService.getDb();
+    if (!db) {
+      return [];
+    }
+    const res = await db.query(`SELECT * FROM tontine_pack_items WHERE packId = ? ORDER BY serverId ASC, id ASC`, [packId]);
+    return (res.values ?? []) as LocalTontinePackItem[];
+  }
+
   async replacePublishedCatalog(packs: LocalTontinePack[], syncedAt: string): Promise<void> {
     const db = this.dbService.getDb();
     if (!db) {
@@ -95,8 +109,9 @@ export class TontinePackRepository {
       for (const item of pack.items ?? []) {
         set.push({
           statement: `INSERT OR REPLACE INTO tontine_pack_items
-           (id, packId, articleId, articleName, quantity, tontineUnitPrice, retailLineAmount, allocatedLineAmount)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+           (id, packId, articleId, articleName, quantity, tontineUnitPrice, retailLineAmount, allocatedLineAmount,
+            serverId, slotLabel, defaultArticleId, variantsJson)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           values: [
             item.id,
             pack.id,
@@ -106,6 +121,10 @@ export class TontinePackRepository {
             item.tontineUnitPrice,
             item.retailLineAmount,
             item.allocatedLineAmount,
+            item.serverId ?? null,
+            item.slotLabel ?? null,
+            item.defaultArticleId ?? null,
+            item.variantsJson ?? null,
           ],
         });
       }

@@ -17,7 +17,21 @@ public final class CatalogPackDtos {
             String salePackMode,
             String packLabel,
             Integer unitsPerPack,
-            Integer quantity
+            Integer quantity,
+            String slotLabel,
+            Long defaultArticleId,
+            List<VariantRequest> variants
+    ) {
+        /** Poste à un seul article : le défaut, sans libellé propre. */
+        public ItemRequest(Long articleId, String salePackMode, String packLabel, Integer unitsPerPack,
+                           Integer quantity) {
+            this(articleId, salePackMode, packLabel, unitsPerPack, quantity, null, null, null);
+        }
+    }
+
+    public record VariantRequest(
+            Long articleId,
+            Integer sortOrder
     ) {
     }
 
@@ -40,6 +54,17 @@ public final class CatalogPackDtos {
             String packLabel,
             int unitsPerPack,
             int quantity,
+            boolean articleEnabled,
+            String slotLabel,
+            Long defaultArticleId,
+            List<VariantView> variants
+    ) {
+    }
+
+    public record VariantView(
+            Long articleId,
+            String articleName,
+            int sortOrder,
             boolean articleEnabled
     ) {
     }
@@ -66,7 +91,8 @@ public final class CatalogPackDtos {
             Set<CatalogPackUsage> usages,
             boolean usedByOffer,
             List<ItemView> items,
-            List<VersionView> versions
+            List<VersionView> versions,
+            List<String> warnings
     ) {
     }
 

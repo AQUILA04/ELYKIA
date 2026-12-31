@@ -130,6 +130,71 @@ class TontinePackCatalogServiceTest {
     }
 
     @Test
+    void createPack_rejectsVariantWithAnotherTontinePrice() {
+        stubVariantArticles(21000);
+
+        CustomValidationException error = assertThrows(CustomValidationException.class,
+                () -> service.createPack(variantRequest()));
+
+        assertTrue(error.getMessage().contains("Poste « Riz »"), error.getMessage());
+    }
+
+    @Test
+    void createPack_freezesSlotVariantsAndPricesOnDefaultArticle() {
+        stubVariantArticles(20000);
+        when(settings.packMinDailyStake()).thenReturn(new BigDecimal("200"));
+        when(packRepository.save(any(TontinePack.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        TontinePackDtos.PackView view = service.createPack(variantRequest());
+
+        TontinePackDtos.PackItemView rice = view.items().get(0);
+        assertEquals("Riz", rice.slotLabel());
+        assertTrue(rice.customizable());
+        assertEquals(List.of(10L, 12L),
+                rice.variants().stream().map(TontinePackDtos.PackVariantView::articleId).toList());
+        assertEquals(new BigDecimal("30000.00"), view.retailValue());
+        assertEquals(1, view.items().get(1).variants().size());
+        assertEquals(false, view.items().get(1).customizable());
+    }
+
+    @Test
+    void publishPack_rejectsVariantPriceThatDivergedSinceTheDraft() {
+        stubVariantArticles(20000);
+        when(settings.packMinDailyStake()).thenReturn(new BigDecimal("200"));
+        List<TontinePack> saved = new java.util.ArrayList<>();
+        when(packRepository.save(any(TontinePack.class))).thenAnswer(inv -> {
+            saved.add(inv.getArgument(0));
+            return inv.getArgument(0);
+        });
+        service.createPack(variantRequest());
+        TontinePack draft = saved.get(0);
+        draft.setId(99L);
+        draft.setCatalogPackVersionId(null);
+        when(packRepository.findById(99L)).thenReturn(Optional.of(draft));
+        when(articlesRepository.findById(12L)).thenReturn(Optional.of(article(12L, "Riz local", 22000, 15000)));
+
+        assertThrows(CustomValidationException.class, () -> service.publishPack(99L));
+    }
+
+    private void stubVariantArticles(double variantPrice) {
+        org.mockito.Mockito.lenient().when(sessionRepository.existsById(1L)).thenReturn(true);
+        org.mockito.Mockito.lenient().when(articlesRepository.findById(10L)).thenReturn(Optional.of(article(10L, "Rizizia", 20000, 15000)));
+        org.mockito.Mockito.lenient().when(articlesRepository.findById(11L))
+                .thenReturn(Optional.of(article(11L, "Huile 5L", 10000, 7000)));
+        org.mockito.Mockito.lenient().when(articlesRepository.findById(12L))
+                .thenReturn(Optional.of(article(12L, "Riz local", variantPrice, 15000)));
+        org.mockito.Mockito.lenient().when(priceGridService.findPrice(any(), any())).thenReturn(Optional.empty());
+    }
+
+    private static TontinePackDtos.SavePackRequest variantRequest() {
+        return new TontinePackDtos.SavePackRequest(
+                1L, "pack-fam", "Pack Famille", null, null, true, Set.of(), new BigDecimal("27000"), null,
+                List.of(
+                        new TontinePackDtos.PackItemRequest(10L, "UNIT", null, 1, 1, "Riz", List.of(12L)),
+                        new TontinePackDtos.PackItemRequest(11L, "UNIT", null, 1, 1)));
+    }
+
+    @Test
     void deleteOrArchivePack_blocksWhenMembersEnrolled() {
         TontinePack pack = new TontinePack();
         pack.setId(5L);
