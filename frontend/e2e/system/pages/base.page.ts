@@ -57,6 +57,8 @@ export class BasePage {
   async navigateTo(route: string): Promise<void> {
     await this.page.addInitScript(() => {
       sessionStorage.setItem('elykia.skipRemoteConfig', '1');
+      // Le rappel « opérations en attente » reste 5 minutes et recouvre les boutons d'enregistrement.
+      sessionStorage.setItem('pending-ops-toast-shown', '1');
     });
     await this.page.goto(route);
     await this.page.waitForLoadState('domcontentloaded');

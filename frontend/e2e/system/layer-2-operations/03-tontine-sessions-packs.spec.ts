@@ -7,7 +7,7 @@ import { TontinePage } from '../pages/tontine.page';
 test.describe('Layer 2 — Tontine Sessions, Packs (RG-37), 2-Date Collections & Settlement @layer-2', () => {
   const invariants = new InvariantAsserter();
 
-  let agencyId: number;
+  const PACK_PRICE = 20000;
   let articleId: number;
   let articleId2: number;
   let annualSessionId: number;
@@ -19,15 +19,18 @@ test.describe('Layer 2 — Tontine Sessions, Packs (RG-37), 2-Date Collections &
 
   test.beforeAll(async () => {
     const adminAuth = await signInAs('admin');
-    const resolved = await resolveDefaultAgencyAndArticle(adminAuth.token);
-    agencyId = resolved.agencyId;
-    articleId = resolved.articleId;
+    const { agencyId } = await resolveDefaultAgencyAndArticle(adminAuth.token);
 
-    const artRes = await rawApi(`/api/v1/articles/enabled?agencyId=${agencyId}&size=20`, { token: adminAuth.token });
+    const artRes = await rawApi(`/api/v1/articles/enabled?agencyId=${agencyId}&size=50`, { token: adminAuth.token });
     expect(artRes.ok).toBe(true);
-    const articles = unwrapList<{ id: number }>(artRes.data);
+    const articles = unwrapList<{ id: number; creditSalePrice?: number; sellingPrice?: number }>(artRes.data);
     expect(articles.length).toBeGreaterThanOrEqual(2);
-    articleId2 = articles.find((a) => a.id !== articleId)?.id ?? articles[1]!.id;
+    // RG-03 : le prix du pack ne dépasse pas la valeur au détail. Sans grille tontine globale, celle-ci
+    // vient du prix de vente de l'article ; le premier article doit donc couvrir à lui seul le prix du pack.
+    const covering = articles.find((a) => Number(a.creditSalePrice || a.sellingPrice || 0) >= PACK_PRICE);
+    expect(covering, `aucun article activé à ${PACK_PRICE} F ou plus`).toBeTruthy();
+    articleId = covering!.id;
+    articleId2 = articles.find((a) => a.id !== articleId)!.id;
 
     const curRes = await rawApi<{ id: number }>('/api/v1/tontines/sessions/current', { token: adminAuth.token });
     expect(curRes.ok, `current tontine session failed: ${curRes.status} ${curRes.text}`).toBe(true);
@@ -82,7 +85,7 @@ test.describe('Layer 2 — Tontine Sessions, Packs (RG-37), 2-Date Collections &
             name: `Pack E2E ${packTag}`,
             description: 'Pack E2E RG-37',
             scopeAllAgencies: true,
-            packPrice: 20000,
+            packPrice: PACK_PRICE,
             quota: 50,
             items: [{ articleId, salePackMode: 'UNIT', unitsPerPack: 1, quantity: 1 }, { articleId: articleId2, salePackMode: 'UNIT', unitsPerPack: 1, quantity: 1 }],
           },
@@ -94,7 +97,7 @@ test.describe('Layer 2 — Tontine Sessions, Packs (RG-37), 2-Date Collections &
       );
       if (pack.items && pack.items.length > 0) {
         const allocSum = pack.items.reduce((acc, it) => acc + Number(it.allocatedLineAmount ?? 0), 0);
-        expect(allocSum).toBeCloseTo(20000, 1);
+        expect(allocSum).toBeCloseTo(PACK_PRICE, 1);
       }
 
       const pubRes = await rawApi(`/api/v2/tontine/packs/${pack.id}/publish`, {
@@ -191,7 +194,7 @@ test.describe('Layer 2 — Tontine Sessions, Packs (RG-37), 2-Date Collections &
       expect(draft.status, `catalog draft failed: ${draft.status} ${draft.text}`).toBe(201);
       const catalogPackId = unwrapData<{ id: number }>(draft.data).id;
 
-      const body = { tontineSessionId: annualSessionId, catalogPackId, packPrice: 20000, scopeAllAgencies: true };
+      const body = { tontineSessionId: annualSessionId, catalogPackId, packPrice: PACK_PRICE, scopeAllAgencies: true };
       const beforeActivation = await rawApi('/api/v2/tontine/packs/offers', { method: 'POST', token: adminAuth.token, body });
       expect(beforeActivation.status).toBe(400);
 

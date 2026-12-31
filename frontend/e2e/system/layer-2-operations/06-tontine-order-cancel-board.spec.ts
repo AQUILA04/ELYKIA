@@ -4,14 +4,14 @@ import { rawApi, signInAs, uniqueTag, unwrapData } from '../helpers/api-helper';
 test.describe('Layer 2 — Annulation de commande tontine, date prévue et board @layer-2', () => {
   test('une commande annulée libère le membre, la date prévue se change seule, le board répond', async () => {
     const admin = await signInAs('admin');
-    const commercial = await signInAs('COM001');
+    const commercial = await signInAs('commercial');
 
     const board = await rawApi('/api/v1/tontines/delivery-board/summary', { token: admin.token });
     expect(board.ok, `board: ${board.status} ${board.text}`).toBe(true);
 
-    const gap = await rawApi('/api/v1/tontines/warehouse-gap', { token: admin.token });
+    const gap = await rawApi('/api/v1/tontines/warehouse-gap?unplanned=true', { token: admin.token });
     expect(gap.ok, `manques: ${gap.status} ${gap.text}`).toBe(true);
-    const gapMembers = await rawApi('/api/v1/tontines/warehouse-gap/members', { token: admin.token });
+    const gapMembers = await rawApi('/api/v1/tontines/warehouse-gap/members?unplanned=true', { token: admin.token });
     expect(gapMembers.ok, `membres en manque: ${gapMembers.status} ${gapMembers.text}`).toBe(true);
     const catalog = await rawApi('/api/v1/articles/enabled?page=0&size=5&sort=commercialName,asc', { token: admin.token });
     expect(catalog.ok, `tri catalogue: ${catalog.status} ${catalog.text}`).toBe(true);

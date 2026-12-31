@@ -7,6 +7,14 @@ export class PayrollPage extends BasePage {
     super(page);
   }
 
+  async selectWorkingAgency(agencyId: number): Promise<void> {
+    await this.navigateTo('/home');
+    const selector = this.page.getByTestId('e2e-agency-selector');
+    await expect(selector).toBeVisible({ timeout: 20_000 });
+    await selector.selectOption(String(agencyId));
+    await expect(selector).toHaveValue(String(agencyId), { timeout: 20_000 });
+  }
+
   async createAndActivateScale(code: string, name: string, jobRoleCode: string, effectiveFrom: string): Promise<void> {
     await this.navigateTo('/equipe/remuneration/scales');
     await expect(this.page.getByRole('heading', { name: 'Barèmes de commissions' })).toBeVisible({ timeout: 20_000 });
