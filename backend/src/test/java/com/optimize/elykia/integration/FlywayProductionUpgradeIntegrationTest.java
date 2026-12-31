@@ -4,6 +4,7 @@ import org.flywaydb.core.Flyway;
 import org.flywaydb.core.api.MigrationInfo;
 import org.flywaydb.core.api.MigrationState;
 import org.flywaydb.core.api.MigrationVersion;
+import org.flywaydb.core.api.configuration.FluentConfiguration;
 import org.junit.jupiter.api.Test;
 
 import java.sql.Connection;
@@ -22,10 +23,10 @@ import static org.assertj.core.api.Assertions.assertThat;
  * <ul>
  *   <li>Base vierge : tous les scripts passent, dans l'ordre.</li>
  *   <li>Base « production » : la base est d'abord amenée au niveau de {@code main}
- *       ({@code V051}, scripts repris à l'identique), avec des données, puis migrée
+ *       ({@code V063}, scripts repris à l'identique), avec des données, puis migrée
  *       jusqu'à la dernière version de la migration. La validation Flyway (sommes de
  *       contrôle, {@code out-of-order: false}) doit passer et les scripts de la migration
- *       ({@code V062}+) doivent s'appliquer sur ces données.</li>
+ *       ({@code V063_1}+) doivent s'appliquer sur ces données.</li>
  * </ul>
  *
  * La plage {@code V052}–{@code V061} est réservée aux correctifs de {@code main} : aucun
@@ -35,7 +36,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class FlywayProductionUpgradeIntegrationTest extends IntegrationTestSupport {
 
     /** Dernière version livrée en production par {@code main} au moment du report. */
-    private static final String PRODUCTION_VERSION = "51";
+    private static final String PRODUCTION_VERSION = "63";
     /** Scripts de main (plage V052–V061) reportés à l'identique dans la migration ; à compléter à chaque report. */
     private static final java.util.Set<Integer> MAIN_SCRIPTS_IN_RESERVED_RANGE =
             java.util.Set.of(52, 53, 54, 55, 56, 57, 58, 59, 60, 61);
@@ -51,7 +52,15 @@ class FlywayProductionUpgradeIntegrationTest extends IntegrationTestSupport {
             "48", 73200396,
             "49", 651811411,
             "50", 1800952003,
-            "51", -1873742943);
+            "51", -1873742943,
+            "63", -211624024);
+
+    /** Identique à la commande de docs/deployment-guide.md. */
+    private static final String REALIGN_FORMER_V063 = """
+            UPDATE flyway_schema_history
+            SET version = '063.1', script = 'V063_1__commercial_stock_continuous_model.sql'
+            WHERE version = '063' AND script = 'V063__commercial_stock_continuous_model.sql'
+            """;
 
     @Test
     void migratesEmptyDatabaseToLatest() throws SQLException {
@@ -69,10 +78,12 @@ class FlywayProductionUpgradeIntegrationTest extends IntegrationTestSupport {
     void upgradesProductionLevelDatabase() throws SQLException {
         String url = freshDatabase("flyway_production");
 
+        // Données présentes avant le correctif V063, pour le jouer comme en production.
+        flyway(url, "62").migrate();
+        seedProductionData(url);
         Flyway production = flyway(url, PRODUCTION_VERSION);
         production.migrate();
         assertThat(production.info().current().getVersion()).isEqualTo(MigrationVersion.fromVersion(PRODUCTION_VERSION));
-        seedProductionData(url);
 
         Flyway migration = flyway(url, null);
         migration.migrate();
@@ -80,7 +91,7 @@ class FlywayProductionUpgradeIntegrationTest extends IntegrationTestSupport {
         assertThat(migration.info().pending()).isEmpty();
         assertThat(migration.info().current().getVersion().getVersion()).isEqualTo(latestVersion(migration));
         assertThat(Arrays.stream(migration.info().applied())
-                .map(info -> Integer.parseInt(info.getVersion().getVersion()))
+                .map(info -> info.getVersion().getMajor().intValue())
                 .filter(version -> version >= 52 && version <= 61))
                 .as("V052–V061 réservés à main : seuls les scripts reportés de main y figurent")
                 .allMatch(MAIN_SCRIPTS_IN_RESERVED_RANGE::contains);
@@ -88,11 +99,14 @@ class FlywayProductionUpgradeIntegrationTest extends IntegrationTestSupport {
         try (Connection connection = connect(url);
              Statement statement = connection.createStatement()) {
             try (ResultSet rs = statement.executeQuery(
-                    "SELECT society_share_adjustment_mode, code, kind FROM tontine_session WHERE year = 2026")) {
+                    "SELECT society_share_adjustment_mode, code, kind, status, end_date FROM tontine_session WHERE year = 2026")) {
                 assertThat(rs.next()).isTrue();
                 assertThat(rs.getString(1)).isEqualTo("MANDATORY");
                 assertThat(rs.getString(2)).isNotBlank();
                 assertThat(rs.getString(3)).isEqualTo("ANNUAL");
+                // Correctif de production V063 : les livraisons restent possibles après la mise à niveau.
+                assertThat(rs.getString(4)).isEqualTo("CLOSED");
+                assertThat(rs.getString(5)).isEqualTo("2027-01-01");
             }
             try (ResultSet rs = statement.executeQuery(
                     "SELECT society_share_status, society_share_computed FROM tontine_member WHERE id = 990001")) {
@@ -192,7 +206,7 @@ class FlywayProductionUpgradeIntegrationTest extends IntegrationTestSupport {
         Flyway flyway = flyway(freshDatabase("flyway_checksums"), null);
         int checked = 0;
         for (MigrationInfo info : flyway.info().all()) {
-            Integer expected = PRODUCTION_CHECKSUMS.get(String.valueOf(Integer.parseInt(info.getVersion().getVersion())));
+            Integer expected = PRODUCTION_CHECKSUMS.get(info.getVersion().getVersion().replaceFirst("^0+", ""));
             if (expected != null) {
                 assertThat(info.getChecksum())
                         .as("Somme de contrôle de %s (identique à la production)", info.getScript())
@@ -201,6 +215,32 @@ class FlywayProductionUpgradeIntegrationTest extends IntegrationTestSupport {
             }
         }
         assertThat(checked).isEqualTo(PRODUCTION_CHECKSUMS.size());
+    }
+
+    /**
+     * Bases de test ou de développement ayant appliqué l'ancien {@code V063} de la migration (stock commercial),
+     * renuméroté {@code V063_1} : la procédure de docs/deployment-guide.md doit les remettre d'aplomb.
+     */
+    @Test
+    void realignsDatabaseThatAppliedTheFormerV063() throws SQLException {
+        String url = freshDatabase("flyway_former_v063");
+        flyway(url, null).migrate();
+        try (Connection connection = connect(url);
+             Statement statement = connection.createStatement()) {
+            statement.execute("DELETE FROM flyway_schema_history WHERE version = '063'");
+            statement.execute("""
+                    UPDATE flyway_schema_history
+                    SET version = '063', script = 'V063__commercial_stock_continuous_model.sql'
+                    WHERE version = '063.1'
+                    """);
+            statement.execute(REALIGN_FORMER_V063);
+        }
+
+        configuration(url, null).outOfOrder(true).load().migrate();
+
+        Flyway next = flyway(url, null);
+        next.validate();
+        assertThat(next.info().pending()).isEmpty();
     }
 
     private static void seedProductionData(String url) throws SQLException {
@@ -238,6 +278,10 @@ class FlywayProductionUpgradeIntegrationTest extends IntegrationTestSupport {
     }
 
     private static Flyway flyway(String url, String target) {
+        return configuration(url, target).load();
+    }
+
+    private static FluentConfiguration configuration(String url, String target) {
         var configuration = Flyway.configure()
                 .dataSource(url, "elykia", "elykia")
                 .locations("classpath:db/migration")
@@ -249,7 +293,7 @@ class FlywayProductionUpgradeIntegrationTest extends IntegrationTestSupport {
         if (target != null) {
             configuration.target(target);
         }
-        return configuration.load();
+        return configuration;
     }
 
     /** Le port TCP répond avant que PostgreSQL accepte les connexions : on patiente jusqu'à 60 s. */

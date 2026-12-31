@@ -321,16 +321,20 @@ export async function runSync(page: import('@playwright/test').Page): Promise<vo
   }
 }
 
+/** Hôte du backend de terrain configuré dans l'application. */
+const FIELD_BACKEND_HOST = '192.168.1.72:8081';
+
 /** L'application vise une adresse de terrain : la renvoyer sur la pile de test, avec une coupure réseau pilotable. */
 export async function routeBackend(page: import('@playwright/test').Page): Promise<(offline: boolean) => Promise<void>> {
   let offline = false;
-  await page.route('http://192.168.1.72:8081/**', async (route) => {
+  await page.route((url) => url.host === FIELD_BACKEND_HOST, async (route) => {
     // route.fetch contourne context.setOffline : sans ce garde, le ping santé reste « en ligne ».
     if (offline) {
       await route.abort('internetdisconnected');
       return;
     }
-    const targetUrl = route.request().url().replace('http://192.168.1.72:8081', API_URL);
+    const requested = new URL(route.request().url());
+    const targetUrl = `${API_URL}${requested.pathname}${requested.search}`;
     const response = await route.fetch({ url: targetUrl });
     await route.fulfill({ response });
   });

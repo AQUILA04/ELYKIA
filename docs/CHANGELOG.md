@@ -13,6 +13,10 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ### [2.64.0] - 2026-12-31
 
+#### Mise en production
+- Reprise du correctif de production `V063` (session tontine 2026 rouverte pour les livraisons du 31 décembre) ; le stock commercial continu passe de `V063` à `V063_1`. Bases de test déjà migrées : voir `docs/deployment-guide.md`.
+- Le contrôle `flyway-guard` vérifie aussi les sous-versions (`V063_1`).
+
 #### Mise à jour des téléphones en production
 - Toute ligne créée par le serveur reçoit un identifiant de synchro recalculable par le téléphone (migration V179).
 - Une fiche client restée en attente sur la version précédente est reçue sans position GPS ni confirmation du téléphone, à compléter ensuite.
