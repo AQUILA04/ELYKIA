@@ -331,6 +331,13 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ## Mobile
 
+### [3.19.2] - 2026-12-31
+
+#### Corrigé
+- Synchronisation : l'arrivée d'un reliquat client depuis le serveur faisait échouer l'enregistrement local (« erreurs » à l'écran alors que le serveur avait accepté l'encaissement).
+- Nouveau client : la photo de la pièce est jointe à l'envoi de la fiche ; sans elle, le serveur refusait la création.
+- Photos clients : la synchronisation les lit là où l'application les enregistre ; sur téléphone, elles n'étaient pas envoyées.
+
 ### [3.19.1] - 2026-12-31
 
 #### Corrigé

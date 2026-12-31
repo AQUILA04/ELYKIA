@@ -55,7 +55,7 @@ async function ensureStaffProfile(commercialToken: string, commercialUserId: num
   if (profile.ok) {
     return;
   }
-  const admin = await signIn('admin', ADMIN_PASS);
+  const admin = await signIn('manager', ADMIN_PASS);
   const refs = unwrap<{ jobRoles: Array<{ code: string }> }>((await api('/api/v2/staff/references', admin.token)).data);
   const created = await api('/api/v2/staff', admin.token, {
     method: 'POST',

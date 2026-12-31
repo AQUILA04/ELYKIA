@@ -1,4 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { Directory } from '@capacitor/filesystem';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { SyncEngineService } from './sync-engine.service';
 import { SyncCursorState } from './sync-v2.models';
@@ -346,5 +347,28 @@ describe('SyncEngineService (Sync Engine v2)', () => {
       'DISTRIBUTION',
       'comm1'
     );
+  });
+
+  it('joint la photo de la pièce à la création d’un client, sans la mettre dans la file', async () => {
+    dbMock.query.mockImplementation(async (sql: string) =>
+      sql.includes('SELECT cardPhoto') ? { values: [{ cardPhoto: 'data:image/jpeg;base64,AAA' }] } : { values: [] });
+    const mutation: any = {
+      mutationId: 'm1', aggregateType: 'CLIENT', aggregateUid: 'cli-1', operation: 'CREATE',
+      payload: { lastname: 'Doe' }, dirtyFields: []
+    };
+
+    const wired = await (engine as any).toWireMutation(mutation);
+
+    expect(wired.payload.cardPhoto).toBe('data:image/jpeg;base64,AAA');
+    expect(mutation.payload).toEqual({ lastname: 'Doe' });
+  });
+
+  it('lit la photo là où la fiche client l’écrit (ExternalStorage)', async () => {
+    const read = vi.spyOn(engine as any, 'readFrom').mockResolvedValue({ data: 'BBB' });
+
+    const photo = await (engine as any).readPhotoBase64('Pictures/Elykia/card_photos/card_1.png');
+
+    expect(photo).toBe('BBB');
+    expect(read).toHaveBeenCalledWith('Pictures/Elykia/card_photos/card_1.png', Directory.ExternalStorage);
   });
 });
