@@ -9,6 +9,7 @@ import { Article, ItemService } from '@features/article/service/item.service';
 import { ElyDataTableComponent, ElyPageHeaderComponent, ElyPillComponent } from '@shared/ui';
 import { AlertService } from '@shared/service/alert.service';
 import {
+  CatalogPackItemView,
   CatalogPackService,
   CatalogPackStatus,
   CatalogPackUsage,
@@ -22,6 +23,10 @@ interface DraftLine {
   query: string;
   quantity: number;
   open: boolean;
+  slotLabel: string;
+  variants: Array<{ articleId: number; name: string }>;
+  variantQuery: string;
+  variantOpen: boolean;
 }
 
 @Component({
@@ -101,7 +106,12 @@ interface DraftLine {
                     }
                   </td>
                   <td>v{{ p.currentVersionNumber }}</td>
-                  <td>{{ p.items.length }} article(s)</td>
+                  <td>
+                    {{ p.items.length }} article(s)
+                    @if (p.warnings?.length) {
+                      <div class="error" [title]="p.warnings!.join('\n')">Prix des variantes à corriger</div>
+                    }
+                  </td>
                   <td>{{ usageLabels(p.usages) }}</td>
                   <td><ely-pill [tone]="pillTone(p.status)">{{ statusLabel(p.status) }}</ely-pill></td>
                   <td>
@@ -176,28 +186,72 @@ interface DraftLine {
             <label><input type="checkbox" [ngModel]="usageCredit()" (ngModelChange)="usageCredit.set($event)" /> Crédit</label>
             <label><input type="checkbox" [ngModel]="usageCash()" (ngModelChange)="usageCash.set($event)" /> Comptant</label>
           </div>
-          <p class="muted">Le pack n'a pas de prix de vente. Au moins 2 articles distincts.</p>
+          <p class="muted">
+            Le pack n'a pas de prix de vente. Au moins 2 postes distincts. Chaque poste a un article par défaut ;
+            les variantes au choix doivent être au même prix tontine.
+          </p>
           @for (line of lines(); track line.uid) {
-            <div class="line">
-              <input
-                [ngModel]="line.query"
-                (ngModelChange)="onLineQuery(line, $event)"
-                placeholder="Rechercher un article"
-              />
-              <input type="number" min="1" [(ngModel)]="line.quantity" />
-              <button type="button" class="ely-btn" (click)="removeLine(line.uid)">Retirer</button>
-              @if (line.open && results().length) {
-                <ul class="suggest">
-                  @for (a of results(); track a.id) {
-                    <li>
-                      <button type="button" (click)="pick(line, a)">{{ a.commercialName || a.name }}</button>
-                    </li>
+            <div class="slot" data-testid="e2e-catalog-pack-slot">
+              <div class="line">
+                <input
+                  [(ngModel)]="line.slotLabel"
+                  maxlength="255"
+                  placeholder="Libellé du poste (ex. Riz)"
+                  aria-label="Libellé du poste"
+                  data-testid="e2e-slot-label"
+                />
+                <div class="search">
+                  <input
+                    [ngModel]="line.query"
+                    (ngModelChange)="onLineQuery(line, $event)"
+                    placeholder="Article par défaut"
+                    aria-label="Article par défaut"
+                  />
+                  @if (line.open && results().length) {
+                    <ul class="suggest">
+                      @for (a of results(); track a.id) {
+                        <li>
+                          <button type="button" (click)="pick(line, a)">{{ a.commercialName || a.name }}</button>
+                        </li>
+                      }
+                    </ul>
                   }
-                </ul>
-              }
+                </div>
+                <input type="number" min="1" [(ngModel)]="line.quantity" aria-label="Quantité" />
+                <button type="button" class="ely-btn" (click)="removeLine(line.uid)">Retirer</button>
+              </div>
+              <div class="variants">
+                <span class="muted">Variantes au choix :</span>
+                @for (v of line.variants; track v.articleId) {
+                  <span class="chip">
+                    {{ v.name }}
+                    <button type="button" (click)="removeVariant(line, v.articleId)" [attr.aria-label]="'Retirer ' + v.name">×</button>
+                  </span>
+                } @empty {
+                  <span class="muted">aucune</span>
+                }
+                <div class="search search--variant">
+                  <input
+                    [ngModel]="line.variantQuery"
+                    (ngModelChange)="onVariantQuery(line, $event)"
+                    placeholder="Ajouter une variante"
+                    aria-label="Ajouter une variante"
+                    data-testid="e2e-slot-variant-search"
+                  />
+                  @if (line.variantOpen && results().length) {
+                    <ul class="suggest">
+                      @for (a of results(); track a.id) {
+                        <li>
+                          <button type="button" (click)="pickVariant(line, a)">{{ a.commercialName || a.name }}</button>
+                        </li>
+                      }
+                    </ul>
+                  }
+                </div>
+              </div>
             </div>
           }
-          <button type="button" class="ely-btn" (click)="addLine()">Ajouter un article</button>
+          <button type="button" class="ely-btn" (click)="addLine()">Ajouter un poste</button>
           @if (formError()) {
             <p class="error">{{ formError() }}</p>
           }
@@ -213,13 +267,22 @@ interface DraftLine {
       @if (detail()) {
         <section class="stock-v2-card">
           <h2>{{ detail()!.name }} · versions</h2>
+          @for (warning of detail()!.warnings ?? []; track warning) {
+            <p class="error">{{ warning }}</p>
+          }
           @for (v of detail()!.versions; track v.id) {
             <div class="version">
               <strong>Version {{ v.versionNumber }}</strong>
               <ul>
                 @for (item of v.items; track item.id) {
                   <li>
+                    @if (item.slotLabel && item.slotLabel !== item.articleName) {
+                      <strong>{{ item.slotLabel }} :</strong>
+                    }
                     {{ item.articleName }} × {{ item.quantity }}
+                    @if ((item.variants?.length ?? 0) > 1) {
+                      <span class="muted"> · au choix : {{ variantNames(item) }}</span>
+                    }
                     @if (!item.articleEnabled) {
                       <span class="muted"> (article désactivé)</span>
                     }
@@ -257,9 +320,22 @@ interface DraftLine {
       }
       .muted { color: var(--ely-text-muted); font-size: 12px; }
       .error { color: var(--ely-status-late); }
-      .line { display: grid; grid-template-columns: 1fr 90px auto; gap: 8px; position: relative; }
+      .slot { display: flex; flex-direction: column; gap: 6px; border-top: 1px solid var(--ely-border); padding-top: 10px; }
+      .line { display: grid; grid-template-columns: 200px 1fr 90px auto; gap: 8px; }
+      .search { position: relative; display: flex; flex-direction: column; }
+      .search--variant { min-width: 240px; }
+      .search--variant input {
+        padding: 7px 10px; border: 1px solid var(--ely-border-strong); border-radius: var(--ely-radius-sm);
+        color: var(--ely-text); background: var(--ely-surface-card);
+      }
+      .variants { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+      .chip {
+        display: inline-flex; gap: 6px; align-items: center; padding: 3px 8px; font-size: 12px;
+        border: 1px solid var(--ely-border-strong); border-radius: var(--ely-radius-sm);
+      }
+      .chip button { border: 0; background: transparent; cursor: pointer; color: var(--ely-text-muted); }
       .suggest {
-        position: absolute; z-index: 2; top: 38px; left: 0; right: 90px; margin: 0; padding: 4px;
+        position: absolute; z-index: 2; top: 38px; left: 0; right: 0; margin: 0; padding: 4px;
         list-style: none; background: var(--ely-surface-card); border: 1px solid var(--ely-border);
       }
       .suggest button { width: 100%; text-align: left; border: 0; background: transparent; padding: 6px; cursor: pointer; }
@@ -379,6 +455,12 @@ export class CatalogPacksPageComponent implements OnInit {
         query: item.articleName,
         quantity: item.quantity,
         open: false,
+        slotLabel: item.slotLabel ?? item.articleName,
+        variants: (item.variants ?? [])
+          .filter((v) => v.articleId !== item.articleId)
+          .map((v) => ({ articleId: v.articleId, name: v.articleName })),
+        variantQuery: '',
+        variantOpen: false,
       })),
     );
     this.formError.set(null);
@@ -401,13 +483,42 @@ export class CatalogPacksPageComponent implements OnInit {
     line.query = value;
     line.article = null;
     line.open = true;
+    this.closeSuggestions(line, 'default');
     this.articleQuery$.next(value);
+  }
+
+  onVariantQuery(line: DraftLine, value: string): void {
+    line.variantQuery = value;
+    line.variantOpen = true;
+    this.closeSuggestions(line, 'variant');
+    this.articleQuery$.next(value);
+  }
+
+  pickVariant(line: DraftLine, article: Article): void {
+    if (article.id != null && article.id !== line.article?.id && !line.variants.some((v) => v.articleId === article.id)) {
+      line.variants = [...line.variants, { articleId: article.id, name: article.commercialName || article.name }];
+    }
+    line.variantQuery = '';
+    line.variantOpen = false;
+    this.results.set([]);
+  }
+
+  removeVariant(line: DraftLine, articleId: number): void {
+    line.variants = line.variants.filter((v) => v.articleId !== articleId);
+  }
+
+  variantNames(item: CatalogPackItemView): string {
+    return (item.variants ?? []).map((v) => v.articleName).join(', ');
   }
 
   pick(line: DraftLine, article: Article): void {
     line.article = article;
     line.query = article.commercialName || article.name;
     line.open = false;
+    line.variants = line.variants.filter((v) => v.articleId !== article.id);
+    if (!line.slotLabel.trim()) {
+      line.slotLabel = article.commercialName || article.name;
+    }
     this.results.set([]);
   }
 
@@ -418,7 +529,13 @@ export class CatalogPacksPageComponent implements OnInit {
     if (this.usageCash()) usages.push('CASH');
     const items = this.lines()
       .filter((l) => l.article)
-      .map((l) => ({ articleId: l.article!.id, quantity: Number(l.quantity) || 0 }));
+      .map((l) => ({
+        articleId: l.article!.id!,
+        defaultArticleId: l.article!.id!,
+        quantity: Number(l.quantity) || 0,
+        slotLabel: l.slotLabel.trim() || null,
+        variants: l.variants.map((v, index) => ({ articleId: v.articleId, sortOrder: index + 1 })),
+      }));
     if (!this.code.trim() || !this.name.trim()) {
       this.formError.set('Le code et le nom sont obligatoires.');
       return;
@@ -442,10 +559,14 @@ export class CatalogPacksPageComponent implements OnInit {
     this.saving.set(true);
     const call = this.editingId() ? this.service.update(this.editingId()!, req) : this.service.create(req);
     call.subscribe({
-      next: () => {
+      next: (saved) => {
         this.saving.set(false);
         this.editorOpen.set(false);
-        this.alert.toastSuccess('Pack enregistré.');
+        if (saved?.warnings?.length) {
+          this.alert.showError(saved.warnings.join(' '));
+        } else {
+          this.alert.toastSuccess('Pack enregistré.');
+        }
         this.load();
       },
       error: (err) => {
@@ -502,6 +623,25 @@ export class CatalogPacksPageComponent implements OnInit {
   }
 
   private newLine(): DraftLine {
-    return { uid: ++this.uid, article: null, query: '', quantity: 1, open: false };
+    return {
+      uid: ++this.uid,
+      article: null,
+      query: '',
+      quantity: 1,
+      open: false,
+      slotLabel: '',
+      variants: [],
+      variantQuery: '',
+      variantOpen: false,
+    };
+  }
+
+  /** Une seule liste de suggestions ouverte à la fois : les résultats sont partagés. */
+  private closeSuggestions(active: DraftLine, field: 'default' | 'variant'): void {
+    for (const line of this.lines()) {
+      if (line !== active || field !== 'default') line.open = false;
+      if (line !== active || field !== 'variant') line.variantOpen = false;
+    }
+    this.results.set([]);
   }
 }
