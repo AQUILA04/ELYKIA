@@ -22,10 +22,17 @@ final class TontinePackLinePricing {
     }
 
     static void apply(Collection<TontinePack> packs, Collection<TontineDeliveryItem> items) {
+        apply(packs, items, Map.of());
+    }
+
+    /** @param chosenByPackItem article retenu par le membre sur chaque poste ; absent : le défaut. */
+    static void apply(Collection<TontinePack> packs, Collection<TontineDeliveryItem> items,
+                      Map<Long, Long> chosenByPackItem) {
         Map<Long, Share> shares = new HashMap<>();
         for (TontinePack pack : packs) {
             for (TontinePackItem packItem : pack.getItems()) {
-                Share share = shares.computeIfAbsent(packItem.getArticleId(), id -> new Share(packItem.getId()));
+                Long articleId = chosenByPackItem.getOrDefault(packItem.getId(), packItem.getArticleId());
+                Share share = shares.computeIfAbsent(articleId, id -> new Share(packItem.getId()));
                 share.units += packItem.getQuantity() * Math.max(1, packItem.getUnitsPerPack());
                 share.amount = TontineMoney.add(share.amount, packItem.getAllocatedLineAmount());
             }

@@ -168,6 +168,19 @@ public class TontinePackChoiceService {
                 .collect(Collectors.toMap(TontineMemberPackChoice::getTontinePackItemId, c -> c, (a, b) -> b));
     }
 
+    /** Un même poste est suivi par plusieurs membres : la clé porte aussi le pack suivi. */
+    public record ChoiceKey(Long memberPackId, Long packItemId) {
+    }
+
+    public Map<ChoiceKey, TontineMemberPackChoice> choicesByPackAndItem(Collection<Long> memberPackIds) {
+        if (memberPackIds.isEmpty()) {
+            return Map.of();
+        }
+        return choiceRepository.findByTontineMemberPackIdIn(memberPackIds).stream()
+                .collect(Collectors.toMap(c -> new ChoiceKey(c.getTontineMemberPackId(), c.getTontinePackItemId()),
+                        c -> c, (a, b) -> b));
+    }
+
     private static TontinePackDtos.PackSlotView slot(TontinePackItem item, Long articleId, String articleName,
                                                      boolean customized) {
         return new TontinePackDtos.PackSlotView(
