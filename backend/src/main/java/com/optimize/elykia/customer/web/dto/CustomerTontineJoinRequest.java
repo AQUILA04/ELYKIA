@@ -20,6 +20,9 @@ public class CustomerTontineJoinRequest {
     /** Pack prédéfini choisi (nullable = formule libre, CH-14 A). */
     private Long tontinePackId;
 
+    /** Choix d'articles du pack ; absent : l'article par défaut de chaque poste. */
+    private java.util.List<com.optimize.elykia.tontine.web.dto.TontinePackDtos.PackChoiceRequest> packChoices;
+
     @Valid
     private CustomerTontineInitialPaymentRequest initialPayment;
 

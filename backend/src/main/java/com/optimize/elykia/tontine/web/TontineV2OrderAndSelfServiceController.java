@@ -211,7 +211,7 @@ public class TontineV2OrderAndSelfServiceController {
             @RequestBody @Valid SubmitMembershipRequest body) {
         return ResponseEntity.status(HttpStatus.CREATED).body(membershipRequestService.submit(
                 resolveSelfServiceClientId(body.clientId()), body.sessionId(), body.frequency(),
-                body.proposedAmount(), body.notes(), body.tontinePackId()));
+                body.proposedAmount(), body.notes(), body.tontinePackId(), null, body.packChoices()));
     }
 
     @GetMapping("/membership-requests")
@@ -373,7 +373,8 @@ public class TontineV2OrderAndSelfServiceController {
             TontineMemberFrequency frequency,
             @NotNull BigDecimal proposedAmount,
             String notes,
-            Long tontinePackId) {}
+            Long tontinePackId,
+            java.util.List<com.optimize.elykia.tontine.web.dto.TontinePackDtos.PackChoiceRequest> packChoices) {}
     public record MembershipDecisionRequest(
             boolean approve,
             String assignedCommercialUsername,

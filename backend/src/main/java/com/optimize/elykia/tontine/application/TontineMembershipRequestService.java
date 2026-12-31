@@ -19,12 +19,15 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
+import com.optimize.elykia.tontine.web.dto.TontinePackDtos;
 
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
  * Lot 10 (§5.11 q. 15) : libre-service espace client (relevé membre et demande d'adhésion)
@@ -72,6 +75,16 @@ public class TontineMembershipRequestService {
         this.membershipFeeService = membershipFeeService;
     }
 
+    private TontinePackChoiceService choiceService;
+    private TontineMembershipRequestChoiceRepository requestChoiceRepository;
+
+    @Autowired
+    public void setChoiceSupport(TontinePackChoiceService choiceService,
+                                 TontineMembershipRequestChoiceRepository requestChoiceRepository) {
+        this.choiceService = choiceService;
+        this.requestChoiceRepository = requestChoiceRepository;
+    }
+
     @Autowired(required = false)
     public void setClock(Clock clock) {
         if (clock != null) {
@@ -109,6 +122,20 @@ public class TontineMembershipRequestService {
             String notes,
             Long tontinePackId,
             BigDecimal membershipFeeAmount) {
+        return submit(clientId, sessionId, frequency, proposedAmount, notes, tontinePackId,
+                membershipFeeAmount, null);
+    }
+
+    @Transactional
+    public TontineMembershipRequest submit(
+            Long clientId,
+            Long sessionId,
+            TontineMemberFrequency frequency,
+            BigDecimal proposedAmount,
+            String notes,
+            Long tontinePackId,
+            BigDecimal membershipFeeAmount,
+            List<TontinePackDtos.PackChoiceRequest> packChoices) {
         if (clientId == null) {
             throw new CustomValidationException("Client obligatoire.");
         }
@@ -134,6 +161,7 @@ public class TontineMembershipRequestService {
         membershipFeeService.assertNoUnsettledPayment(client.getId(), session.getId());
 
         BigDecimal stake = resolveRequestedStake(session, client, tontinePackId, proposedAmount);
+        Map<Long, Long> chosen = validateRequestChoices(tontinePackId, packChoices);
 
         TontineMembershipRequest request = new TontineMembershipRequest();
         Long agencyId = session.getAgencyId() != null ? session.getAgencyId()
@@ -150,6 +178,7 @@ public class TontineMembershipRequestService {
         membershipFeeService.attachCustomerFeeOnSubmit(request, session, membershipFeeAmount);
         try {
             TontineMembershipRequest saved = requestRepository.save(request);
+            saveRequestChoices(saved.getId(), chosen);
             if (notifier != null && tontinePackId != null) {
                 notifier.adhesionRequestWithPack(saved.getId(), client.getFullName());
             }
@@ -226,6 +255,7 @@ public class TontineMembershipRequestService {
             memberDto.setAmount(TontineMoney.toDouble(stake));
             memberDto.setNotes(request.getNotes());
             memberDto.setTontinePackId(request.getTontinePackId());
+            memberDto.setPackChoices(requestedChoices(request));
 
             membershipFeeService.assertCustomerFeeReadyForApproval(request);
 
@@ -329,7 +359,53 @@ public class TontineMembershipRequestService {
                 request.getMembershipFeeStatus() != null ? request.getMembershipFeeStatus().name() : null,
                 feePayment != null ? feePayment.getId() : null,
                 feePayment != null ? feePayment.getMobileMoneyPhone() : null,
-                feePayment != null ? feePayment.getMobileMoneyReference() : null);
+                feePayment != null ? feePayment.getMobileMoneyReference() : null,
+                requestSlots(request));
+    }
+
+    private Map<Long, Long> validateRequestChoices(Long packId, List<TontinePackDtos.PackChoiceRequest> requested) {
+        if (requested == null || requested.isEmpty()) {
+            return Map.of();
+        }
+        if (packId == null) {
+            throw new CustomValidationException("Des choix d'articles sont envoyés sans pack.");
+        }
+        choiceService.assertChoicesTargetPacks(List.of(packId), requested);
+        TontinePack pack = packRepository.findById(packId)
+                .orElseThrow(() -> new ResourceNotFoundException("Pack tontine introuvable."));
+        return choiceService.validate(pack, requested);
+    }
+
+    private void saveRequestChoices(Long requestId, Map<Long, Long> chosen) {
+        chosen.forEach((itemId, articleId) -> {
+            TontineMembershipRequestChoice choice = new TontineMembershipRequestChoice();
+            choice.setRequestId(requestId);
+            choice.setTontinePackItemId(itemId);
+            choice.setChosenArticleId(articleId);
+            requestChoiceRepository.save(choice);
+        });
+    }
+
+    private List<TontinePackDtos.PackChoiceRequest> requestedChoices(TontineMembershipRequest request) {
+        if (requestChoiceRepository == null || request.getTontinePackId() == null) {
+            return List.of();
+        }
+        return requestChoiceRepository.findByRequestId(request.getId()).stream()
+                .map(c -> new TontinePackDtos.PackChoiceRequest(
+                        request.getTontinePackId(), c.getTontinePackItemId(), c.getChosenArticleId()))
+                .toList();
+    }
+
+    /** Composition demandée, défauts compris : ce que le décideur voit et que le membre recevra. */
+    public List<TontinePackDtos.PackSlotView> requestSlots(TontineMembershipRequest request) {
+        if (choiceService == null || request.getTontinePackId() == null) {
+            return List.of();
+        }
+        return packRepository.findById(request.getTontinePackId())
+                .map(pack -> choiceService.previewSlots(pack, requestedChoices(request).stream()
+                        .collect(Collectors.toMap(TontinePackDtos.PackChoiceRequest::packItemId,
+                                TontinePackDtos.PackChoiceRequest::articleId, (a, b) -> b))))
+                .orElse(List.of());
     }
 
     private BigDecimal resolveRequestedStake(
@@ -390,7 +466,8 @@ public class TontineMembershipRequestService {
             String membershipFeeStatus,
             Long membershipFeePaymentId,
             String membershipFeePhone,
-            String membershipFeeReference) {
+            String membershipFeeReference,
+            List<TontinePackDtos.PackSlotView> packSlots) {
     }
 
     @Transactional(readOnly = true)

@@ -194,7 +194,7 @@ class CustomerPortalServiceTest {
         pending.setStatus(com.optimize.elykia.tontine.domain.TontineRequestStatus.PENDING);
         pending.setProposedAmount(new java.math.BigDecimal("200"));
         when(membershipRequestService.submit(
-                eq(1L), eq(10L), eq(TontineMemberFrequency.DAILY), any(), eq(null), eq(null), any()))
+                eq(1L), eq(10L), eq(TontineMemberFrequency.DAILY), any(), eq(null), eq(null), any(), eq(null)))
                 .thenReturn(pending);
 
         CustomerTontineJoinRequest request = new CustomerTontineJoinRequest();

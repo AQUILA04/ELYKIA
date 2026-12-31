@@ -49,6 +49,13 @@ public class TontinePackEnrollmentService {
         this.notifier = notifier;
     }
 
+    private TontinePackChoiceService choiceService;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public void setChoiceService(TontinePackChoiceService choiceService) {
+        this.choiceService = choiceService;
+    }
+
     private static final List<TontinePackChangeStatus> OPEN_CHANGES =
             List.of(TontinePackChangeStatus.PENDING_APPROVAL, TontinePackChangeStatus.PENDING_REGULARIZATION);
 
@@ -58,10 +65,11 @@ public class TontinePackEnrollmentService {
      */
     @Transactional
     public void attachPackOnEnrollment(TontineMember member, Long packId) {
-        attachPackOnEnrollment(member, packId, false);
+        attachPackOnEnrollment(member, packId, false, null);
     }
 
-    private void attachPackOnEnrollment(TontineMember member, Long packId, boolean lateEnrolment) {
+    private void attachPackOnEnrollment(TontineMember member, Long packId, boolean lateEnrolment,
+                                        List<TontinePackDtos.PackChoiceRequest> choices) {
         if (packId == null) {
             member.setFormulaType(TontineFormulaType.FREE);
             member.setTontinePackId(null);
@@ -90,7 +98,7 @@ public class TontinePackEnrollmentService {
         member.setTontinePackId(pack.getId());
         member.setFormulaType(TontineFormulaType.PACK);
         member.setPackChosenAt(now);
-        linkPack(member, pack, now);
+        linkPack(member, pack, now, choices);
 
         TontineMemberPackHistory history = new TontineMemberPackHistory();
         history.setTontineMemberId(member.getId());
@@ -116,9 +124,18 @@ public class TontinePackEnrollmentService {
 
     @Transactional
     public void attachPacksOnEnrollment(TontineMember member, List<Long> packIds, boolean lateEnrolment) {
+        attachPacksOnEnrollment(member, packIds, lateEnrolment, null);
+    }
+
+    @Transactional
+    public void attachPacksOnEnrollment(TontineMember member, List<Long> packIds, boolean lateEnrolment,
+                                        List<TontinePackDtos.PackChoiceRequest> choices) {
+        if (choiceService != null) {
+            choiceService.assertChoicesTargetPacks(packIds, choices);
+        }
         // Verrous pris par identifiant croissant : deux adhésions aux mêmes packs ne s'interbloquent pas.
         for (Long packId : packIds.stream().sorted().toList()) {
-            attachPackOnEnrollment(member, packId, lateEnrolment);
+            attachPackOnEnrollment(member, packId, lateEnrolment, choices);
         }
         member.setTontinePackId(packIds.getFirst());
     }
@@ -143,12 +160,18 @@ public class TontinePackEnrollmentService {
         TontineMember member = memberRepository.findById(memberId)
                 .orElseThrow(() -> new ResourceNotFoundException("Membre tontine introuvable : " + memberId));
         assertMemberAgency(member, callerAgencyId);
+        boolean editable = choiceService != null && choiceService.isEditable(member);
         return activePacks(memberId).stream()
-                .map(link -> new TontinePackDtos.MemberPackView(
-                        link.getPackId(),
-                        packRepository.findById(link.getPackId()).map(TontinePack::getName).orElse(null),
-                        link.getDailyStake(),
-                        link.getStartDate()))
+                .map(link -> {
+                    TontinePack pack = packRepository.findById(link.getPackId()).orElse(null);
+                    return new TontinePackDtos.MemberPackView(
+                            link.getPackId(),
+                            pack != null ? pack.getName() : null,
+                            link.getDailyStake(),
+                            link.getStartDate(),
+                            pack != null && choiceService != null ? choiceService.slots(link, pack) : List.of(),
+                            editable);
+                })
                 .toList();
     }
 
@@ -172,7 +195,8 @@ public class TontinePackEnrollmentService {
         return requiredDailyStake(List.of(packId));
     }
 
-    private void linkPack(TontineMember member, TontinePack pack, LocalDateTime now) {
+    private void linkPack(TontineMember member, TontinePack pack, LocalDateTime now,
+                          List<TontinePackDtos.PackChoiceRequest> choices) {
         if (member.getId() == null) {
             return;
         }
@@ -183,7 +207,10 @@ public class TontinePackEnrollmentService {
         link.setStartDate(now.toLocalDate());
         link.setCreatedAt(now);
         link.setCreatedBy(currentActor());
-        memberPackRepository.save(link);
+        TontineMemberPack saved = memberPackRepository.save(link);
+        if (choiceService != null) {
+            choiceService.writeChoices(saved != null ? saved : link, pack, choices);
+        }
     }
 
     private void endActivePacks(TontineMember member, LocalDateTime now) {
@@ -478,7 +505,7 @@ public class TontinePackEnrollmentService {
 
         endActivePacks(member, now);
         if (newPack != null) {
-            linkPack(member, newPack, now);
+            linkPack(member, newPack, now, null);
         }
 
         if (oldPack != null) {
