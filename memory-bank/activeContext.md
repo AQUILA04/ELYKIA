@@ -8,6 +8,7 @@ Arrêt au **2026-12-29** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de
 
 ## Travail en cours
 
+- **Droits de vente et inventaire multi-agences (2026-12-31, Backend `2.62.2`)** : `SaleWorkflowPermissionsInit` crée les droits avant de les accorder ; `StockCountService` refuse toute écriture depuis une autre agence de travail que celle du comptage.
 - **Commande vendue sur mobile (2026-12-30, Backend `2.62.0`, Mobile `3.19.0`)** : `DISTRIBUTION:CREATE` avec `orderUid` → `OrderService.soldOrder`. Identifiants locaux des ventes, commandes et encaissements en UUIDv7 (migration SQLite `v72`, `repair-local-uids.ts`).
 - **V2-G7 compléments (2026-12-30, Backend `2.61.0`, Frontend `3.41.0`, Mobile `3.18.0`)** : `TontineMember.packNames` (@Formula), manque d'adhésion = règle serveur (30 mises nettes par mois), reçu d'adhésion mobile, aperçu de remise (`pack-handover.ts`), fiche pack web. Écrans web vérifiés sur pile locale `e2e-system` ; mobile non essayé sur appareil.
 - **V2-G7 (2026-12-30, Backend `2.60.0`, Frontend `3.40.0`, Mobile `3.17.0`)** : onglet Packs et validations web, « Mes packs » mobile (`my-packs.ts`, estimation locale sans part société), job de besoins, D3 (`revertRegularization`). Restent : remise pack préremplie sur mobile (la remise passe par le panier existant), fiche pack PDF.
