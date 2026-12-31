@@ -701,8 +701,8 @@ export class DatabaseService {
 
         -- Tables des packs tontine publiés hors ligne (v48)
         CREATE TABLE IF NOT EXISTS tontine_packs (
-            id INTEGER PRIMARY KEY,
-            tontineSessionId INTEGER NOT NULL,
+            id TEXT PRIMARY KEY,
+            tontineSessionId TEXT,
             code TEXT NOT NULL,
             name TEXT NOT NULL,
             description TEXT,
@@ -717,14 +717,18 @@ export class DatabaseService {
         );
 
         CREATE TABLE IF NOT EXISTS tontine_pack_items (
-            id INTEGER PRIMARY KEY,
-            packId INTEGER NOT NULL,
-            articleId INTEGER NOT NULL,
+            id TEXT PRIMARY KEY,
+            packId TEXT NOT NULL,
+            articleId TEXT,
             articleName TEXT NOT NULL,
             quantity INTEGER NOT NULL DEFAULT 1,
             tontineUnitPrice REAL NOT NULL DEFAULT 0,
             retailLineAmount REAL NOT NULL DEFAULT 0,
-            allocatedLineAmount REAL NOT NULL DEFAULT 0
+            allocatedLineAmount REAL NOT NULL DEFAULT 0,
+            serverId INTEGER,
+            slotLabel TEXT,
+            defaultArticleId TEXT,
+            variantsJson TEXT
         );
 
         -- Miroir local-first Personnel & Paie (v49)
