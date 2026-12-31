@@ -39,6 +39,8 @@ import java.util.stream.Collectors;
 @Transactional(readOnly = true)
 public class ClientValidationRulesService {
 
+    private static final String MISSING_POSITION = "La position GPS est obligatoire.";
+
     private static final Pattern NAME_PATTERN = Pattern.compile("^[\\p{L}][\\p{L}\\s'\\-]{1,}$");
     private static final Pattern EIGHT_DIGITS = Pattern.compile("^[0-9]{8}$");
 
@@ -220,7 +222,7 @@ public class ClientValidationRulesService {
     /**
      * Valide les critères communs sur une création de client lorsque la validation stricte est active (RG-01, RG-04).
      */
-    public void validateForCreation(Client client, boolean hasCardPhotoBytes, boolean requirePhoneConfirmation) {
+    public void validateForCreation(Client client, boolean hasCardPhotoBytes, boolean currentCaptureRules) {
         ClientValidationConfig cfg = getOrDefaultConfig();
         List<String> errors = new ArrayList<>();
         validateCoreIdentityAndContact(
@@ -237,11 +239,18 @@ public class ClientValidationRulesService {
                 client.getContactPersonPhone(),
                 cfg,
                 errors);
+        // La version précédente du mobile ne relevait ni la position ni la confirmation du téléphone :
+        // ses fiches en attente sont reçues sans ces deux points, à compléter ensuite.
+        List<String> placeErrors = new ArrayList<>();
         validatePlaceAndCommercials(
                 client.getLatitude(), client.getLongitude(), client.getQuarter(), client.isCustomQuarter(),
-                client.getAgencyId(), client.getCollector(), client.getTontineCollector(), errors);
+                client.getAgencyId(), client.getCollector(), client.getTontineCollector(), placeErrors);
+        if (!currentCaptureRules) {
+            placeErrors.remove(MISSING_POSITION);
+        }
+        errors.addAll(placeErrors);
 
-        if (!client.isPhoneVerifiedWithClient()) {
+        if (currentCaptureRules && !client.isPhoneVerifiedWithClient()) {
             errors.add("Confirmez que le numéro de téléphone a été vérifié avec le client.");
         }
         if (cfg.isIdCardPhotoRequired()
@@ -490,7 +499,7 @@ public class ClientValidationRulesService {
         if (latitude == null || longitude == null
                 || latitude < -90 || latitude > 90
                 || longitude < -180 || longitude > 180) {
-            errors.add("La position GPS est obligatoire.");
+            errors.add(MISSING_POSITION);
         }
         if (fieldReferencePort != null && !customQuarter && StringUtils.hasText(quarter)
                 && !fieldReferencePort.localityExists(quarter.trim())) {

@@ -284,6 +284,18 @@ class ClientValidation2027Test {
     }
 
     @Test
+    void saisieDeLaVersionPrecedenteEstRecueSansPositionNiConfirmation() {
+        Client client = sampleClient(14L, ClientActivationStatus.ACTIVE);
+        client.setPhone("90123456");
+        client.setPhoneVerifiedWithClient(false);
+        client.setLatitude(null);
+        client.setLongitude(null);
+        client.setCardPhotoUrl("https://s3.example/card.jpg");
+
+        rulesService.validateForCreation(client, true, false);
+    }
+
+    @Test
     void confirmationTelephoneOublieeEstRefuseeALaCreation() {
         Client client = sampleClient(13L, ClientActivationStatus.ACTIVE);
         client.setPhone("90123456");

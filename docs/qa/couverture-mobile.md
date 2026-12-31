@@ -21,7 +21,7 @@
 |---|---|
 | Chaque type reçu du serveur enregistré sur un SQLite réel | `sync-applier.sqlite.spec.ts` |
 | Schéma après mise à jour depuis la production (v46) | `sync-applier.sqlite.spec.ts` |
-| Saisies non envoyées sur un téléphone en production, puis mise à jour | **Aucune** |
+| Saisies non envoyées sur un téléphone en production, puis mise à jour | `upgrade-pending.sqlite.spec.ts` (file d'envoi) ; envoi au serveur vérifié à la main le 2026-12-31 |
 
 ## À vérifier sur téléphone
 

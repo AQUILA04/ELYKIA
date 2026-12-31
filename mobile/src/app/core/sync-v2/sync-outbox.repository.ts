@@ -162,7 +162,7 @@ export class SyncOutboxRepository {
   ): Promise<OutboxMutation[]> {
     const res = await this.databaseService.query(
       `SELECT * FROM sync_outbox
-       WHERE commercialUsername = ?
+       WHERE commercialUsername IN (?, '*')
          AND status IN ('PENDING', 'FAILED_RETRYABLE')
          AND (nextRetryAt IS NULL OR nextRetryAt <= ?)
        ORDER BY priority ASC, createdAt ASC

@@ -252,30 +252,7 @@ async function rewriteForeignKeyColumn(
 async function migratePendingRowsToOutbox(db: SQLiteDBConnection): Promise<void> {
   const now = new Date().toISOString();
 
-  // Clients créés / modifiés / renouvelés hors ligne
-  if (await tableExists(db, 'clients')) {
-    const res = await db.query(
-      `SELECT * FROM clients
-       WHERE isSync = 0 OR updated = 1 OR updatedInfo = 1 OR pendingRenewal = 1`
-    );
-    for (const c of res?.values ?? []) {
-      const isCreate = Number(c.isLocal) === 1 && Number(c.isSync) === 0;
-      const op = Number(c.pendingRenewal) === 1 ? 'RENEW' : (isCreate ? 'CREATE' : 'UPDATE_INFO');
-      const syncState = isCreate ? 'DIRTY_CREATE' : 'DIRTY_UPDATE';
-      await db.run(`UPDATE clients SET syncState = ? WHERE id = ?`, [syncState, c.id]);
-      await insertOutboxRow(db, {
-        commercialUsername: String(c.commercial ?? ''),
-        aggregateType: 'CLIENT',
-        aggregateUid: String(c.id),
-        operation: op,
-        payload: { ...c },
-        dependsOnUid: null,
-        now
-      });
-    }
-  }
-
-  // Localités créées hors ligne
+  // Localités créées hors ligne (sans commercial : la file les envoie avec le compte connecté)
   if (await tableExists(db, 'localities')) {
     const res = await db.query(`SELECT * FROM localities WHERE isSync = 0 AND isLocal = 1`);
     for (const l of res?.values ?? []) {
@@ -287,6 +264,87 @@ async function migratePendingRowsToOutbox(db: SQLiteDBConnection): Promise<void>
         operation: 'CREATE',
         payload: { name: l.name },
         dependsOnUid: null,
+        now
+      });
+    }
+  }
+
+  // Clients créés / modifiés / renouvelés hors ligne, et photos changées
+  if (await tableExists(db, 'clients')) {
+    const res = await db.query(
+      `SELECT * FROM clients
+       WHERE isSync = 0 OR updated = 1 OR updatedInfo = 1 OR pendingRenewal = 1 OR updatedPhoto = 1`
+    );
+    for (const c of res?.values ?? []) {
+      const isCreate = Number(c.isLocal) === 1 && Number(c.isSync) === 0;
+      const renew = Number(c.pendingRenewal) === 1;
+      const edited = Number(c.isSync) === 0 || Number(c.updated) === 1 || Number(c.updatedInfo) === 1;
+      if (isCreate || renew || edited) {
+        const op = renew ? 'RENEW' : (isCreate ? 'CREATE' : 'UPDATE_INFO');
+        await db.run(`UPDATE clients SET syncState = ? WHERE id = ?`, [isCreate ? 'DIRTY_CREATE' : 'DIRTY_UPDATE', c.id]);
+        // Les colonnes de photo contiennent un chemin de fichier : elles partent par la file des médias.
+        const { cardPhoto: _card, profilPhoto: _profil, ...payload } = c;
+        await insertOutboxRow(db, {
+          commercialUsername: String(c.commercial ?? ''),
+          aggregateType: 'CLIENT',
+          aggregateUid: String(c.id),
+          operation: op,
+          // La version précédente ne relevait pas tout ce que le serveur exige aujourd'hui.
+          payload: { ...payload, capturedByPreviousVersion: true },
+          dependsOnUid: null,
+          now
+        });
+      }
+      if (isCreate || renew || Number(c.updatedPhoto) === 1) {
+        await insertMediaRows(db, c, now);
+      }
+    }
+  }
+
+  // Comptes des clients créés hors ligne
+  if (await tableExists(db, 'accounts')) {
+    const res = await db.query(`SELECT * FROM accounts WHERE isSync = 0 AND isLocal = 1`);
+    for (const a of res?.values ?? []) {
+      await db.run(`UPDATE accounts SET syncState = 'DIRTY_CREATE' WHERE id = ?`, [a.id]);
+      await insertOutboxRow(db, {
+        commercialUsername: String(a.commercialUsername ?? ''),
+        aggregateType: 'ACCOUNT',
+        aggregateUid: String(a.id),
+        operation: 'CREATE',
+        payload: {
+          clientUid: a.clientId,
+          accountNumber: a.accountNumber,
+          accountBalance: a.accountBalance ?? 0,
+          status: a.status ?? 'ACTIF'
+        },
+        dependsOnUid: a.clientId ? String(a.clientId) : null,
+        now
+      });
+    }
+  }
+
+  // Commandes prises hors ligne
+  if (await tableExists(db, 'orders')) {
+    const res = await db.query(`SELECT * FROM orders WHERE isSync = 0 AND isLocal = 1`);
+    for (const o of res?.values ?? []) {
+      const itemsRes = await db.query(`SELECT * FROM order_items WHERE orderId = ?`, [o.id]);
+      await db.run(`UPDATE orders SET syncState = 'DIRTY_CREATE' WHERE id = ?`, [o.id]);
+      await insertOutboxRow(db, {
+        commercialUsername: String(o.commercialId ?? ''),
+        aggregateType: 'ORDER',
+        aggregateUid: String(o.id),
+        operation: 'CREATE',
+        payload: {
+          clientUid: o.clientId,
+          confirmedAmount: o.confirmedAmount,
+          operationConsentCode: o.operationConsentCode,
+          items: (itemsRes?.values ?? []).map((i: any) => ({
+            articleUid: i.articleId,
+            quantity: i.quantity,
+            substitutedFromArticleId: i.substitutedFromArticleId ?? null
+          }))
+        },
+        dependsOnUid: o.clientId ? String(o.clientId) : null,
         now
       });
     }
@@ -324,7 +382,13 @@ async function migratePendingRowsToOutbox(db: SQLiteDBConnection): Promise<void>
         aggregateType: 'RECOVERY',
         aggregateUid: String(r.id),
         operation: 'CREATE',
-        payload: { ...r, distributionUid: r.distributionId, clientUid: r.clientId },
+        payload: {
+          ...r,
+          distributionUid: r.distributionId,
+          clientUid: r.clientId,
+          reference: r.reference ?? r.id,
+          operationDate: r.paymentDate
+        },
         dependsOnUid: r.distributionId ? String(r.distributionId) : null,
         now
       });
@@ -390,6 +454,32 @@ async function migratePendingRowsToOutbox(db: SQLiteDBConnection): Promise<void>
         now
       });
     }
+  }
+}
+
+/** Photos d'un client à envoyer après sa fiche, comme à la saisie. */
+async function insertMediaRows(db: SQLiteDBConnection, client: any, now: string): Promise<void> {
+  for (const fieldName of ['profilPhoto', 'cardPhoto']) {
+    const path = client[fieldName];
+    if (!path) {
+      continue;
+    }
+    await db.run(
+      `INSERT INTO media_outbox (
+        mediaId, commercialUsername, entityType, entityUid, fieldName,
+        localFilePath, cardType, cardNumber, status, retryCount, createdAt
+      ) VALUES (?, ?, 'CLIENT', ?, ?, ?, ?, ?, 'PENDING', 0, ?)`,
+      [
+        generateUuidV7(),
+        String(client.commercial ?? ''),
+        String(client.id),
+        fieldName,
+        String(path),
+        client.cardType ?? null,
+        client.cardID ?? null,
+        now
+      ]
+    );
   }
 }
 

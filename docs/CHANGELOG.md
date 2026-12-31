@@ -13,6 +13,11 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ### [2.64.0] - 2026-12-31
 
+#### Mise à jour des téléphones en production
+- Toute ligne créée par le serveur reçoit un identifiant de synchro recalculable par le téléphone (migration V179).
+- Une fiche client restée en attente sur la version précédente est reçue sans position GPS ni confirmation du téléphone, à compléter ensuite.
+- Un client créé sur le mobile a de nouveau son commercial tontine.
+
 #### Ajouté
 - **Packs tontine —** postes à plusieurs articles au même prix tontine : catalogue, offre d'édition figée, choix par membre et par demande, commande de clôture, besoins et livraison sur l'article choisi (migration V177, packs existants repris avec leur article comme défaut).
 
@@ -346,6 +351,8 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ## Mobile
 
 ### [3.20.1] - 2026-12-31
+
+- Mise à jour depuis la production : les commandes, comptes, localités et photos saisis hors ligne sont désormais envoyés, et un encaissement garde sa date.
 
 #### Corrigé
 - Mise à jour d'un téléphone en production : les quantités en magasin des articles, le motif de refus d'une vente et l'agence de l'utilisateur manquaient dans la base ; la synchronisation échouait (SQLite v74).

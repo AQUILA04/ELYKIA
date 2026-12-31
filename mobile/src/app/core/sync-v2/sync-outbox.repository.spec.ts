@@ -169,7 +169,7 @@ describe('SyncOutboxRepository (Sync Engine v2)', () => {
     await repo.fetchReadyBatch('comm-alice', 25);
 
     expect(dbMock.query).toHaveBeenCalledWith(
-      expect.stringContaining('WHERE commercialUsername = ?'),
+      expect.stringContaining("WHERE commercialUsername IN (?, '*')"),
       expect.arrayContaining(['comm-alice', 50])
     );
     const sql: string = dbMock.query.mock.calls[0][0];

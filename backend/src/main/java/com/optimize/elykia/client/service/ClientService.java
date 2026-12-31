@@ -162,7 +162,7 @@ public class ClientService extends GenericService<Client, Long> {
 
         if (validationRulesService != null) {
             boolean hasCardBytes = client.getIDDoc() != null && client.getIDDoc().length > 0;
-            validationRulesService.validateForCreation(client, hasCardBytes, true);
+            validationRulesService.validateForCreation(client, hasCardBytes, !dto.isCapturedByPreviousVersion());
             client.setActiveCycleYear(validationRulesService.getOrDefaultConfig().getActiveCycleYear());
         }
 

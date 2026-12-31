@@ -443,6 +443,7 @@ public class MobileSyncPushService {
         dto.setContactPersonPhone(str(payload, "contactPersonPhone"));
         dto.setContactPersonAddress(str(payload, "contactPersonAddress"));
         dto.setCollector(commercialUsername);
+        dto.setTontineCollector(nonBlank(str(payload, "tontineCollector"), commercialUsername));
         dto.setQuarter(str(payload, "quarter"));
         dto.setOccupation(str(payload, "occupation"));
         dto.setClientType(parseEnum(str(payload, "clientType"), ClientType.class, ClientType.CLIENT));
@@ -452,6 +453,7 @@ public class MobileSyncPushService {
         dto.setProfilPhoto(str(payload, "profilPhoto"));
         dto.setIDDoc(str(payload, "cardPhoto"));
         dto.setPhoneVerifiedWithClient(bool(payload, "phoneVerifiedWithClient"));
+        dto.setCapturedByPreviousVersion(Boolean.TRUE.equals(bool(payload, "capturedByPreviousVersion")));
         dto.setCapturedAt(parseLocalDateTime(str(payload, "capturedAt")));
         dto.setSource(ClientChangeSource.MOBILE);
 

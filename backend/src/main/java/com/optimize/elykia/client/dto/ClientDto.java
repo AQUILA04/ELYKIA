@@ -65,6 +65,9 @@ public class ClientDto {
     private java.time.LocalDateTime capturedAt;
     /** Confirmation de vérification du téléphone avec le client (Module 1). */
     private Boolean phoneVerifiedWithClient;
+    /** Saisie restée en attente sur la version précédente du mobile ; posée par la synchro seule. */
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    private boolean capturedByPreviousVersion;
     /** Origine de la saisie (MOBILE, WEB, CUSTOMER_SPACE). */
     private com.optimize.elykia.client.enumeration.ClientChangeSource source;
     /** Statut d'activation courant (lecture / info). */

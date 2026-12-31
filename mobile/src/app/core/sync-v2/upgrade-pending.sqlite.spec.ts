@@ -1,0 +1,42 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { COMMERCIAL, PHOTO, pendingPhone } from './testing/pending-v46';
+import { SCHEMA_V46 } from './testing/schema-v46';
+import { initialise } from './testing/upgraded-database';
+import { SyncOutboxRepository } from './sync-outbox.repository';
+
+/** Les saisies non envoyées d'un téléphone en production doivent toutes partir après la mise à jour. */
+describe('Saisies en attente lors de la mise à jour depuis la production (v46)', () => {
+  let mutations: any[];
+  let media: any[];
+
+  beforeEach(async () => {
+    const phone = pendingPhone({ client: 7, distribution: 9, article: 3, session: 1, member: 4 });
+    const { db, database } = await initialise('android', SCHEMA_V46 + phone);
+    const outbox = new SyncOutboxRepository(database);
+    mutations = (await outbox.fetchReadyBatch(COMMERCIAL, 50)).map(m => ({ ...m }));
+    media = db.prepare('SELECT * FROM media_outbox').all();
+  });
+
+  afterEach(() => vi.restoreAllMocks());
+
+  const of = (type: string, operation = 'CREATE') =>
+    mutations.filter(m => m.aggregateType === type && m.operation === operation);
+
+  it.each(['LOCALITY', 'CLIENT', 'ACCOUNT', 'ORDER', 'DISTRIBUTION', 'RECOVERY', 'TONTINE_MEMBER', 'TONTINE_COLLECTION'])(
+    'met en file la saisie %s', type => expect(of(type)).toHaveLength(1));
+
+  it('n’envoie pas le reliquat à part : le recouvrement le porte déjà', () => {
+    expect(mutations.filter(m => m.aggregateType === 'RELIQUAT')).toEqual([]);
+    expect(of('RECOVERY')[0].payload).toMatchObject({ amount: 50, reliquatGeneratedAmount: 100 });
+  });
+
+  it('garde la date réelle de l’encaissement', () => {
+    expect(of('RECOVERY')[0].payload.operationDate).toBe('2026-12-30T09:00:00.000Z');
+  });
+
+  it('envoie les photos à part, sans mettre un chemin de fichier à la place de l’image', () => {
+    const client = of('CLIENT')[0].payload;
+    expect([client.cardPhoto, client.profilPhoto]).toEqual([undefined, undefined]);
+    expect(media.map(m => m.localFilePath).sort()).toEqual([PHOTO.updated, PHOTO.card, PHOTO.profil].sort());
+  });
+});

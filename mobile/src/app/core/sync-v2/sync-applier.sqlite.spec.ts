@@ -1,42 +1,12 @@
-import { Capacitor } from '@capacitor/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { DatabaseService } from '../services/database.service';
-import { MigrationService } from '../services/migration.service';
-import { FinancialWriteGuardService } from '../services/../daily-consent/financial-write-guard.service';
-import { SyncApplierService } from './sync-applier.service';
-import { SyncOutboxRepository } from './sync-outbox.repository';
-import { openNodeSqlite } from './testing/node-sqlite-connection';
 import { SCHEMA_V46 } from './testing/schema-v46';
 import { SERVER_SAMPLES, serverRecord, SYNCED_TYPES } from './testing/server-records';
+import { initialise } from './testing/upgraded-database';
 
 /**
  * Chaque type envoyé par le serveur est enregistré dans un SQLite réel, sur le schéma construit
  * par l'application : installation neuve, puis mise à jour du téléphone en production (v46).
  */
-const log = { log: vi.fn(), error: vi.fn() } as any;
-
-async function initialise(platform: 'web' | 'android', before?: string) {
-  const { db, connection } = openNodeSqlite();
-  if (before) {
-    db.exec(before);
-    db.exec('PRAGMA user_version = 46');
-  }
-  vi.spyOn(Capacitor, 'getPlatform').mockReturnValue(platform);
-  // Cas le plus strict : commercial connecté, sans consentement du jour.
-  const guard = new FinancialWriteGuardService(
-    { get: () => ({ currentUser: { username: 'comm1' } }) } as any,
-    { isConsentActiveForToday: () => false } as any
-  );
-  const database = new DatabaseService(log, new MigrationService(log), {} as any, guard);
-  Object.assign(database as any, {
-    preparePlatformForSqlite: async () => {},
-    openOrCreateConnection: async () => connection
-  });
-  await database.initializeDatabaseOnce();
-  const applier = new SyncApplierService(database, new SyncOutboxRepository(database));
-  return { db, applier };
-}
-
 const schemas = [
   { name: 'installation neuve', open: () => initialise('web') },
   { name: 'mise à jour depuis la production (v46)', open: () => initialise('android', SCHEMA_V46) }
