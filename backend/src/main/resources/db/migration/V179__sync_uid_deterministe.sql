@@ -50,6 +50,9 @@ BEGIN
             'CREATE TRIGGER trg_default_sync_uid BEFORE INSERT ON public.%I FOR EACH ROW EXECUTE FUNCTION public.trg_elykia_default_sync_uid(%L, %L)',
             entry.tbl_name, entry.entity_type, entry.pk_col
         );
+        -- Actif aussi pendant une restauration (session_replication_role = replica) : sans valeur par
+        -- défaut, la ligne serait sinon refusée.
+        EXECUTE format('ALTER TABLE public.%I ENABLE ALWAYS TRIGGER trg_default_sync_uid', entry.tbl_name);
     END LOOP;
 END;
 $$;
