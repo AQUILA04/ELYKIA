@@ -49,8 +49,20 @@ public class TontinePackOfferService {
             BigDecimal amount = unitPrice.multiply(BigDecimal.valueOf(item.getQuantity()))
                     .setScale(2, RoundingMode.HALF_UP);
             retail = retail.add(amount);
+            List<TontinePackDtos.OfferPreviewVariant> variants = new ArrayList<>();
+            for (CatalogPackItemVariant variant : item.getVariants()) {
+                if (variant.getArticleId().equals(item.getArticleId())) {
+                    continue;
+                }
+                Articles other = articlesRepository.findById(variant.getArticleId())
+                        .orElseThrow(() -> new ResourceNotFoundException(
+                                "Article introuvable : " + variant.getArticleId()));
+                BigDecimal otherPrice = packService.resolveTontineUnitPrice(other, agencyId);
+                variants.add(new TontinePackDtos.OfferPreviewVariant(
+                        variant.getArticleName(), otherPrice, otherPrice.compareTo(unitPrice) == 0));
+            }
             lines.add(new TontinePackDtos.OfferPreviewLine(
-                    item.getArticleName(), item.getQuantity(), unitPrice, amount));
+                    item.getArticleName(), item.getQuantity(), unitPrice, amount, item.getSlotLabel(), variants));
         }
         BigDecimal proposed = packPrice != null && packPrice.signum() > 0
                 ? TontinePackAllocator.computeAssociatedDailyStake(packPrice, settings.packMinDailyStake())
@@ -186,7 +198,9 @@ public class TontinePackOfferService {
         CatalogPackVersion version = catalogPackService.requireCurrentVersion(catalog);
         List<TontinePackDtos.PackItemRequest> items = version.getItems().stream()
                 .map(i -> new TontinePackDtos.PackItemRequest(
-                        i.getArticleId(), i.getSalePackMode(), i.getPackLabel(), i.getUnitsPerPack(), i.getQuantity()))
+                        i.getArticleId(), i.getSalePackMode(), i.getPackLabel(), i.getUnitsPerPack(), i.getQuantity(),
+                        i.getSlotLabel(),
+                        i.getVariants().stream().map(CatalogPackItemVariant::getArticleId).toList()))
                 .toList();
         offer.setCode(catalog.getCode());
         offer.setCatalogPackId(catalog.getId());

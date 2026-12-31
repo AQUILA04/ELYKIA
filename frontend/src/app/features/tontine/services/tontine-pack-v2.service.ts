@@ -24,6 +24,16 @@ export interface TontinePackItemView {
   retailLineAmount: number;
   allocatedLineAmount: number;
   estimatedUnitCost?: number | null;
+  slotLabel?: string | null;
+  defaultArticleId?: number | null;
+  customizable?: boolean;
+  variants?: TontinePackVariantView[];
+}
+
+export interface TontinePackVariantView {
+  articleId: number;
+  articleName: string;
+  sortOrder: number;
 }
 
 export interface TontineControlRow {
@@ -107,7 +117,14 @@ export interface TontineOfferPreview {
   versionNumber: number;
   retailValue: number;
   proposedDailyStake?: number | null;
-  lines: Array<{ articleName: string; quantity: number; unitPrice: number; lineAmount: number }>;
+  lines: Array<{
+    articleName: string;
+    quantity: number;
+    unitPrice: number;
+    lineAmount: number;
+    slotLabel?: string | null;
+    variants?: Array<{ articleName: string; unitPrice: number; samePrice: boolean }>;
+  }>;
 }
 
 export interface TontineCarryOverResult {

@@ -23,8 +23,14 @@ public final class TontinePackDtos {
             String salePackMode,
             String packLabel,
             Integer unitsPerPack,
-            Integer quantity
+            Integer quantity,
+            String slotLabel,
+            List<Long> variantArticleIds
     ) {
+        public PackItemRequest(Long articleId, String salePackMode, String packLabel, Integer unitsPerPack,
+                               Integer quantity) {
+            this(articleId, salePackMode, packLabel, unitsPerPack, quantity, null, null);
+        }
     }
 
     public record SavePackRequest(
@@ -72,8 +78,16 @@ public final class TontinePackDtos {
             BigDecimal tontineUnitPrice,
             BigDecimal retailLineAmount,
             BigDecimal allocatedLineAmount,
-            BigDecimal estimatedUnitCost
+            BigDecimal estimatedUnitCost,
+            String slotLabel,
+            Long defaultArticleId,
+            boolean customizable,
+            List<PackVariantView> variants
     ) {
+    }
+
+    /** Article au choix d'un poste. Ni coût ni marge : la vue sert aussi au client. */
+    public record PackVariantView(Long articleId, String articleName, int sortOrder) {
     }
 
     public record ShowcasePackView(
@@ -129,7 +143,12 @@ public final class TontinePackDtos {
     ) {
     }
 
-    public record OfferPreviewLine(String articleName, int quantity, BigDecimal unitPrice, BigDecimal lineAmount) {
+    public record OfferPreviewLine(String articleName, int quantity, BigDecimal unitPrice, BigDecimal lineAmount,
+                                   String slotLabel, List<OfferPreviewVariant> variants) {
+    }
+
+    /** Variante d'un poste dans l'aperçu ; {@code samePrice} faux bloque l'enregistrement. */
+    public record OfferPreviewVariant(String articleName, BigDecimal unitPrice, boolean samePrice) {
     }
 
     public record OfferPreview(

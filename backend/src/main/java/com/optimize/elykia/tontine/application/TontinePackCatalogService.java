@@ -210,6 +210,7 @@ public class TontinePackCatalogService {
         if (pack.getEnrollmentEndDate() != null && pack.getEnrollmentEndDate().isBefore(LocalDate.now(clock))) {
             throw new CustomValidationException("La date de fin d'adhésion de l'offre est déjà passée.");
         }
+        assertVariantPricesStillEqual(pack);
         activateLinkedCatalogPack(pack);
         // Recalcul des coûts et prix actuels avant publication afin de contrôler une marge à jour (CH-15).
         refreshCurrentCostsBeforePublish(pack);
@@ -397,6 +398,17 @@ public class TontinePackCatalogService {
             cloned.setRetailLineAmount(item.getRetailLineAmount());
             cloned.setAllocatedLineAmount(item.getAllocatedLineAmount());
             cloned.setEstimatedUnitCost(item.getEstimatedUnitCost());
+            cloned.setSlotLabel(item.getSlotLabel());
+            cloned.setDefaultArticleId(item.getDefaultArticleId());
+            for (TontinePackItemVariant variant : item.getVariants()) {
+                TontinePackItemVariant clonedVariant = new TontinePackItemVariant();
+                clonedVariant.setItem(cloned);
+                clonedVariant.setArticleId(variant.getArticleId());
+                clonedVariant.setArticleName(variant.getArticleName());
+                clonedVariant.setSortOrder(variant.getSortOrder());
+                clonedVariant.setTontineUnitPrice(variant.getTontineUnitPrice());
+                cloned.getVariants().add(clonedVariant);
+            }
             copy.getItems().add(cloned);
         }
 
@@ -450,6 +462,7 @@ public class TontinePackCatalogService {
             }
             Articles article = articlesRepository.findById(itemReq.articleId())
                     .orElseThrow(() -> new ResourceNotFoundException("Article introuvable : " + itemReq.articleId()));
+            String slotLabel = StringUtils.hasText(itemReq.slotLabel()) ? itemReq.slotLabel().trim() : article.getName();
 
             BigDecimal unitPrice = resolveTontineUnitPrice(article, pricingAgency);
             BigDecimal retailLine = unitPrice.multiply(BigDecimal.valueOf(qty)).setScale(2, RoundingMode.HALF_UP);
@@ -467,6 +480,24 @@ public class TontinePackCatalogService {
             item.setTontineUnitPrice(unitPrice);
             item.setRetailLineAmount(retailLine);
             item.setEstimatedUnitCost(unitCost);
+            item.setSlotLabel(slotLabel);
+            item.setDefaultArticleId(article.getId());
+            item.getVariants().add(variant(item, article, 0, unitPrice));
+            int order = 1;
+            for (Long variantId : itemReq.variantArticleIds() == null ? List.<Long>of() : itemReq.variantArticleIds()) {
+                if (variantId == null || variantId.equals(article.getId())) {
+                    continue;
+                }
+                if (!seenArticles.add(variantId)) {
+                    throw new CustomValidationException(
+                            "Chaque article d'un pack doit être distinct (RG-01) : un article est proposé deux fois.");
+                }
+                Articles other = articlesRepository.findById(variantId)
+                        .orElseThrow(() -> new ResourceNotFoundException("Article introuvable : " + variantId));
+                BigDecimal otherPrice = resolveTontineUnitPrice(other, pricingAgency);
+                assertSamePrice(slotLabel, article.getName(), unitPrice, other.getName(), otherPrice);
+                item.getVariants().add(variant(item, other, order++, otherPrice));
+            }
 
             builtItems.add(item);
             retailAmounts.add(retailLine);
@@ -502,6 +533,52 @@ public class TontinePackCatalogService {
         pack.setEstimatedMargin(packPrice.subtract(totalCost).setScale(2, RoundingMode.HALF_UP));
         pack.setAssociatedDailyStake(
                 TontinePackAllocator.computeAssociatedDailyStake(packPrice, settings.packMinDailyStake()));
+    }
+
+    private static TontinePackItemVariant variant(TontinePackItem item, Articles article, int order,
+                                                  BigDecimal unitPrice) {
+        TontinePackItemVariant variant = new TontinePackItemVariant();
+        variant.setItem(item);
+        variant.setArticleId(article.getId());
+        variant.setArticleName(article.getName());
+        variant.setSortOrder(order);
+        variant.setTontineUnitPrice(unitPrice);
+        return variant;
+    }
+
+    private static void assertSamePrice(String slotLabel, String defaultName, BigDecimal defaultPrice,
+                                        String variantName, BigDecimal variantPrice) {
+        if (defaultPrice.compareTo(variantPrice) != 0) {
+            throw new CustomValidationException("Poste « " + slotLabel + " » : « " + variantName + " » est à "
+                    + variantPrice.stripTrailingZeros().toPlainString() + " FCFA et « " + defaultName + " » à "
+                    + defaultPrice.stripTrailingZeros().toPlainString()
+                    + " FCFA. Toutes les variantes d'un poste doivent avoir le même prix tontine.");
+        }
+    }
+
+    /** Les prix ont pu changer depuis le brouillon : les variantes sont recontrôlées aux prix du jour. */
+    private void assertVariantPricesStillEqual(TontinePack pack) {
+        Long pricingAgency = !pack.isScopeAllAgencies() && pack.getAgencyIds().size() == 1
+                ? pack.getAgencyIds().iterator().next()
+                : null;
+        for (TontinePackItem item : pack.getItems()) {
+            if (!item.isCustomizable()) {
+                continue;
+            }
+            BigDecimal reference = null;
+            for (TontinePackItemVariant variant : item.getVariants()) {
+                Articles article = articlesRepository.findById(variant.getArticleId())
+                        .orElseThrow(() -> new CustomValidationException(
+                                "L'article « " + variant.getArticleName() + " » n'existe plus."));
+                BigDecimal price = resolveTontineUnitPrice(article, pricingAgency);
+                if (reference == null) {
+                    reference = price;
+                } else {
+                    assertSamePrice(item.getSlotLabel(), item.getArticleName(), reference,
+                            variant.getArticleName(), price);
+                }
+            }
+        }
     }
 
     BigDecimal resolveTontineUnitPrice(Articles article, Long agencyId) {
@@ -542,7 +619,14 @@ public class TontinePackCatalogService {
                         i.getTontineUnitPrice(),
                         i.getRetailLineAmount(),
                         i.getAllocatedLineAmount(),
-                        includeFinancials ? i.getEstimatedUnitCost() : null))
+                        includeFinancials ? i.getEstimatedUnitCost() : null,
+                        i.getSlotLabel(),
+                        i.getDefaultArticleId(),
+                        i.isCustomizable(),
+                        i.getVariants().stream()
+                                .map(v -> new TontinePackDtos.PackVariantView(
+                                        v.getArticleId(), v.getArticleName(), v.getSortOrder()))
+                                .toList()))
                 .toList();
         return new TontinePackDtos.PackView(
                 p.getId(),
@@ -577,7 +661,14 @@ public class TontinePackCatalogService {
     private void linkCatalogOffer(TontinePack pack, boolean activateIfPublished) {
         List<CatalogPackDtos.ItemRequest> items = pack.getItems().stream()
                 .map(i -> new CatalogPackDtos.ItemRequest(
-                        i.getArticleId(), i.getSalePackMode(), i.getPackLabel(), i.getUnitsPerPack(), i.getQuantity()))
+                        i.getArticleId(), i.getSalePackMode(), i.getPackLabel(), i.getUnitsPerPack(), i.getQuantity(),
+                        i.getSlotLabel().equals(i.getArticleName()) ? null : i.getSlotLabel(),
+                        null,
+                        i.isCustomizable()
+                                ? i.getVariants().stream()
+                                .map(v -> new CatalogPackDtos.VariantRequest(v.getArticleId(), v.getSortOrder()))
+                                .toList()
+                                : null))
                 .toList();
         CatalogPack catalog;
         if (pack.getCatalogPackId() != null) {

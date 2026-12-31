@@ -90,12 +90,23 @@ import {
       @if (preview(); as p) {
         <table class="pod__table" aria-label="Composition du pack">
           <thead>
-            <tr><th>Article</th><th>Quantité</th><th>Prix tontine</th><th>Montant</th></tr>
+            <tr><th>Poste</th><th>Article par défaut</th><th>Quantité</th><th>Prix tontine</th><th>Montant</th></tr>
           </thead>
           <tbody>
             @for (line of p.lines; track $index) {
               <tr>
-                <td>{{ line.articleName }}</td>
+                <td>{{ line.slotLabel || line.articleName }}</td>
+                <td>
+                  {{ line.articleName }}
+                  @for (v of line.variants ?? []; track v.articleName) {
+                    <div class="pod__muted" [class.pod__warn]="!v.samePrice">
+                      ou {{ v.articleName }}
+                      @if (!v.samePrice) {
+                        · {{ v.unitPrice | number: '1.0-0' }} F : prix différent, enregistrement impossible
+                      }
+                    </div>
+                  }
+                </td>
                 <td>{{ line.quantity }}</td>
                 <td>{{ line.unitPrice | number: '1.0-0' }} F</td>
                 <td>{{ line.lineAmount | number: '1.0-0' }} F</td>
@@ -138,6 +149,7 @@ import {
       }
       .pod__table { width: 100%; border-collapse: collapse; font-size: 13px; }
       .pod__table th, .pod__table td { padding: 6px 8px; text-align: left; border-bottom: 1px solid var(--ely-border); }
+      .pod__warn { color: var(--ely-status-late); }
       .pod__foot { display: flex; justify-content: flex-end; gap: 8px; }
       .pod__btn {
         padding: 8px 14px; border-radius: var(--ely-radius-sm); border: 1px solid var(--ely-border-strong);
