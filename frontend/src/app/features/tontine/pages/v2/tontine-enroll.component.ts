@@ -12,12 +12,13 @@ import { NotebookMonth, TontineRmEnrolmentService } from '../../services/tontine
 import { NgxPermissionsService } from 'ngx-permissions';
 import { DecimalPipe } from '@angular/common';
 import { packShortfall } from '../../services/tontine-pack-sheet';
+import { TontineChoice, TontineChoiceSlot, TontinePackChoicesComponent } from './tontine-pack-choices.component';
 
 @Component({
   selector: 'app-tontine-enroll',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DecimalPipe, FormsModule, RouterLink, ElyPageHeaderComponent],
+  imports: [DecimalPipe, FormsModule, RouterLink, ElyPageHeaderComponent, TontinePackChoicesComponent],
   template: `
     <div class="tontine-page">
       <ely-page-header
@@ -102,6 +103,10 @@ import { packShortfall } from '../../services/tontine-pack-sheet';
                     </strong>
                   }
                 </label>
+                @if (selectedPackIds().includes(pack.id)) {
+                  <app-tontine-pack-choices [packName]="pack.name" [slots]="choiceSlots(pack)"
+                    (chosen)="setChoices(pack.id, $event)" />
+                }
               }
               @if (selectedPackIds().length > 0) {
                 <span class="tontine-muted">La mise est celle des packs choisis.</span>
@@ -179,6 +184,7 @@ export class TontineEnrollComponent implements OnInit {
   readonly selectedClient = signal<Client | null>(null);
   readonly packs = signal<TontinePackView[]>([]);
   readonly selectedPackIds = signal<number[]>([]);
+  private readonly choices = signal<Record<number, TontineChoice[]>>({});
 
   private readonly rmApi = inject(TontineRmEnrolmentService);
   private readonly permissions = inject(NgxPermissionsService);
@@ -256,6 +262,7 @@ export class TontineEnrollComponent implements OnInit {
     this.sessionId = sessionId;
     this.packs.set([]);
     this.selectedPackIds.set([]);
+    this.choices.set({});
     if (!sessionId) return;
     this.packApi.listPublished(sessionId).subscribe({
       next: (packs) => this.packs.set(packs),
@@ -277,6 +284,30 @@ export class TontineEnrollComponent implements OnInit {
         .filter((pack) => next.includes(pack.id))
         .reduce((total, pack) => total + Number(pack.associatedDailyStake), 0);
     }
+  }
+
+  /** Postes d'une offre avec l'article retenu à l'écran. */
+  choiceSlots(pack: TontinePackView): TontineChoiceSlot[] {
+    const chosen = this.choices()[pack.id] ?? [];
+    return pack.items.map((item) => ({
+      packItemId: item.id,
+      slotLabel: item.slotLabel || item.articleName,
+      articleId: chosen.find((c) => c.packItemId === item.id)?.articleId ?? item.articleId,
+      defaultArticleId: item.articleId,
+      variants: item.variants ?? [],
+    }));
+  }
+
+  setChoices(packId: number, choices: TontineChoice[]): void {
+    this.choices.update((all) => ({ ...all, [packId]: choices }));
+  }
+
+  /** Choix des seuls packs cochés ; sans personnalisation le serveur retient les défauts. */
+  private packChoices(): Array<{ packId: number; packItemId: number; articleId: number }> | undefined {
+    const rows = this.selectedPackIds().flatMap((packId) =>
+      (this.choices()[packId] ?? []).map((c) => ({ packId, ...c })),
+    );
+    return rows.length ? rows : undefined;
   }
 
   onClientSearch(query: string): void {
@@ -323,6 +354,7 @@ export class TontineEnrollComponent implements OnInit {
       frequency: this.frequency,
       amount: this.amount,
       tontinePackIds: this.selectedPackIds().length > 0 ? this.selectedPackIds() : undefined,
+      packChoices: this.packChoices(),
       notes: this.notes.trim() || undefined,
       membershipFeeAmount: this.staffFee(),
       membershipFeeConfirmed: this.staffFee() > 0 ? this.feeConfirmed : false,

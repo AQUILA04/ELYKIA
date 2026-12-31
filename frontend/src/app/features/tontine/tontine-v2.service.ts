@@ -187,6 +187,7 @@ export interface TontineCancelRequestRow {
 }
 
 export interface TontineMembershipRequestRow {
+  packSlots?: Array<{ packItemId: number; slotLabel: string; articleName: string; customizable: boolean }>;
   id: number;
   agencyId: number | null;
   clientId: number;
@@ -544,6 +545,7 @@ export class TontineV2Service {
     frequency: string;
     amount: number;
     tontinePackIds?: number[];
+    packChoices?: Array<{ packId: number; packItemId: number; articleId: number }>;
     notes?: string;
     membershipFeeAmount?: number;
     membershipFeeConfirmed?: boolean;
