@@ -4,10 +4,11 @@ Arrêt au **2026-12-30** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de
 
 ## Versions en tête
 
-- Frontend **2.76.1** — Backend **1.74.5** — Mobile **2.59.4** — Espace client **0.17.4** (dernier incrément espace client : 2026-11-20).
+- Frontend **2.76.1** — Backend **1.74.6** — Mobile **2.59.4** — Espace client **0.17.4** (dernier incrément espace client : 2026-11-20).
 
 - **Synchro RM : file locale UNIQUE** (2026-12-30, Mobile 2.59.4). `RmLocalStore.saveOps` réécrit `rm_offline_ops` dans un seul `executeSet` (DELETE puis INSERT). Les mutations de file sont sérialisées. **Plus → Synchroniser** passe par `RmPendingSyncCoordinator`. **Relancer l’envoi** traite les erreurs `rm-*`. Cause terrain : 253 contrôles tontine `ExecuteSet: UNIQUE constraint failed: rm_offline_ops.queue_key`.
 
+- **Session tontine 2026 rouverte pour livraison** (2026-12-31, Backend 1.74.6). La clôture annuelle (`endYearlyTontineSessions`, 31/12 à 01h00) passe la session à `ENDED` avant la fin de la journée. `V063` la remet à `CLOSED`, fin au 2027-01-01. Aucun traitement ne la repassera à `ENDED` automatiquement avant le 31/12/2027 (sauf si tous les membres sont livrés).
 - **Crédits couverts par le reliquat** (2026-12-26, Backend 1.74.5). La liste des retards affichait 0 FCFA net sans solder le crédit. `CreditReliquatAutoSettlementService` impute le reliquat et passe le crédit en `SETTLED` dès que l’avoir couvre tout le reste. Reliquat partiel : le crédit reste en cours. Rattrapage idempotent au démarrage (`REL-AUTO-{creditId}`).
 
 - **Nom complet des articles sur les reçus** (2026-12-23, Mobile 2.59.3). `receiptArticleName` imprime `commercialName - name` ; les lignes de commande et de livraison sont relues dans le catalogue local (`ReceiptArticleNameService`). Des fiches ont encore le même libellé complet (doublons catalogue à corriger : cacahouette 176-178, Monde 140/170, huile 198/199, Vivalait 47/239, Mervia 209/216, Roch 189/190, Jasmine 280/281, Vivi 196/197).
