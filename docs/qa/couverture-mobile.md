@@ -6,9 +6,9 @@
 |---|---|---|
 | Connexion, première synchronisation | Écran | `00`, `08` |
 | Nouveau client hors ligne, deux photos, puis envoi | Écran | `08-commercial-day` |
-| Encaissement d'un crédit hors ligne, puis envoi | Écran | `01` |
+| Encaissement d'un crédit hors ligne, avec trop-perçu, puis envoi | Écran | `01`, `08-commercial-day` |
 | Hub du chef de recouvrement | Écran, partiel | `07` |
-| Vente à crédit (distribution) | **Aucun à l'écran** | |
+| Vente à crédit au nouveau client, en ligne | Écran | `08-commercial-day` |
 | Commande, puis vente de la commande | Serveur seul | `04` |
 | Tontine : inscription, choix d'articles, collecte, livraison | Serveur seul | `01`, `04`, `08-tontine-pack-variants` |
 | Modification de fiche, nouvelle photo, renouvellement | **Aucun** | |

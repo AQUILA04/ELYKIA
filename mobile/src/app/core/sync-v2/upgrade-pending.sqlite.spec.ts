@@ -39,4 +39,18 @@ describe('Saisies en attente lors de la mise à jour depuis la production (v46)'
     expect([client.cardPhoto, client.profilPhoto]).toEqual([undefined, undefined]);
     expect(media.map(m => m.localFilePath).sort()).toEqual([PHOTO.updated, PHOTO.card, PHOTO.profil].sort());
   });
+
+  it('retire de la file un encaissement supprimé avant d’être envoyé', async () => {
+    const phone = pendingPhone({ client: 7, distribution: 9, article: 3, session: 1, member: 4 });
+    const { database } = await initialise('android', SCHEMA_V46 + phone);
+    const outbox = new SyncOutboxRepository(database);
+    const uid = (await outbox.fetchReadyBatch(COMMERCIAL, 50)).find(m => m.aggregateType === 'RECOVERY')!.aggregateUid;
+
+    await outbox.deleteUnsentCreate(uid);
+
+    const types = (await outbox.fetchReadyBatch(COMMERCIAL, 50)).map(m => m.aggregateType);
+    expect(types).not.toContain('RECOVERY');
+    expect(types).toContain('DISTRIBUTION');
+  });
 });
+

@@ -730,7 +730,8 @@ public class MobileSyncPushService {
             return MutationResult.applied(item.mutationId(), canonicalUid, existingId, seq, canonical, List.of(), List.of());
         }
 
-        AccountCommandResult created = accountService.createAccountResult(dto);
+        // Comme la version en production (accounts/sync) : le compte du terrain est actif, la vente peut suivre.
+        AccountCommandResult created = accountService.syncAccountResult(dto);
         entityManager.flush();
         Long accountId = created.account().id();
         long seq = uidResolver.bindSyncUid(SyncEntityType.ACCOUNT, accountId, item.aggregateUid());

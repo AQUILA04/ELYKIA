@@ -402,6 +402,14 @@ export class SyncOutboxRepository {
     await this.databaseService.execute(`DELETE FROM sync_outbox WHERE mutationId = ?`, [mutationId]);
   }
 
+  /** Saisie supprimée avant d'être reçue : son envoi est retiré de la file. */
+  async deleteUnsentCreate(aggregateUid: string): Promise<void> {
+    await this.databaseService.execute(
+      `DELETE FROM sync_outbox WHERE aggregateUid = ? AND operation = 'CREATE' AND status <> 'ACKED'`,
+      [aggregateUid]
+    );
+  }
+
   async pruneOldAcked(olderThanDays: number = 7): Promise<void> {
     const cutoff = new Date(Date.now() - olderThanDays * 86_400_000).toISOString();
     await this.databaseService.execute(

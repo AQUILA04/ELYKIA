@@ -1,7 +1,7 @@
 import { expect, Page, test } from '@playwright/test';
 import { randomBytes } from 'crypto';
 import { crc32, deflateSync } from 'zlib';
-import { api, loginCommercial, routeBackend, runSync, seedCommercialCredit, signIn, unwrap, unwrapList, ADMIN_PASS } from './helpers/commercial';
+import { api, loginCommercial, routeBackend, runSync, seedCommercialCredit, signIn, unwrap, unwrapList, ADMIN_PASS, SEED_PASS } from './helpers/commercial';
 
 /** Une journée de commercial, enchaînée à l'écran dans la même application : chaque étape s'appuie sur la précédente. */
 /** Une image PNG de taille réaliste : le serveur ignore les fichiers de moins d'environ 1 Ko. */
@@ -39,6 +39,44 @@ async function takePhoto(page: Page, button: import('@playwright/test').Locator)
   await (await chooser).setFiles({ name: 'photo.png', mimeType: 'image/png', buffer: PHOTO });
 }
 
+/** Retour à l'accueil, quel que soit l'écran courant. */
+async function home(page: Page) {
+  await page.getByTestId('e2e-tab-dashboard').evaluate((el: HTMLElement) => el.click());
+  await expect(page.getByTestId('e2e-action-new-client')).toBeVisible({ timeout: 15_000 });
+}
+
+/** Mot de passe demandé avant la première opération de la journée, saisi par de vrais clics. */
+async function confirmDay(page: Page) {
+  const gate = page.locator('ion-modal').filter({ hasText: 'Démarrage des opérations' });
+  await gate.locator('input').click({ timeout: 10_000 });
+  await gate.locator('input').fill(SEED_PASS);
+  await gate.getByRole('button', { name: 'CONTINUER' }).click({ timeout: 10_000 });
+  // Le code à recopier est aussi rappelé dans le champ (« Ex. XXXXXX »).
+  const codeField = gate.locator('input[placeholder^="Ex."]');
+  const code = (await codeField.getAttribute('placeholder', { timeout: 10_000 }))!.replace('Ex. ', '');
+  await codeField.fill(code);
+  await gate.locator('ion-checkbox').click();
+  await gate.getByRole('button', { name: /Démarrer mes opérations/i }).click({ timeout: 10_000 });
+  await expect(gate).toBeHidden({ timeout: 30_000 });
+}
+
+/** Le montant de l'opération est ressaisi pour la valider. */
+async function confirmAmount(page: Page) {
+  const modal = page.locator('ion-modal').filter({ hasText: 'Confirmation du montant' });
+  const field = modal.locator('input');
+  await field.fill((await field.getAttribute('placeholder'))!.replace(/\D/g, ''), { timeout: 15_000 });
+  await modal.getByRole('button', { name: 'Confirmer' }).click();
+  await expect(modal).toBeHidden({ timeout: 30_000 });
+}
+
+/** Ventes du nouveau client connues du serveur. */
+async function serverSales() {
+  const manager = await signIn('manager', ADMIN_PASS);
+  const found = await api('/api/v1/credits?page=0&size=100&sort=id,desc', manager.token);
+  return unwrapList<{ id: number; totalAmount: number; totalAmountRemaining: number; client?: { lastname: string } }>(found.data)
+    .filter((credit) => credit.client?.lastname.toLowerCase() === client.lastname.toLowerCase());
+}
+
 test.describe('Layer 3 Mobile — Journée complète d’un commercial @layer-3', () => {
   test.describe.configure({ mode: 'serial' });
 
@@ -59,7 +97,7 @@ test.describe('Layer 3 Mobile — Journée complète d’un commercial @layer-3'
       customElements.get = (name: string) => (/^pwa-(camera|action)/.test(name) ? undefined : get(name));
     });
     page.on('console', (message) => {
-      if (/SyncEngine.*failed|constraint failed|no such column|datatype mismatch/i.test(message.text())) {
+      if (/SyncEngine.*failed|constraint failed|within a transaction|no such column|datatype mismatch/i.test(message.text())) {
         syncProblems.push(message.text().slice(0, 300));
       }
     });
@@ -96,6 +134,8 @@ test.describe('Layer 3 Mobile — Journée complète d’un commercial @layer-3'
     await page.locator('ion-popover ion-item').first().click();
     await form.locator('ion-input[formControlName="cardID"] input').fill(client.card);
     await takePhoto(page, form.getByText('Prendre une photo de la pièce'));
+    // Dépôt à l'ouverture : le serveur limite le crédit à six fois ce solde.
+    await form.locator('ion-input[formControlName="balance"] input').fill('100000');
     await form.locator('ion-input[formControlName="address"] input').fill('Tokoin, Lome');
     await form.locator('ion-input[formControlName="quarter"]').click();
     await page.locator('ion-modal ion-item[button], ion-modal ion-list ion-item').first().click();
@@ -127,4 +167,58 @@ test.describe('Layer 3 Mobile — Journée complète d’un commercial @layer-3'
       }, { timeout: 30_000, message: 'photos reçues par le serveur [pièce, profil]' })
       .toEqual([true, true]);
   });
+
+  test('vente à crédit au nouveau client', async () => {
+    test.setTimeout(240_000);
+    await home(page);
+    await page.locator('.action-card').first().click();
+    const sale = page.locator('app-new-distribution');
+    await sale.locator('.select-client-button').click();
+    await page.locator('ion-modal').getByText(client.lastname, { exact: false }).first().click();
+    for (let unit = 0; unit < 4; unit++) await sale.locator('.qty-btn').nth(1).click();
+    await sale.locator('.confirm-button').click();
+    await page.getByRole('button', { name: 'OK', exact: true }).click();
+    await confirmDay(page);
+    await confirmAmount(page);
+    await expect.poll(() => serverSales(), { timeout: 45_000, message: 'vente reçue par le serveur' }).toHaveLength(1);
+    await expect(page.getByText('Aperçu du Reçu')).toBeVisible({ timeout: 20_000 });
+    await page.getByRole('button', { name: 'FERMER' }).click();
+    await expect(page).toHaveURL(/tabs\/distributions$/, { timeout: 20_000 });
+  });
+
+  test('encaissement hors ligne avec un trop-perçu, puis envoi : le reliquat n’est compté qu’une fois', async () => {
+    test.setTimeout(240_000);
+    await home(page);
+    await setOffline(true);
+    await page.getByTestId('e2e-action-recovery').click();
+    await page.getByRole('button', { name: 'Sélectionner un Client' }).click();
+    await page.locator('ion-searchbar input[placeholder="Rechercher un client actif..."]').fill(client.lastname);
+    await page.locator('.client-item', { hasText: client.lastname.toUpperCase() }).or(page.locator('.client-item', { hasText: client.lastname })).first().click();
+    await page.getByRole('button', { name: 'Sélectionner ce crédit' }).click();
+    await page.locator('.mise-chip').first().click();
+    const recovery = page.locator('app-recovery');
+    const amount = 200; // une mise ; le client remet 100 de plus
+    await recovery.locator('.received-input-item input').fill(String(amount + 100));
+    await page.getByRole('button', { name: 'CONFIRMER LE RECOUVREMENT' }).click();
+    await confirmAmount(page);
+    await expect(page.getByText('Aperçu du Reçu')).toBeVisible({ timeout: 30_000 });
+    await page.getByRole('button', { name: 'FERMER' }).click();
+
+    await setOffline(false);
+    await recovery.locator('ion-header ion-button').first().click();
+    await home(page);
+    await runSync(page);
+    const manager = await signIn('manager', ADMIN_PASS);
+    const sale = (await serverSales())[0];
+    await expect
+      .poll(async () => (await serverSales())[0].totalAmount - (await serverSales())[0].totalAmountRemaining,
+        { timeout: 45_000, message: 'encaissement reçu par le serveur' })
+      .toBe(amount);
+    // 100 remis en trop : le serveur doit les compter une seule fois.
+    const reliquats = await api('/api/v1/mobiles/reliquats?commercial=COM020&page=0&size=100', manager.token);
+    const rows = unwrapList<{ lastRecoveryId: string; totalAmount: number }>(reliquats.data);
+    expect(sale.id).toBeTruthy();
+    expect(rows.map((row) => row.totalAmount)).toEqual([100]);
+  });
 });
+

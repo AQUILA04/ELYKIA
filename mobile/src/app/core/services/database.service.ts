@@ -25,6 +25,7 @@ import { rmSqliteDdl, withRmBackupTables } from './rm/rm-sqlite.tables';
 import { hasPersistableTontineDeliveryId } from '../utils/tontine-delivery-status.util';
 import { SYNCED_LOCAL_TABLES, syncV2SqliteDdl } from '../sync-v2/sync-v2-sqlite.schema';
 import { buildGuardedUpsert } from '../sync-v2/guarded-upsert.util';
+import { serializeWrites } from './serialize-writes.util';
 @Injectable({
   providedIn: 'root'
 })
@@ -97,7 +98,7 @@ export class DatabaseService {
     this.log.log(`[DatabaseService] Initializing database (platform=${platform})...`);
 
     await this.preparePlatformForSqlite(platform);
-    this.db = await this.openOrCreateConnection();
+    this.db = serializeWrites(await this.openOrCreateConnection());
     await this.db.open();
 
     const isWeb = Capacitor.getPlatform() === 'web';

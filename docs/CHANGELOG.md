@@ -17,6 +17,7 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 - Toute ligne créée par le serveur reçoit un identifiant de synchro recalculable par le téléphone (migration V179).
 - Une fiche client restée en attente sur la version précédente est reçue sans position GPS ni confirmation du téléphone, à compléter ensuite.
 - Un client créé sur le mobile a de nouveau son commercial tontine.
+- Le compte d'un client créé sur le mobile est actif : la vente peut suivre.
 
 #### Ajouté
 - **Packs tontine —** postes à plusieurs articles au même prix tontine : catalogue, offre d'édition figée, choix par membre et par demande, commande de clôture, besoins et livraison sur l'article choisi (migration V177, packs existants repris avec leur article comme défaut).
@@ -351,6 +352,12 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ## Mobile
 
 ### [3.20.1] - 2026-12-31
+
+- Un trop-perçu encaissé hors ligne n'est plus compté deux fois en reliquat.
+- Un encaissement supprimé avant envoi ne part plus au serveur.
+- Vente : la demande de mot de passe du jour n'est plus recouverte par le voile de chargement.
+- Les listes en ligne ne rechargent plus à l'ancienne manière, qui cassait la synchro des ventes et des encaissements.
+- Les écritures dans la base locale passent l'une après l'autre.
 
 - Mise à jour depuis la production : les commandes, comptes, localités et photos saisis hors ligne sont désormais envoyés, et un encaissement garde sa date.
 

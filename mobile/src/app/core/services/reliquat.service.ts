@@ -1,4 +1,4 @@
-import { Injectable, Optional } from '@angular/core';
+import { Injectable } from '@angular/core';
 import { ReliquatRepository } from './reliquat.repository';
 import { ClientReliquat, RecoveryPlan } from '../../models/reliquat.model';
 import { LoggerService } from './logger.service';
@@ -10,8 +10,6 @@ import { HealthCheckService } from './health-check.service';
 import { DatabaseService } from './database.service';
 import { ApiResponse } from '../../models/api-response.model';
 import { generateUuidV7 } from '../sync-v2/uid.util';
-import { SyncEngineService } from '../sync-v2/sync-engine.service';
-import { requireSyncEngine } from '../sync-v2/require-sync-engine';
 
 export interface ReliquatAccountingEntry {
   clientId: string;
@@ -40,8 +38,7 @@ export class ReliquatService {
     private log: LoggerService,
     private http: HttpClient,
     private healthCheckService: HealthCheckService,
-    private dbService: DatabaseService,
-    @Optional() private syncEngine?: SyncEngineService
+    private dbService: DatabaseService
   ) {}
 
   /**
@@ -204,24 +201,7 @@ export class ReliquatService {
     }
 
     await this.reliquatRepository.upsert(reliquat);
-    if (!markSynced && amount > 0) {
-      await requireSyncEngine(this.syncEngine).enqueueAfterLocalWrite({
-        mutation: {
-          commercialUsername: commercialId,
-          aggregateType: 'RELIQUAT',
-          aggregateUid: reliquat.id,
-          operation: 'ADD_DELTA',
-          dependsOnUid: clientId,
-          payload: {
-            clientUid: clientId,
-            deltaAmount: amount,
-            lastRecoveryId: recoveryId
-          }
-        },
-        localResult: reliquat,
-        forceOffline: true
-      });
-    }
+    // Pas d'envoi à part : l'encaissement porte déjà le reliquat, le serveur le compterait deux fois.
     this.log.log(`Added ${amount} reliquat for client ${clientId}`);
   }
 
@@ -249,23 +229,7 @@ export class ReliquatService {
     }
 
     await this.reliquatRepository.upsert(reliquat);
-    if (!markSynced && amount > 0) {
-      await requireSyncEngine(this.syncEngine).enqueueAfterLocalWrite({
-        mutation: {
-          commercialUsername: reliquat.commercialId,
-          aggregateType: 'RELIQUAT',
-          aggregateUid: reliquat.id,
-          operation: 'CONSUME_DELTA',
-          dependsOnUid: clientId,
-          payload: {
-            clientUid: clientId,
-            deltaAmount: amount
-          }
-        },
-        localResult: reliquat,
-        forceOffline: true
-      });
-    }
+    // Pas d'envoi à part : l'encaissement porte déjà le reliquat, le serveur le compterait deux fois.
     this.log.log(`Consumed ${amount} reliquat for client ${clientId}`);
   }
 
