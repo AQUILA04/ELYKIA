@@ -11,6 +11,12 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ## Backend
 
+### [2.62.2] - 2026-12-31
+
+#### Corrigé
+- Ventes : les droits (remise à la caisse, annulation, promesse de paiement, clôture de journée) n'étaient jamais créés ; sur une base neuve, personne ne pouvait clôturer une journée de vente. Ils sont créés puis accordés au démarrage.
+- Inventaire : un comptage ne peut plus être démarré, saisi, approuvé ou annulé depuis une autre agence de travail que la sienne, ce qui relevait et ajustait le stock de la mauvaise agence.
+
 ### [2.62.1] - 2026-12-31
 
 #### Corrigé

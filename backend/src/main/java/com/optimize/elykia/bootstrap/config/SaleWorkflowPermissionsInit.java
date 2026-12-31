@@ -3,6 +3,7 @@ package com.optimize.elykia.bootstrap.config;
 import com.optimize.common.securities.config.ClusterInitLock;
 import com.optimize.common.securities.models.User;
 import com.optimize.common.securities.models.UserPermission;
+import com.optimize.common.securities.security.services.UserPermissionService;
 import com.optimize.common.securities.security.services.UserService;
 import com.optimize.elykia.shared.security.UserPermissionConstant;
 import lombok.RequiredArgsConstructor;
@@ -34,7 +35,19 @@ public class SaleWorkflowPermissionsInit implements ApplicationListener<Applicat
     private static final List<String> REQUESTERS = List.of("CASHIER", "SECRETARY", "GESTIONNAIRE", "ADMIN", "SUPER_ADMIN");
     private static final List<String> RECOVERY = List.of("RECOVERY_MANAGER", "GESTIONNAIRE", "ADMIN", "SUPER_ADMIN");
 
+    private static final List<String> ALL = List.of(
+            UserPermissionConstant.CASH_SALE_DISCOUNT,
+            UserPermissionConstant.SALE_CANCEL_APPROVE,
+            UserPermissionConstant.SALE_SETTINGS,
+            UserPermissionConstant.SALE_CANCEL_REQUEST,
+            UserPermissionConstant.RECOVERY_PROMISE,
+            UserPermissionConstant.SALE_DAY_CLOSE,
+            UserPermissionConstant.SALE_DAY_REOPEN,
+            UserPermissionConstant.SALE_DAY_REGULARIZE,
+            UserPermissionConstant.SALE_SYNC_DISPUTE);
+
     private final UserService userService;
+    private final UserPermissionService permissions;
     private final TransactionTemplate transactionTemplate;
 
     @Override
@@ -42,6 +55,8 @@ public class SaleWorkflowPermissionsInit implements ApplicationListener<Applicat
         clusterInitLock.run(() -> {
             try {
                 transactionTemplate.executeWithoutResult(status -> {
+                    // Aucune migration ne les crée : sans cela, la première attribution échoue et tout est annulé.
+                    ALL.forEach(this::ensure);
                     grant(MANAGERS, UserPermissionConstant.CASH_SALE_DISCOUNT);
                     grant(MANAGERS, UserPermissionConstant.SALE_CANCEL_APPROVE);
                     grant(MANAGERS, UserPermissionConstant.SALE_SETTINGS);
@@ -55,6 +70,12 @@ public class SaleWorkflowPermissionsInit implements ApplicationListener<Applicat
                 log.warn("Impossible d'accorder les permissions de vente : {}", exception.getMessage());
             }
         });
+    }
+
+    private void ensure(String permission) {
+        if (!permissions.existsByName(permission)) {
+            permissions.addDefaultPermissions(Set.of(new UserPermission(permission, true)));
+        }
     }
 
     private void grant(List<String> profiles, String permission) {

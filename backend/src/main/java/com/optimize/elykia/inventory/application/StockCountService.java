@@ -3,6 +3,7 @@ package com.optimize.elykia.inventory.application;
 import com.optimize.common.entities.enums.State;
 import com.optimize.common.entities.exception.CustomValidationException;
 import com.optimize.common.entities.exception.ResourceNotFoundException;
+import com.optimize.common.securities.security.agency.AgencyContext;
 import com.optimize.elykia.inventory.domain.*;
 import com.optimize.elykia.inventory.infrastructure.persistence.*;
 import lombok.RequiredArgsConstructor;
@@ -104,6 +105,7 @@ public class StockCountService {
     public StockCount start(Long countId, String actor) {
         StockCount count = countRepository.findByIdForUpdate(countId)
                 .orElseThrow(() -> new ResourceNotFoundException("Campagne d'inventaire introuvable : " + countId));
+        requireCountAgency(count);
         count.start(actor);
 
         List<StockCountLine> lines = lineRepository.findByStockCountIdOrderByBinLocationAscIdAsc(countId);
@@ -131,6 +133,7 @@ public class StockCountService {
         }
         StockCount count = countRepository.findById(countId)
                 .orElseThrow(() -> new ResourceNotFoundException("Campagne d'inventaire introuvable : " + countId));
+        requireCountAgency(count);
         if (count.getStatus() != StockCountStatus.COUNTING && count.getStatus() != StockCountStatus.REVIEW) {
             throw new CustomValidationException("Le comptage n'est pas ouvert pour cette campagne.");
         }
@@ -150,6 +153,7 @@ public class StockCountService {
     public StockCount finishCounting(Long countId) {
         StockCount count = countRepository.findByIdForUpdate(countId)
                 .orElseThrow(() -> new ResourceNotFoundException("Campagne d'inventaire introuvable : " + countId));
+        requireCountAgency(count);
         StockSettings settings = stockV2QueryService.getSettings(count.getAgencyId());
         int tolQty = settings.getToleranceQty() != null ? settings.getToleranceQty() : 1;
         double tolPct = settings.getTolerancePercent() != null ? settings.getTolerancePercent() : 2.0;
@@ -175,6 +179,7 @@ public class StockCountService {
     public StockCountLine decideLine(Long countId, Long lineId, StockCountDecision decision, String reason, String imputeUsername) {
         StockCount count = countRepository.findById(countId)
                 .orElseThrow(() -> new ResourceNotFoundException("Campagne d'inventaire introuvable : " + countId));
+        requireCountAgency(count);
         if (count.getStatus() != StockCountStatus.REVIEW) {
             throw new CustomValidationException("Les décisions ne peuvent être saisies qu'en phase de revue.");
         }
@@ -204,6 +209,7 @@ public class StockCountService {
     public StockCount submit(Long countId, String actor) {
         StockCount count = countRepository.findByIdForUpdate(countId)
                 .orElseThrow(() -> new ResourceNotFoundException("Campagne d'inventaire introuvable : " + countId));
+        requireCountAgency(count);
         assertDecisionsComplete(count, lineRepository.findByStockCountIdOrderByBinLocationAscIdAsc(countId));
         count.submit(actor);
         return countRepository.save(count);
@@ -212,6 +218,7 @@ public class StockCountService {
     public StockCount approveAndPost(Long countId, String actor) {
         StockCount count = countRepository.findByIdForUpdate(countId)
                 .orElseThrow(() -> new ResourceNotFoundException("Campagne d'inventaire introuvable : " + countId));
+        requireCountAgency(count);
         if (count.getStatus() == StockCountStatus.POSTED) {
             return count;
         }
@@ -281,9 +288,22 @@ public class StockCountService {
     public StockCount cancel(Long countId, String actor) {
         StockCount count = countRepository.findByIdForUpdate(countId)
                 .orElseThrow(() -> new ResourceNotFoundException("Campagne d'inventaire introuvable : " + countId));
+        requireCountAgency(count);
         unfreezePositions(count.getAgencyId(), count.getId());
         count.cancel(actor);
         return countRepository.save(count);
+    }
+
+    /**
+     * Le stock théorique et l'ajustement suivent l'agence de travail : écrire depuis une autre agence
+     * relèverait et corrigerait le stock de la mauvaise.
+     */
+    private void requireCountAgency(StockCount count) {
+        Long workingAgencyId = AgencyContext.getCurrentAgencyId();
+        if (workingAgencyId != null && !workingAgencyId.equals(count.getAgencyId())) {
+            throw new CustomValidationException("Cet inventaire appartient à une autre agence. "
+                    + "Choisissez-la comme agence de travail avant de continuer.");
+        }
     }
 
     private void unfreezePositions(Long agencyId, Long countId) {
