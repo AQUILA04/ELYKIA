@@ -316,6 +316,11 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ## Mobile
 
+### [3.19.1] - 2026-12-31
+
+#### Corrigé
+- Chef de recouvrement : la synchronisation pouvait échouer avec une erreur « UNIQUE » quand l'envoi manuel croisait l'envoi automatique. Chaque file est réécrite en une seule transaction et les écritures se font l'une après l'autre (report du correctif de production).
+
 ### [3.19.0] - 2026-12-30
 
 #### Ajouté

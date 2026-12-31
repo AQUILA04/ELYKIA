@@ -48,9 +48,12 @@ describe('RmLocalStore', () => {
         }> = [];
         const execute = vi.fn().mockResolvedValue(undefined);
         const executeSet = vi.fn().mockImplementation((statements: Array<{
+            statement: string;
             values: unknown[];
         }>) => {
-            saved = statements.map(statement => JSON.parse(String(statement.values[2])));
+            saved = statements
+                .filter(item => item.statement.includes('INSERT'))
+                .map(item => JSON.parse(String(item.values[2])));
             return Promise.resolve();
         });
         const query = vi.fn().mockImplementation((sql: string) => {
@@ -66,7 +69,9 @@ describe('RmLocalStore', () => {
         }>('rm_close_ops');
 
         expect(executeSet).toHaveBeenCalled();
-        const inserted = vi.mocked(executeSet).mock.lastCall![0][0];
+        const [removal, inserted] = vi.mocked(executeSet).mock.lastCall![0];
+        expect(removal.statement).toContain('DELETE FROM rm_offline_ops');
+        expect(execute).not.toHaveBeenCalled();
         expect(inserted.statement).toContain('INSERT INTO rm_offline_ops');
         expect(inserted.values[1]).toBe('a');
         expect(inserted.values[4]).toBe('err-1');
@@ -89,5 +94,24 @@ describe('RmLocalStore', () => {
 
         expect(payload).toContain('"planId":4');
         expect(storageData.has('rm_offline_pack')).toBe(true);
+    });
+
+    it('sérialise deux réécritures concurrentes de la même file', async () => {
+        let inFlight = 0;
+        let maxInFlight = 0;
+        const executeSet = vi.fn().mockImplementation(async () => {
+            maxInFlight = Math.max(maxInFlight, ++inFlight);
+            await new Promise(resolve => setTimeout(resolve, 20));
+            inFlight -= 1;
+        });
+        const store = create({ query: vi.fn(), execute: vi.fn(), executeSet });
+
+        await Promise.all([
+            store.saveOps('rm_close_ops', [{ localId: 'a', isSync: false }]),
+            store.saveOps('rm_close_ops', [{ localId: 'b', isSync: false }])
+        ]);
+
+        expect(maxInFlight).toBe(1);
+        expect(executeSet).toHaveBeenCalledTimes(2);
     });
 });
