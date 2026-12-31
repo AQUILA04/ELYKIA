@@ -385,6 +385,7 @@ public class CustomerPortalService {
                 .memberId(alreadyMember ? String.valueOf(memberOpt.get().getId()) : null)
                 .pendingMembershipRequest(pendingRequest)
                 .pendingRequestId(pending.map(r -> String.valueOf(r.getId())).orElse(null))
+                .pendingPackSlots(pending.map(membershipRequestService::requestSlots).orElse(null))
                 .membershipFeeAmount(pending.map(r -> r.getMembershipFeeAmount())
                         .or(() -> java.util.Optional.ofNullable(session.getMembershipFeeCustomerSpace()))
                         .map(java.math.BigDecimal::doubleValue)

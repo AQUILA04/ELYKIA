@@ -77,6 +77,10 @@
             {{ pack.name }} · {{ pack.packPrice | number:'1.0-0' }} F
           </button>
         </div>
+        <app-pack-choices [slots]="selectedSlots()" (chosen)="packChosen.emit($event)"></app-pack-choices>
+      </section>
+      <section *ngIf="session()?.pendingPackSlots?.length" style="margin-bottom:20px;">
+        <app-pack-choices packName="Votre pack demandé" [slots]="session()!.pendingPackSlots!" [editable]="false"></app-pack-choices>
       </section>
       <form [formGroup]="stakeForm()">
         <h3 style="margin:0 0 12px;">Mise journalière (FCFA)</h3>

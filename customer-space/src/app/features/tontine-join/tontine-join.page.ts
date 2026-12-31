@@ -8,6 +8,8 @@ import { UserJournalService } from '../../core/telemetry/user-journal.service';
 import { CustomerApiService } from '../../shared/services/customer-api.service';
 import { CustomerSessionService } from '../../shared/services/customer-session.service';
 import {
+  CustomerPackChoice,
+  CustomerPackChoiceSlot,
   CustomerTontineJoinResponse,
   CustomerTontinePack,
   CustomerTontineSession,
@@ -28,6 +30,7 @@ const STAKE_SHORTCUTS = [100, 200, 500, 1000];
 /** Numéro agence affiché si aucun destinataire Mixx/Moov n'est configuré. */
 const FALLBACK_DEPOSIT_NUMBER = '96186822';
 
+import { PackChoicesComponent } from '../../shared/components/pack-choices/pack-choices.component';
 import { LayoutService } from '../../shared/layout/layout.service';
 import { TontineJoinDesktopComponent } from './desktop/tontine-join-desktop.component';
 @Component({
@@ -35,6 +38,7 @@ import { TontineJoinDesktopComponent } from './desktop/tontine-join-desktop.comp
   standalone: true,
   imports: [
     TontineJoinDesktopComponent,
+    PackChoicesComponent,
     CommonModule,
     IonicModule,
     ReactiveFormsModule,
@@ -57,6 +61,10 @@ export class TontineJoinPage implements ViewWillEnter {
   joinableSessions: CustomerTontineSession[] = [];
   publishedPacks: CustomerTontinePack[] = [];
   selectedPackId: number | null = null;
+  /** Personnalisations faites à l'écran, par pack ; sans elles le serveur retient les défauts. */
+  private readonly packChoices = new Map<number, CustomerPackChoice[]>();
+  /** Postes du pack choisi avec l'article retenu. */
+  selectedSlots: CustomerPackChoiceSlot[] = [];
   stakeForm: FormGroup;
   paymentForm: FormGroup;
   includeInitialPayment = false;
@@ -165,8 +173,30 @@ export class TontineJoinPage implements ViewWillEnter {
     }
   }
 
+  setPackChoices(choices: CustomerPackChoice[]): void {
+    if (this.selectedPackId == null) {
+      return;
+    }
+    this.packChoices.set(this.selectedPackId, choices);
+    this.refreshSelectedSlots();
+  }
+
+  private refreshSelectedSlots(): void {
+    const pack = this.publishedPacks.find((item) => item.id === this.selectedPackId) ?? null;
+    const chosen = pack ? this.packChoices.get(pack.id) ?? [] : [];
+    this.selectedSlots = (pack?.items ?? []).map((item) => ({
+      packItemId: item.id,
+      slotLabel: item.slotLabel || item.articleName,
+      articleId: chosen.find((c) => c.packItemId === item.id)?.articleId ?? item.articleId,
+      articleName: item.articleName,
+      defaultArticleId: item.articleId,
+      variants: item.variants ?? [],
+    }));
+  }
+
   selectPack(pack: CustomerTontinePack | null): void {
     this.selectedPackId = pack ? pack.id : null;
+    this.refreshSelectedSlots();
     if (pack && pack.associatedDailyStake > 0) {
       this.stakeForm.patchValue({ dailyStake: pack.associatedDailyStake });
       this.stakeForm.get('dailyStake')?.disable({ emitEvent: false });
@@ -295,6 +325,7 @@ export class TontineJoinPage implements ViewWillEnter {
         sessionId?: number;
         dailyStake: number;
         tontinePackId?: number;
+        packChoices?: Array<{ packId: number; packItemId: number; articleId: number }>;
         initialPayment?: {
           mobileMoneyPhone: string;
           mobileMoneyAmount: number;
@@ -310,6 +341,11 @@ export class TontineJoinPage implements ViewWillEnter {
       }
       if (this.selectedPackId != null) {
         payload.tontinePackId = this.selectedPackId;
+        const packId = this.selectedPackId;
+        const chosen = this.packChoices.get(packId) ?? [];
+        if (chosen.length) {
+          payload.packChoices = chosen.map((c) => ({ packId, ...c }));
+        }
       }
       payload.membershipFeeAmount = this.membershipFee;
       this.success = await firstValueFrom(this.api.joinTontineSession(payload));

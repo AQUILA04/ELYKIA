@@ -3,7 +3,12 @@ import { CommonModule } from '@angular/common';
 import { IonicModule } from '@ionic/angular';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { CustomerApiService } from '../../shared/services/customer-api.service';
-import { CustomerTontineContributionDetail } from '../../shared/models/customer.model';
+import {
+  CustomerPackChoice,
+  CustomerTontineContributionDetail,
+  CustomerTontineMemberPack,
+} from '../../shared/models/customer.model';
+import { PackChoicesComponent } from '../../shared/components/pack-choices/pack-choices.component';
 import {
   inclusiveMonthCount,
   tontineDeliveryStatusLabel,
@@ -20,6 +25,7 @@ import { TontineDetailDesktopComponent } from './desktop/tontine-detail-desktop.
   standalone: true,
   imports: [
     TontineDetailDesktopComponent,
+    PackChoicesComponent,
     CommonModule,
     IonicModule,
     RouterModule,
@@ -34,6 +40,8 @@ export class TontineDetailPage implements OnInit {
   memberId = '';
   detail: CustomerTontineContributionDetail | null = null;
   isLoading = true;
+  memberPacks: CustomerTontineMemberPack[] = [];
+  packError = '';
 
   constructor(
     private route: ActivatedRoute,
@@ -43,6 +51,7 @@ export class TontineDetailPage implements OnInit {
 
   ngOnInit(): void {
     this.memberId = this.route.snapshot.params['id'];
+    this.loadPacks();
     this.api.getTontineContributionById(this.memberId).subscribe({
       next: (data) => {
         this.detail = data;
@@ -52,6 +61,30 @@ export class TontineDetailPage implements OnInit {
         this.isLoading = false;
       },
     });
+  }
+
+  private loadPacks(): void {
+    if (typeof this.api.getTontineMemberPacks !== 'function') {
+      return;
+    }
+    this.api.getTontineMemberPacks(this.memberId).subscribe({
+      next: (packs) => (this.memberPacks = packs ?? []),
+      error: () => (this.packError = 'Impossible de charger les articles de votre pack.'),
+    });
+  }
+
+  saveChoices(packId: number, choices: CustomerPackChoice[]): void {
+    this.packError = '';
+    this.api.updateTontinePackChoices(this.memberId, packId, choices).subscribe({
+      next: () => this.loadPacks(),
+      error: (err) => {
+        this.packError = err?.error?.message || 'Impossible d’enregistrer vos choix.';
+      },
+    });
+  }
+
+  hasCustomizablePack(): boolean {
+    return this.memberPacks.some((pack) => pack.slots.some((slot) => slot.variants.length > 1));
   }
 
   progressPercent(): number {

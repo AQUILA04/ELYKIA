@@ -214,6 +214,7 @@ export interface CustomerTontinePaymentPage {
 }
 
 export interface CustomerTontineSession {
+  pendingPackSlots?: CustomerPackChoiceSlot[] | null;
   available: boolean;
   id?: string;
   name?: string;
@@ -249,6 +250,38 @@ export interface CustomerTontinePackItem {
   quantity: number;
   tontineUnitPrice: number;
   retailLineAmount: number;
+  slotLabel?: string | null;
+  customizable?: boolean;
+  variants?: CustomerPackVariant[];
+}
+
+export interface CustomerPackVariant {
+  articleId: number;
+  articleName: string;
+  sortOrder: number;
+}
+
+export interface CustomerPackChoice {
+  packItemId: number;
+  articleId: number;
+}
+
+/** Poste d'un pack avec l'article retenu. */
+export interface CustomerPackChoiceSlot {
+  packItemId: number;
+  slotLabel: string;
+  articleId: number;
+  articleName?: string;
+  defaultArticleId: number;
+  variants: CustomerPackVariant[];
+}
+
+export interface CustomerTontineMemberPack {
+  packId: number;
+  packName: string | null;
+  slots: CustomerPackChoiceSlot[];
+  /** Faux dès qu'une commande existe. */
+  editable: boolean;
 }
 
 export interface CustomerTontinePack {
@@ -270,6 +303,7 @@ export interface CustomerTontineJoinRequest {
   sessionId?: number;
   dailyStake: number;
   tontinePackId?: number;
+  packChoices?: Array<{ packId: number; packItemId: number; articleId: number }>;
   initialPayment?: CustomerTontineInitialPaymentRequest;
   automaticInitialPayment?: { network: string; phone: string };
   membershipFeeAmount?: number;
