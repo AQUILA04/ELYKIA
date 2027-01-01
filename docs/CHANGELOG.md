@@ -11,6 +11,12 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ## Backend
 
+### [2.65.1] - 2027-01-01
+
+#### Corrigé
+- **Espace client —** un refus (commande au-delà du plafond, par exemple) partait avec le code HTTP 200 : l'application affichait « Commande soumise ! » et vidait le panier alors que rien n'était enregistré. Le code HTTP est maintenant celui de l'erreur.
+- **Espace client —** l'échéancier d'un crédit annonçait une mise de trop.
+
 ### [2.65.0] - 2026-12-31
 
 #### Ajouté
@@ -530,6 +536,13 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 - Adhésion tontine : « Mise par jour », 100 FCFA au minimum ; une ancienne mise inchangée reste acceptée.
 
 ## Espace client
+
+### [0.28.1] - 2027-01-01
+
+#### Corrigé
+- Compte en attente de validation : la tontine et le catalogue disent pourquoi, au lieu de « Vérifiez votre connexion » ou d'une liste vide.
+- Le justificatif envoyé avec un paiement n'est plus redemandé en suppression après la déclaration.
+- La page « Adhésions » ouverte alors que la fonction est fermée ramène au tableau de bord.
 
 ### [0.28.0] - 2026-12-31
 

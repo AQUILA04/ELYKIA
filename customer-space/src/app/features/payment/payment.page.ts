@@ -112,6 +112,8 @@ export class PaymentPage implements OnInit {
         expectedAmount: this.expectedAmount,
         ...this.form.value,
       }));
+      // Le justificatif est désormais rattaché à la déclaration : le sélecteur ne doit plus le supprimer.
+      this.form.get('paymentProofId')?.setValue(null, { emitEvent: false });
       this.isSubmitted = true;
       this.journal.track('MM_PAYMENT_SUBMITTED', 'BUSINESS', {
         distributionId: this.distributionId,

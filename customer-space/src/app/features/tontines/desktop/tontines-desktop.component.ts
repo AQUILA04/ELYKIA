@@ -25,6 +25,7 @@ export class TontinesDesktopComponent {
   readonly packs = input<CustomerTontinePack[]>([]);
   readonly isLoading = input(false);
   readonly hasError = input(false);
+  readonly errorMessage = input('');
   readonly showJoinHero = input(false);
   readonly showMemberBanner = input(false);
   readonly showNoSession = input(false);
