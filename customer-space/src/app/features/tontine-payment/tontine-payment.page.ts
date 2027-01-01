@@ -141,6 +141,8 @@ export class TontinePaymentPage implements OnInit {
         expectedAmount: this.expectedAmount || this.form.value.mobileMoneyAmount,
         ...this.form.value,
       }));
+      // Le justificatif est rattaché à la déclaration : le sélecteur ne doit plus le supprimer.
+      this.form.get('paymentProofId')?.setValue(null, { emitEvent: false });
       this.isSubmitted = true;
       this.journal.track('TONTINE_PAYMENT_SUBMITTED', 'BUSINESS', {
         memberId: this.memberId,

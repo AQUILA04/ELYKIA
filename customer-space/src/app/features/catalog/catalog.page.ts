@@ -14,6 +14,7 @@ import { MobileHeaderComponent } from '../../shared/layout/mobile-header/mobile-
 import { LayoutService } from '../../shared/layout/layout.service';
 import { CatalogDesktopComponent } from './desktop/catalog-desktop.component';
 import { IfUnitPriceDirective } from '../../shared/directives/if-unit-price.directive';
+import { refusalMessage } from '../../shared/utils/refusal-message';
 @Component({
   selector: 'app-catalog',
   standalone: true,
@@ -30,6 +31,7 @@ export class CatalogPage implements OnInit, OnDestroy {
   selectedCategory = '';
   searchTerm = '';
   isLoading = true;
+  errorMessage = '';
   cartCount = 0;
   get cartLines() { return this.cart.lines; }
   get cartTotal() { return this.cart.totalAmount; }
@@ -85,9 +87,14 @@ export class CatalogPage implements OnInit, OnDestroy {
     this.api.getArticles(this.searchTerm || undefined, this.selectedCategory || undefined).subscribe({
       next: (a) => {
         this.articles = a;
+        this.errorMessage = '';
         this.isLoading = false;
       },
-      error: () => { this.isLoading = false; },
+      error: (error: unknown) => {
+        this.errorMessage = refusalMessage(error) || 'Impossible de charger le catalogue. Vérifiez votre connexion.';
+        this.articles = [];
+        this.isLoading = false;
+      },
     });
   }
 }

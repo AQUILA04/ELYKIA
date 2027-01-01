@@ -1010,6 +1010,12 @@ public class CustomerPortalService {
     }
 
     private static int estimateInstallments(Credit credit) {
+        // Une mise par jour : le nombre de mises vient du montant à rembourser, pas du nombre de dates
+        // entre le début et la fin (qui en comptait une de trop).
+        double due = nullSafe(credit.getTotalAmount()) - nullSafe(credit.getAdvance());
+        if (credit.getDailyStake() != null && credit.getDailyStake() > 0 && due > 0) {
+            return (int) Math.ceil(due / credit.getDailyStake());
+        }
         if (credit.getBeginDate() != null && credit.getExpectedEndDate() != null) {
             return (int) ChronoUnit.DAYS.between(credit.getBeginDate(), credit.getExpectedEndDate()) + 1;
         }

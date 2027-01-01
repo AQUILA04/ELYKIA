@@ -21,6 +21,7 @@ import {
   tontineGaugePercent,
 } from '../../shared/utils/tontine-progress.util';
 import { TontinesDesktopComponent } from './desktop/tontines-desktop.component';
+import { refusalMessage } from '../../shared/utils/refusal-message';
 @Component({
   selector: 'app-tontines',
   standalone: true,
@@ -38,6 +39,7 @@ export class TontinesPage implements ViewWillEnter {
   packs: CustomerTontinePack[] = [];
   isLoading = true;
   hasError = false;
+  errorMessage = '';
 
   constructor(private api: CustomerApiService) {}
 
@@ -49,6 +51,7 @@ export class TontinesPage implements ViewWillEnter {
   load(): void {
     this.isLoading = true;
     this.hasError = false;
+    this.errorMessage = '';
     forkJoin({
       session: this.api.getCurrentTontineSession(),
       contributions: this.api.getTontineContributions(),
@@ -59,7 +62,8 @@ export class TontinesPage implements ViewWillEnter {
         this.isLoading = false;
         this.loadPacks(session);
       },
-      error: () => {
+      error: (error: unknown) => {
+        this.errorMessage = refusalMessage(error);
         this.hasError = true;
         this.isLoading = false;
       },

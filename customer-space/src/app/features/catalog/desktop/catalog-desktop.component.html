@@ -28,7 +28,10 @@
           <span *ngIf="qty()(a.id) > 0" class="desk-muted">× {{ qty()(a.id) }}</span>
         </article>
       </div>
-      <div class="empty-state" *ngIf="!isLoading() && articles().length === 0" data-testid="e2e-catalog-empty">
+      <div class="empty-state" *ngIf="!isLoading() && errorMessage()" data-testid="e2e-catalog-error">
+        <p class="empty-title">{{ errorMessage() }}</p>
+      </div>
+      <div class="empty-state" *ngIf="!isLoading() && articles().length === 0 && !errorMessage()" data-testid="e2e-catalog-empty">
         <ion-icon name="bag-handle-outline" class="empty-icon"></ion-icon>
         <p class="empty-title">Aucun produit trouvé</p>
       </div>

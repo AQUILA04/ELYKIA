@@ -5,6 +5,7 @@
     [selectedCategory]="selectedCategory"
     [searchTerm]="searchTerm"
     [isLoading]="isLoading"
+    [errorMessage]="errorMessage"
     [cartCount]="cartCount"
     [cartLines]="cartLines"
     [cartTotal]="cartTotal"
@@ -94,7 +95,11 @@
       </article>
     </div>
 
-    <div class="empty-state" *ngIf="!isLoading && articles.length === 0" data-testid="e2e-catalog-empty">
+    <div class="empty-state" *ngIf="!isLoading && errorMessage" data-testid="e2e-catalog-error">
+      <p class="empty-title">{{ errorMessage }}</p>
+    </div>
+
+    <div class="empty-state" *ngIf="!isLoading && articles.length === 0 && !errorMessage" data-testid="e2e-catalog-empty">
       <ion-icon name="bag-handle-outline" class="empty-icon" aria-hidden="true"></ion-icon>
       <p class="empty-title">Aucun produit trouvé</p>
       <p class="empty-sub">Modifiez votre recherche ou choisissez une autre catégorie.</p>

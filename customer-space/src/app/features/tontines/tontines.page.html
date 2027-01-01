@@ -4,6 +4,7 @@
     [session]="session"
     [isLoading]="isLoading"
     [hasError]="hasError"
+    [errorMessage]="errorMessage"
     [showJoinHero]="showJoinHero"
     [showMemberBanner]="showMemberBanner"
     [showNoSession]="showNoSession"
@@ -46,7 +47,7 @@
     <div class="error-card elyk-animate" *ngIf="!isLoading && hasError" data-testid="e2e-tontines-error">
       <ion-icon name="cloud-offline-outline" aria-hidden="true"></ion-icon>
       <p class="error-title">Impossible de charger vos tontines</p>
-      <p class="error-sub">Vérifiez votre connexion puis réessayez.</p>
+      <p class="error-sub">{{ errorMessage || 'Vérifiez votre connexion puis réessayez.' }}</p>
       <ion-button expand="block" class="elyk-btn-gold" data-testid="e2e-tontines-retry" (click)="load()">
         Réessayer
       </ion-button>
