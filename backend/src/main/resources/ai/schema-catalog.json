@@ -3318,6 +3318,43 @@
       ]
     },
     {
+      "name": "mobile_activity_log",
+      "description": "Journal d'activité de l'application mobile terrain : actions des commerciaux (PROMOTER) et chefs de recouvrement (RECOVERY_MANAGER), mode hors ligne, synchronisation, navigation et erreurs",
+      "synonyms": [
+        "journal mobile",
+        "activité mobile",
+        "logs mobile",
+        "audit mobile",
+        "actions commercial",
+        "actions chef de recouvrement"
+      ],
+      "columns": [
+        { "name": "id", "type": "bigint", "description": "Identifiant" },
+        { "name": "event_id", "type": "uuid", "description": "UUID unique de l'événement (dédoublonnage)" },
+        { "name": "occurred_at", "type": "timestamp", "description": "Horodatage réel de l'action sur le terrain ou le serveur" },
+        { "name": "received_at", "type": "timestamp", "description": "Horodatage de réception backend" },
+        { "name": "source", "type": "varchar", "description": "MOBILE_APP ou SERVER" },
+        { "name": "category", "type": "varchar", "description": "AUTH, NAVIGATION, SYNC, BUSINESS, RM_ACTION ou ERROR" },
+        { "name": "event_type", "type": "varchar", "description": "Code d'événement métier ou technique" },
+        { "name": "username", "type": "varchar", "description": "Identifiant utilisateur du commercial ou chef de recouvrement" },
+        { "name": "actor_profil", "type": "varchar", "description": "Profil acteur (PROMOTER, RECOVERY_MANAGER, etc.)" },
+        { "name": "agency_id", "type": "bigint", "description": "Identifiant de l'agence de rattachement" },
+        { "name": "entity_type", "type": "varchar", "description": "Type d'entité métier manipulée (CLIENT, DISTRIBUTION, RECOVERY, RM_FIELD_VISIT, etc.)" },
+        { "name": "entity_uid", "type": "varchar", "description": "Identifiant ou sync_uid de l'entité manipulée" },
+        { "name": "offline", "type": "boolean", "description": "Vrai si l'action a été réalisée hors ligne sur le téléphone" },
+        { "name": "device_id", "type": "varchar", "description": "Identifiant de l'appareil mobile" },
+        { "name": "session_id", "type": "varchar", "description": "Identifiant de session applicative" },
+        { "name": "platform", "type": "varchar", "description": "Plateforme (android, ios, web)" },
+        { "name": "app_version", "type": "varchar", "description": "Version de l'application mobile" },
+        { "name": "screen", "type": "varchar", "description": "Écran ou route active" },
+        { "name": "http_status", "type": "integer", "description": "Code statut HTTP en cas d'erreur réseau" },
+        { "name": "message", "type": "varchar", "description": "Description synthétique de l'événement" },
+        { "name": "metadata", "type": "jsonb", "description": "Métadonnées complémentaires assainies" },
+        { "name": "ip", "type": "varchar", "description": "Adresse IP cliente" },
+        { "name": "user_agent", "type": "varchar", "description": "User-Agent HTTP" }
+      ]
+    },
+    {
       "name": "customer_activity_log",
       "description": "Journal d'activité de l'Espace Client : tentatives de connexion, navigation, paiements, erreurs remontées par l'application et événements serveur d'authentification",
       "synonyms": [

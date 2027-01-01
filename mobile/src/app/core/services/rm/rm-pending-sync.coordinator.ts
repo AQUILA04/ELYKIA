@@ -15,6 +15,7 @@ import { RmPendingQueuesService } from './rm-pending-queues.service';
 import { RmTontineFieldControlSyncService } from './rm-tontine-field-control-sync.service';
 import { RmSocietyShareSyncService } from './rm-society-share-sync.service';
 import { RmSyncV2BridgeService } from './rm-sync-v2-bridge.service';
+import { MobileActivityJournalService } from '../../telemetry/mobile-activity-journal.service';
 
 interface SyncWaveResult {
   synced: number;
@@ -63,7 +64,8 @@ export class RmPendingSyncCoordinator {
     private readonly creditCarnetSync: RmCreditCarnetVerificationSyncService,
     private readonly closeSync: RmCloseSyncService,
     @Optional() private readonly societyShareSync?: RmSocietyShareSyncService,
-    @Optional() private readonly syncV2Bridge?: RmSyncV2BridgeService
+    @Optional() private readonly syncV2Bridge?: RmSyncV2BridgeService,
+    @Optional() private readonly activityJournal?: MobileActivityJournalService
   ) {}
 
   /** À appeler une fois au démarrage de l'application. */
@@ -127,6 +129,22 @@ export class RmPendingSyncCoordinator {
       `[RmAutoSync] ${wave.synced} envoyée(s), ${wave.failed} échec(s), ${remaining} en attente.`
       + (wave.errors[0] ? ` Premier échec : ${wave.errors[0]}` : '')
     );
+
+    if (wave.failed > 0) {
+      this.activityJournal?.track('RM_SYNC_FAILED', 'SYNC', {
+        message: `Sync RM (${reason}) : ${wave.synced} OK, ${wave.failed} échec(s)`,
+        synced: wave.synced,
+        failed: wave.failed,
+        remaining,
+      });
+    } else if (wave.synced > 0) {
+      this.activityJournal?.track('RM_SYNC_SUCCESS', 'SYNC', {
+        message: `Sync RM (${reason}) : ${wave.synced} opération(s) envoyée(s)`,
+        synced: wave.synced,
+        remaining,
+      });
+    }
+    void this.activityJournal?.flush();
 
     if (wave.failed > 0 && remaining > 0) {
       this.scheduleRetry();

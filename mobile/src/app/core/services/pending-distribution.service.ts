@@ -1,9 +1,10 @@
-import { Injectable } from '@angular/core';
+import { Injectable, Optional } from '@angular/core';
 import { capSQLiteSet } from '@capacitor-community/sqlite';
 import { DatabaseService } from './database.service';
 import { Article } from '../../models/article.model';
 import { generateUuidV7 } from '../sync-v2/uid.util';
 import { OutboxSendGuard } from '../sync-v2/outbox-send-guard';
+import { MobileActivityJournalService } from '../telemetry/mobile-activity-journal.service';
 
 /** États dans lesquels le serveur n'a pas la pièce : elle peut encore changer sur le téléphone. */
 const UNSENT_STATUSES = ['PENDING', 'FAILED_PERMANENT', 'BLOCKED_BY_PARENT'];
@@ -34,7 +35,8 @@ interface PendingLine {
 export class PendingDistributionService {
   constructor(
     private readonly db: DatabaseService,
-    private readonly sendGuard: OutboxSendGuard = new OutboxSendGuard()
+    private readonly sendGuard: OutboxSendGuard = new OutboxSendGuard(),
+    @Optional() private readonly activityJournal?: MobileActivityJournalService
   ) {}
 
   /**
@@ -70,12 +72,24 @@ export class PendingDistributionService {
       .filter((article: Article) => article.stockQuantity > 0);
   }
 
-  update(distributionId: string, commercialUsername: string, change: PendingDistributionChange): Promise<void> {
-    return this.sendGuard.run(() => this.applyUpdate(distributionId, commercialUsername, change));
+  async update(distributionId: string, commercialUsername: string, change: PendingDistributionChange): Promise<void> {
+    await this.sendGuard.run(() => this.applyUpdate(distributionId, commercialUsername, change));
+    this.activityJournal?.track('DISTRIBUTION_UPDATED', 'BUSINESS', {
+      entityType: 'DISTRIBUTION',
+      entityUid: distributionId,
+      offline: true,
+      advance: change.advance,
+      lineCount: change.articles.filter(a => a.quantity > 0).length,
+    });
   }
 
-  remove(distributionId: string, commercialUsername: string): Promise<void> {
-    return this.sendGuard.run(() => this.applyRemove(distributionId, commercialUsername));
+  async remove(distributionId: string, commercialUsername: string): Promise<void> {
+    await this.sendGuard.run(() => this.applyRemove(distributionId, commercialUsername));
+    this.activityJournal?.track('DISTRIBUTION_CANCELLED', 'BUSINESS', {
+      entityType: 'DISTRIBUTION',
+      entityUid: distributionId,
+      offline: true,
+    });
   }
 
   private async applyUpdate(distributionId: string, commercialUsername: string, change: PendingDistributionChange): Promise<void> {

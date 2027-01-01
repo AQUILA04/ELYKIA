@@ -27,6 +27,7 @@ import { SyncOutboxRepository } from './core/sync-v2/sync-outbox.repository';
 import { environment } from '../environments/environment';
 import { resolveEnvironmentLabel } from './core/utils/environment-label.util';
 import { registerAllIcons } from './core/icons/register-icons';
+import { MobileActivityJournalService } from './core/telemetry/mobile-activity-journal.service';
 
 @Component({
   selector: 'app-root',
@@ -62,7 +63,8 @@ export class AppComponent implements OnInit, OnDestroy {
     private readonly rmQueueSnapshot: RmQueueSnapshotService,
     private readonly authService: AuthService,
     private readonly logger: LoggerService,
-    private readonly syncOutboxRepo: SyncOutboxRepository
+    private readonly syncOutboxRepo: SyncOutboxRepository,
+    private readonly activityJournal: MobileActivityJournalService
   ) {
     registerAllIcons();
   }
@@ -100,6 +102,7 @@ export class AppComponent implements OnInit, OnDestroy {
     ).subscribe((event) => {
       const url = event.urlAfterRedirects || event.url;
       this.envBannerProminent = url.includes('/login') || url === '/' || url.startsWith('/login');
+      this.activityJournal.setScreen(url);
     });
     this.envBannerProminent =
       this.router.url.includes('/login') || this.router.url === '/' || this.router.url.startsWith('/login');
@@ -110,7 +113,19 @@ export class AppComponent implements OnInit, OnDestroy {
     ).subscribe(async user => {
       this.initState.setUser(user);
     });
+    this.store.select(selectAuthUser).pipe(
+      takeUntil(this.destroy$)
+    ).subscribe((user) => {
+      if (user?.username) {
+        this.activityJournal.bindUser(user.username, user.profil ?? null);
+      } else {
+        this.activityJournal.unbindUser();
+      }
+    });
     this.authService.sessionExpiredKeptData$.pipe(takeUntil(this.destroy$)).subscribe(() => {
+      this.activityJournal.track('SESSION_EXPIRED_KEPT_DATA', 'AUTH', {
+        message: 'Session expirée (401) avec saisies locales conservées',
+      });
       void this.showSessionExpiredKeepingDataAlert();
     });
     this.activityService.startWatching().subscribe(() => {
@@ -237,6 +252,7 @@ export class AppComponent implements OnInit, OnDestroy {
     }
 
     await this.autoSyncSchedulerService.init();
+    await this.activityJournal.init();
     this.rmPendingSync.init();
     this.rmQueueSnapshot.init();
   }

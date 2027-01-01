@@ -58,7 +58,8 @@ public class AdminModuleDashboardController {
                 .link("company", "Entreprise & Charte", "Couleurs, polices, arrondis et logos", "/administration/entreprise")
                 .link("params", "Paramètres généraux", "Règles métier et options", "/parameters")
                 .link("users", "Utilisateurs", "Comptes et accès", "/user/list")
-                .link("audit", "Audit", "Journal des actions", "/audit")
+                .link("audit", "Audit espace client", "Journal des actions clients", "/audit")
+                .link("audit-mobile", "Audit mobile terrain", "Actions des commerciaux et chefs de recouvrement", "/audit/mobile")
                 .build();
         return ResponseEntity.ok(ResponseUtil.successResponse(ModuleDashboardAccess.restrictToCaller(dto, authentication)));
     }

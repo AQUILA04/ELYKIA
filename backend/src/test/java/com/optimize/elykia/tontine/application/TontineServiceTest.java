@@ -699,7 +699,8 @@ class TontineServiceTest {
     @Test
     void createMember_withUseRegistrationDateTrue_usesMemberRegistrationDate() {
         int year = LocalDate.now().getYear();
-        LocalDate sessionStart = LocalDate.of(year, 2, 1);
+        // Ouverture passée quel que soit le jour : l'adhésion (aujourd'hui) lui est postérieure.
+        LocalDate sessionStart = LocalDate.now().minusDays(30);
 
         TontineSession session = session(10L, year, TontineSessionStatus.ACTIVE);
         session.setStartDate(sessionStart);

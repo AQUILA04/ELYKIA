@@ -1,10 +1,11 @@
-import { Injectable } from '@angular/core';
+import { Injectable, Optional } from '@angular/core';
 import {
   DAILY_CONSENT_MESSAGE_VERSION,
   DailyConsentHistoryRecord
 } from './models/daily-consent-history.model';
 import { DailyConsentHistoryRepository } from './repositories/daily-consent-history.repository';
 import { DailyConsentStateService } from './daily-consent-state.service';
+import { MobileActivityJournalService } from '../telemetry/mobile-activity-journal.service';
 
 const CHALLENGE_CHARSET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
@@ -13,7 +14,8 @@ export class DailyConsentService {
 
   constructor(
     private readonly historyRepository: DailyConsentHistoryRepository,
-    private readonly stateService: DailyConsentStateService
+    private readonly stateService: DailyConsentStateService,
+    @Optional() private readonly activityJournal?: MobileActivityJournalService
   ) {}
 
   generateChallengeCode(length = 6): string {
@@ -48,6 +50,10 @@ export class DailyConsentService {
 
     this.stateService.activateConsent(commercialUsername, challengeCode);
     await this.historyRepository.insert(record);
+    this.activityJournal?.track('DAILY_CONSENT_ACCEPTED', 'AUTH', {
+      actionDate,
+      consentMessageVersion: DAILY_CONSENT_MESSAGE_VERSION,
+    });
   }
 
   private generateId(): string {
