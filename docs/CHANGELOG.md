@@ -11,7 +11,15 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ## Backend
 
+### [Mobile 3.21.4] - 2027-01-01
+
+#### Modifié
+- **Tontine —** seules les sessions de l'année en cours sont chargées et affichées. Les éditions précédentes feront l'objet d'un historique.
+
 ### [2.66.1] - 2027-01-01
+
+#### Modifié
+- **Synchronisation mobile —** la tontine envoyée au téléphone se limite aux sessions de l'année en cours.
 
 #### Corrigé
 - **Mise à niveau de la production —** `V068` échouait sur une adhésion tontine en double et vide : elle la désactive.
