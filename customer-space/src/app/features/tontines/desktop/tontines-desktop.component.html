@@ -22,6 +22,7 @@
   <div class="elyk-skeleton-card" *ngIf="isLoading()" data-testid="e2e-tontines-loading"></div>
   <div class="desk-card" *ngIf="!isLoading() && hasError()" data-testid="e2e-tontines-error">
     <p class="empty-title">Impossible de charger vos tontines</p>
+    <p *ngIf="errorMessage()">{{ errorMessage() }}</p>
     <ion-button expand="block" class="elyk-btn-gold" data-testid="e2e-tontines-retry" (click)="retry.emit()">Réessayer</ion-button>
   </div>
 

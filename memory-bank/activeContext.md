@@ -9,6 +9,7 @@ Arrêt au **2026-12-29** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de
 ## Travail en cours
 
 - **Mobile multi-session tontine (2027-01-01, Mobile `3.21.1`)** : session choisie conservée (`TontineService.selectSession`, clé `elykia.tontine.selectedSession`), fusion des doublons uid / identifiant serveur (`mergeDuplicateTontineSessions`), parcours `09-tontine-multi-session.spec.ts`. Le tri `getTontineSession()` (annuelle) reste celui de la synchro historique.
+- **Couverture espace client (2027-01-01, Backend `2.65.1`, Espace client `0.28.1`)** : journée client jouée à l'écran (`06-customer-day.spec.ts` : commande refusée puis livrée, paiement, tontine, code oublié, inscription). Les refus de l'API client partaient en HTTP 200 (`CustomerErrorStatusAdvice`). **À décider** : le client ne peut pas suivre sa commande (page « Suivi bientôt disponible », aucune liste des commandes) ; le catalogue est fermé au compte en attente alors que l'accueil y renvoie.
 
 - **Flyway V063 (2027-01-01, PR 478)** : la production a pris `V063` (réouverture de la session tontine 2026, PR 479 sur `main`) ; le stock commercial continu devient `V063_1`. Tout nouveau script doit être au-dessus de la dernière version de `main` et `flyway-guard` doit rester vert. Bases de test/dev déjà migrées : procédure dans `docs/deployment-guide.md`.
 

@@ -21,6 +21,7 @@ export class CatalogDesktopComponent {
   readonly selectedCategory = input('');
   readonly searchTerm = input('');
   readonly isLoading = input(false);
+  readonly errorMessage = input('');
   readonly cartCount = input(0);
   readonly cartLines = input<CartLine[]>([]);
   readonly cartTotal = input(0);

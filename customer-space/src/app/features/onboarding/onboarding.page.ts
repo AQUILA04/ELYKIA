@@ -269,6 +269,8 @@ export class OnboardingPage implements ViewWillEnter {
         notes: this.depositForm.value.notes || undefined,
         paymentProofId: this.depositForm.value.paymentProofId,
       }));
+      // Le justificatif est rattaché à la déclaration : le sélecteur ne doit plus le supprimer.
+      this.depositForm.get('paymentProofId')?.setValue(null, { emitEvent: false });
       this.success = 'Déclaration de dépôt envoyée.';
       this.section = 'menu';
       this.journal.track('INITIAL_DEPOSIT_SUBMITTED', 'BUSINESS', {
