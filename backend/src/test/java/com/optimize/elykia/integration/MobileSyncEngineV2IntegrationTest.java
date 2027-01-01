@@ -18,6 +18,7 @@ import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -183,7 +184,8 @@ class MobileSyncEngineV2IntegrationTest extends IntegrationTestSupport {
         }
 
         // 6. Rétention 35 jours : vieillir les événements <= cursorB2 (> 35j), lancer le job -> 410 GONE sur cursorA1 (< oldest)
-        jdbc.sql("UPDATE public.mobile_sync_event SET occurred_at = NOW() - INTERVAL '40 days' WHERE seq <= :seq")
+        jdbc.sql("UPDATE public.mobile_sync_event SET occurred_at = :occurredAt WHERE seq <= :seq")
+                .param("occurredAt", Timestamp.from(fixedClock.instant().minus(Duration.ofDays(40))))
                 .param("seq", cursorB2)
                 .update();
 
