@@ -43,6 +43,7 @@ import { Page } from '../repositories/repository.interface';
 import { LoggerService } from './logger.service';
 import { mapApiCollectionToLocal, mapApiMemberToLocal, shouldSkipPulledCollection } from './tontine-allocation.mapper';
 import { hasPersistableTontineDeliveryId, resolvePulledTontineDeliveryStatus } from '../utils/tontine-delivery-status.util';
+import { ALL_TONTINE_SESSIONS } from '../repositories/tontine-member.repository.extensions';
 
 @Injectable({
   providedIn: 'root'
@@ -230,7 +231,7 @@ export class OnlineListRefreshService {
     size: number,
     filters?: TontineMemberRepositoryFilters
   ): Promise<Page<any> | null> {
-    if (!sessionId || !commercialUsername || !await this.shouldRefreshSyncedList()) {
+    if (!sessionId || sessionId === ALL_TONTINE_SESSIONS || !commercialUsername || !await this.shouldRefreshSyncedList()) {
       return null;
     }
 

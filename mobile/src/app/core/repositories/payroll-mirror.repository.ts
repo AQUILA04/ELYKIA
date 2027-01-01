@@ -1,3 +1,4 @@
+import { capSQLiteSet } from '@capacitor-community/sqlite';
 import { Injectable, inject } from '@angular/core';
 import { DatabaseService } from '../services/database.service';
 import { DayVolumes, estimateCommissionLikeServer } from '../utils/payroll-offline-estimator';
@@ -125,86 +126,93 @@ export class PayrollMirrorRepository {
   ): Promise<void> {
     const db = this.requireDb();
     const now = new Date().toISOString();
-    await db.execute('BEGIN TRANSACTION;');
-    try {
-      await db.run(
-        `INSERT OR REPLACE INTO payroll_remuneration_summary_copy
-         (commercialUsername, payrollMonth, staffMemberId, matricule, fullName, baseSalary, variableEarningsMtd, dayVolumes, syncedAt)
+    // Un seul lot : `execute('BEGIN')` ouvre déjà sa transaction, la copie échouait à chaque lecture.
+    const set: capSQLiteSet[] = [];
+
+    set.push({
+      statement: `INSERT OR REPLACE INTO payroll_remuneration_summary_copy
+       (commercialUsername, payrollMonth, staffMemberId, matricule, fullName, baseSalary, variableEarningsMtd, dayVolumes, syncedAt)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      values: [
+        commercialUsername,
+        summary.payrollMonth,
+        summary.staffMemberId ?? null,
+        summary.matricule ?? null,
+        summary.fullName ?? null,
+        summary.baseSalary,
+        summary.variableEarningsMtd,
+        summary.dayVolumes ?? null,
+        now,
+      ],
+    });
+
+    set.push({
+      statement: `DELETE FROM payroll_daily_earning_copy WHERE commercialUsername = ?`,
+      values: [commercialUsername],
+    });
+    for (const e of dailyEarnings) {
+      set.push({
+        statement: `INSERT INTO payroll_daily_earning_copy
+         (id, commercialUsername, businessDate, grossVariable, adjustmentsTotal, netVariable, status, pendingAmount, syncedAt)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [
+        values: [e.id, commercialUsername, e.businessDate, e.grossVariable, e.adjustmentsTotal, e.netVariable, e.status,
+          e.pendingAmount ?? 0, now],
+      });
+    }
+
+    const existingSlips = await this.listPayslips(commercialUsername);
+    const pdfById = new Map(existingSlips.map(p => [p.id, p.pdfPath ?? null]));
+    set.push({
+      statement: `DELETE FROM payroll_payslip_copy WHERE commercialUsername = ?`,
+      values: [commercialUsername],
+    });
+    for (const p of payslips) {
+      set.push({
+        statement: `INSERT INTO payroll_payslip_copy
+         (id, commercialUsername, payrollMonth, grossTotal, deductionsTotal, netPayable, paidAmount, paymentStatus, authenticityCode, pdfPath, syncedAt)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        values: [
+          p.id,
           commercialUsername,
-          summary.payrollMonth,
-          summary.staffMemberId ?? null,
-          summary.matricule ?? null,
-          summary.fullName ?? null,
-          summary.baseSalary,
-          summary.variableEarningsMtd,
-          summary.dayVolumes ?? null,
+          p.payrollMonth,
+          p.grossTotal,
+          p.deductionsTotal,
+          p.netPayable,
+          p.paidAmount,
+          p.paymentStatus,
+          p.authenticityCode ?? null,
+          p.pdfPath ?? pdfById.get(p.id) ?? null,
           now,
         ],
-      );
-
-      await db.run(`DELETE FROM payroll_daily_earning_copy WHERE commercialUsername = ?`, [commercialUsername]);
-      for (const e of dailyEarnings) {
-        await db.run(
-          `INSERT INTO payroll_daily_earning_copy
-           (id, commercialUsername, businessDate, grossVariable, adjustmentsTotal, netVariable, status, pendingAmount, syncedAt)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-          [e.id, commercialUsername, e.businessDate, e.grossVariable, e.adjustmentsTotal, e.netVariable, e.status,
-            e.pendingAmount ?? 0, now],
-        );
-      }
-
-      const existingSlips = await this.listPayslips(commercialUsername);
-      const pdfById = new Map(existingSlips.map(p => [p.id, p.pdfPath ?? null]));
-      await db.run(`DELETE FROM payroll_payslip_copy WHERE commercialUsername = ?`, [commercialUsername]);
-      for (const p of payslips) {
-        await db.run(
-          `INSERT INTO payroll_payslip_copy
-           (id, commercialUsername, payrollMonth, grossTotal, deductionsTotal, netPayable, paidAmount, paymentStatus, authenticityCode, pdfPath, syncedAt)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-          [
-            p.id,
-            commercialUsername,
-            p.payrollMonth,
-            p.grossTotal,
-            p.deductionsTotal,
-            p.netPayable,
-            p.paidAmount,
-            p.paymentStatus,
-            p.authenticityCode ?? null,
-            p.pdfPath ?? pdfById.get(p.id) ?? null,
-            now,
-          ],
-        );
-      }
-
-      await db.run(`DELETE FROM payroll_active_scale_copy WHERE commercialUsername = ?`, [commercialUsername]);
-      for (const rule of scaleRules) {
-        await db.run(
-          `INSERT INTO payroll_active_scale_copy
-           (commercialUsername, scaleCode, activityType, calcMode, ratePercent, flatAmount, minThreshold, maxCap, overrideRate, overrideFlat, syncedAt)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-          [
-            commercialUsername,
-            rule.scaleCode,
-            rule.activityType,
-            rule.calcMode,
-            rule.ratePercent,
-            rule.flatAmount,
-            rule.minThreshold,
-            rule.maxCap ?? null,
-            rule.overrideRate ?? null,
-            rule.overrideFlat ?? null,
-            now,
-          ],
-        );
-      }
-      await db.execute('COMMIT;');
-    } catch (err) {
-      await db.execute('ROLLBACK;');
-      throw err;
+      });
     }
+
+    set.push({
+      statement: `DELETE FROM payroll_active_scale_copy WHERE commercialUsername = ?`,
+      values: [commercialUsername],
+    });
+    for (const rule of scaleRules) {
+      set.push({
+        statement: `INSERT INTO payroll_active_scale_copy
+         (commercialUsername, scaleCode, activityType, calcMode, ratePercent, flatAmount, minThreshold, maxCap, overrideRate, overrideFlat, syncedAt)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        values: [
+          commercialUsername,
+          rule.scaleCode,
+          rule.activityType,
+          rule.calcMode,
+          rule.ratePercent,
+          rule.flatAmount,
+          rule.minThreshold,
+          rule.maxCap ?? null,
+          rule.overrideRate ?? null,
+          rule.overrideFlat ?? null,
+          now,
+        ],
+      });
+    }
+
+    await db.executeSet(set);
   }
 
   async replaceStaffProfile(profile: PayrollStaffProfileCopy): Promise<void> {

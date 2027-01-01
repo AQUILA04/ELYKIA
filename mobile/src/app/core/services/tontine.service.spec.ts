@@ -1,4 +1,4 @@
-import { of, throwError } from 'rxjs';
+import { firstValueFrom, of, throwError } from 'rxjs';
 import { TontineService } from './tontine.service';
 
 describe('TontineService.refreshSessionFromServerIfOnline', () => {
@@ -56,5 +56,39 @@ describe('TontineService.refreshSessionFromServerIfOnline', () => {
 
         expect(refreshed).toBe(false);
         expect(log.log).toHaveBeenCalled();
+    });
+});
+
+describe('TontineService : session choisie', () => {
+    const annual = { id: 'a', kind: 'ANNUAL', year: new Date().getFullYear() };
+    const extra = { id: 'x', kind: 'EXTRA', year: new Date().getFullYear() };
+    const db = { getTontineSession: async () => annual, listTontineSessions: async () => [annual, extra] };
+    const build = () => new TontineService({} as any, db as any, {} as any, { select: () => of(null) } as any, {} as any, {} as any, {} as any,
+        {} as any, {} as any, {} as any, {} as any, {} as any, {} as any, {} as any, {} as any, {} as any, {} as any);
+    const current = () => firstValueFrom(build().getSession());
+
+    afterEach(() => localStorage.clear());
+
+    it('propose l’annuelle tant que rien n’est choisi', async () => {
+        expect(await current()).toBe(annual);
+    });
+
+    it('garde la session choisie, puis revient à l’annuelle quand on la choisit', async () => {
+        build().selectSession(extra);
+        expect(await current()).toBe(extra);
+
+        build().selectSession(annual);
+        expect(await current()).toBe(annual);
+    });
+
+    it('prend la session du membre ouvert', async () => {
+        expect(await build().selectSessionOfMember({ tontineSessionId: 'x' })).toBe(extra);
+        expect(await current()).toBe(extra);
+        expect(await build().selectSessionOfMember({ tontineSessionId: 'x' })).toBeNull();
+    });
+
+    it('revient à l’annuelle quand la session choisie n’existe plus', async () => {
+        build().selectSession({ id: 'disparue', kind: 'EXTRA' });
+        expect(await current()).toBe(annual);
     });
 });

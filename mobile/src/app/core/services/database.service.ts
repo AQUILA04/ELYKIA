@@ -2624,8 +2624,35 @@ export class DatabaseService {
    * ==========================================
    */
 
+  /**
+   * La synchro range une session sous son uid, le chargement direct sous son identifiant serveur :
+   * sans fusion, elle apparaît deux fois et l'une des deux copies n'a aucun membre.
+   */
+  private async mergeDuplicateTontineSessions(): Promise<void> {
+    if (!this.db) return;
+    const pairs = await this.db.query(`
+      SELECT copy.id AS copyId, synced.id AS syncedId
+      FROM tontine_sessions copy
+      JOIN tontine_sessions synced ON CAST(synced.serverId AS TEXT) = copy.id AND synced.id <> copy.id
+    `);
+    // Sans transaction : cette lecture peut tomber pendant une synchro, et SQLite n'en imbrique pas.
+    // Les membres d'abord, la copie ensuite : interrompue, la fusion reprend à la lecture suivante.
+    for (const { copyId, syncedId } of pairs.values ?? []) {
+      for (const table of ['tontine_members', 'tontine_packs', 'tontine_stocks']) {
+        await this.db.run(`UPDATE ${table} SET tontineSessionId = ? WHERE tontineSessionId = ?`, [syncedId, copyId], false);
+      }
+      await this.db.run('DELETE FROM tontine_sessions WHERE id = ?', [copyId], false);
+    }
+  }
+
   async saveTontineSession(session: any): Promise<void> {
     if (!this.db) throw new Error('Database not initialized.');
+    // Déjà reçue par la synchro : on met à jour sa ligne au lieu d'en créer une seconde.
+    const synced = await this.db.query(
+      'SELECT id FROM tontine_sessions WHERE serverId = ? AND id <> ? LIMIT 1',
+      [session.id, String(session.id)]
+    );
+    const localId = synced.values?.[0]?.id ?? String(session.id);
     const stmt = buildGuardedUpsert({
       table: 'tontine_sessions',
       pkColumn: 'id',
@@ -2635,17 +2662,20 @@ export class DatabaseService {
         'isSync', 'syncDate', 'serverSeq', 'syncState', 'deletedAt'
       ],
       values: [
-        String(session.id), session.year, session.name ?? null, session.code ?? null, session.kind ?? null,
+        localId, session.year, session.name ?? null, session.code ?? null, session.kind ?? null,
         session.startDate, session.endDate, session.status,
         session.memberCount ?? 0, session.totalCollected ?? 0, session.societyShareAdjustmentMode || 'DISABLED',
         1, new Date().toISOString(), session.serverSeq ?? 0, 'SYNCED', null
       ]
     });
-    await this.db.executeSet([stmt]);
+    // Les sessions arrivent ensemble : une transaction par session se heurterait à la précédente.
+    await this.db.run(stmt.statement!, stmt.values, false);
+    await this.mergeDuplicateTontineSessions();
   }
 
   async getTontineSession(): Promise<any> {
     if (!this.db) throw new Error('Database not initialized.');
+    await this.mergeDuplicateTontineSessions();
     const result = await this.db.query(`
       SELECT * FROM tontine_sessions
       ORDER BY CASE WHEN kind = 'ANNUAL' AND year = CAST(strftime('%Y','now') AS INTEGER) THEN 0 ELSE 1 END,
@@ -2658,6 +2688,7 @@ export class DatabaseService {
 
   async listTontineSessions(): Promise<any[]> {
     if (!this.db) throw new Error('Database not initialized.');
+    await this.mergeDuplicateTontineSessions();
     const result = await this.db.query(`
       SELECT * FROM tontine_sessions
       WHERE status IN ('ACTIVE', 'CLOSED')

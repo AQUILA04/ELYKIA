@@ -355,6 +355,15 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ## Mobile
 
+### [3.20.2] - 2027-01-01
+
+#### Corrigé
+- **Tontine, plusieurs sessions —** la session choisie reste courante (elle revenait à l'annuelle dès qu'une fiche était ouverte, et l'inscription suivante partait dans la mauvaise session).
+- **Tontine, plusieurs sessions —** chaque session n'apparaît plus qu'une fois dans la liste ; l'une des deux copies n'avait aucun membre.
+- Le solde d'un membre se calcule avec les dates de sa session ; le rapport du jour reprend les inscriptions de toutes les sessions.
+- Le statut d'un membre s'affiche « En cours » au lieu de « SESSION_INPROGRESS ».
+- **Ma rémunération —** les gains, bulletins et barèmes ne s'enregistraient jamais sur le téléphone (erreur de transaction à chaque synchronisation).
+
 ### [3.20.1] - 2026-12-31
 
 - Liste des membres tontine : chacun affiche sa vraie fréquence (tous étaient marqués « Hebdomadaire »).

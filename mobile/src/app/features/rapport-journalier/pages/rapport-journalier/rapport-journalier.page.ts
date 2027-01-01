@@ -47,10 +47,10 @@ import * as ClientSelectors from '../../../../store/client/client.selectors';
 import * as TontineActions from '../../../../store/tontine/tontine.actions';
 import * as TontineSelectors from '../../../../store/tontine/tontine.selectors';
 import { deliveredFilters } from '../../../../core/utils/tontine-report-filters.util';
+import { ALL_TONTINE_SESSIONS } from '../../../../core/repositories/tontine-member.repository.extensions';
 
 // Register French locale data
 registerLocaleData(localeFr, 'fr-FR', localeFrExtra);
-
 @Component({
   selector: 'app-rapport-journalier',
   templateUrl: './rapport-journalier.page.html',
@@ -124,7 +124,6 @@ export class RapportJournalierPage implements OnDestroy {
   private subscriptions: Subscription = new Subscription();
   private loadedTabs: Set<string> = new Set();
   private commercialUsername: string | null = null;
-  private tontineSessionId: string | null = null;
 
   /** When false (default), report is locked to today and date picker is hidden. */
   allowPastDailyReports = false;
@@ -306,16 +305,6 @@ export class RapportJournalierPage implements OnDestroy {
   }
 
   private loadUserDataAndReport() {
-    // Get Tontine Session ID first (needed for members)
-    this.subscriptions.add(
-      this.store.select(TontineSelectors.selectTontineSession).subscribe(session => {
-        this.tontineSessionId = session?.id || null;
-        if (!this.tontineSessionId) {
-          this.store.dispatch(TontineActions.loadTontineSession());
-        }
-      })
-    );
-
     this.subscriptions.add(
       this.store.select(selectAuthUser).pipe(take(1)).subscribe(user => {
         if (user) {
@@ -488,12 +477,10 @@ export class RapportJournalierPage implements OnDestroy {
         }));
         break;
       case 'tontine-membres':
-        if (this.tontineSessionId) {
-          this.store.dispatch(TontineActions.loadFirstPageTontineMembers({
-            sessionId: this.tontineSessionId,
-            filters: { dateFilter }
-          }));
-        }
+        this.store.dispatch(TontineActions.loadFirstPageTontineMembers({
+          sessionId: ALL_TONTINE_SESSIONS,
+          filters: { dateFilter }
+        }));
         break;
       case 'tontine-collectes':
         this.store.dispatch(TontineActions.loadFirstPageTontineCollections({
@@ -549,8 +536,8 @@ export class RapportJournalierPage implements OnDestroy {
         break;
       case 'tontine-membres':
         this.store.select(TontineSelectors.selectTontineMemberPagination).pipe(take(1)).subscribe(p => {
-          if (p.hasMore && !p.loading && index > p.items.length - threshold && this.tontineSessionId) {
-            this.store.dispatch(TontineActions.loadNextPageTontineMembers({ sessionId: this.tontineSessionId }));
+          if (p.hasMore && !p.loading && index > p.items.length - threshold) {
+            this.store.dispatch(TontineActions.loadNextPageTontineMembers({ sessionId: ALL_TONTINE_SESSIONS }));
           }
         });
         break;

@@ -96,7 +96,7 @@ describe('TontineWriteService', () => {
                         })
                     } },
                 { provide: TontineService, useValue: { refreshMemberAfterCollection: () => of(null) } },
-                { provide: DatabaseService, useValue: { getTontineSession: vi.fn().mockResolvedValue(null) } },
+                { provide: DatabaseService, useValue: { getTontineSession: vi.fn().mockResolvedValue(null), listTontineSessions: vi.fn().mockResolvedValue([]) } },
                 { provide: FieldOperationGuardService, useValue: { assertClientWritable: vi.fn().mockResolvedValue(undefined) } }
             ]
         });
