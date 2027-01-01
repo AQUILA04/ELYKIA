@@ -2,6 +2,7 @@ import {
   inclusiveMonthCount,
   remainingSessionMonths,
   tontineDeliveryStatusLabel,
+  tontineGaugeCaption,
   tontineGaugePercent,
 } from './tontine-progress.util';
 import { CustomerTontineContributionSummary } from '../models/customer.model';
@@ -14,6 +15,12 @@ describe('tontine-progress.util', () => {
 
   it('does not cap remaining months at 10', () => {
     expect(remainingSessionMonths('2026-01-01', '2027-06-30', new Date(2026, 0, 1))).toBe(18);
+  });
+
+  it('shows the session months, and a wider total only past them', () => {
+    const member = { sessionMonthCount: 11, validatedMonths: 0 } as CustomerTontineContributionSummary;
+    expect(tontineGaugeCaption(member)).toBe('0/11');
+    expect(tontineGaugeCaption({ ...member, validatedMonths: 12 })).toBe('12/12');
   });
 
   it('labels READY in French instead of the raw code', () => {

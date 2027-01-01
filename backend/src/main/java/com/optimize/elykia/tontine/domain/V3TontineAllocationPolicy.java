@@ -162,12 +162,21 @@ public class V3TontineAllocationPolicy implements TontineAllocationPolicy {
                     m -> new Bucket(TontineMoney.of(helper.getDailyAmountForMonth(member, m))));
         }
 
+        /** Paliers de 31 jours cotisés, tous mois confondus : un palier compte pour un mois, sans plafond. */
+        private int completedBlocks() {
+            BigDecimal days = months.values().stream()
+                    .filter(bucket -> TontineMoney.isPositive(bucket.dailyAmount))
+                    .map(bucket -> bucket.gross.divide(bucket.dailyAmount, 4, RoundingMode.DOWN))
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+            return days.divideToIntegralValue(BLOCK_DAYS).intValue();
+        }
+
         private void applyToMember(TontineMember member) {
             BigDecimal available = TontineMoney.maxZero(TontineMoney.subtract(totalContribution, totalSocietyShare));
             member.setTotalContribution(totalContribution);
             member.setSocietyShare(totalSocietyShare);
             member.setAvailableContribution(available);
-            member.setValidatedMonths(0);
+            member.setValidatedMonths(completedBlocks());
             member.setCurrentMonthDays(0);
         }
     }

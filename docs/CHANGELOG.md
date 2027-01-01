@@ -11,6 +11,11 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ## Backend
 
+### [Customer-space 0.29.1] - 2027-01-01
+
+#### Corrigé
+- **Jauge tontine —** elle restait à « 0/11 » en V3 : elle compte les paliers de 31 jours, et le total suit au-delà des mois de la session (« 12/12 »).
+
 ### [Mobile 3.21.4] - 2027-01-01
 
 #### Modifié
@@ -19,6 +24,7 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### [2.66.1] - 2027-01-01
 
 #### Modifié
+- **Paliers tontine V3 —** chaque tranche de 31 jours cotisés compte pour un mois, sans plafond.
 - **Synchronisation mobile —** la tontine envoyée au téléphone se limite aux sessions de l'année en cours.
 
 #### Corrigé

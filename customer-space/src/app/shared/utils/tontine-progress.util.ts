@@ -91,7 +91,9 @@ export function tontineGaugeCaption(member: CustomerTontineContributionSummary |
   }
   const months = member.sessionMonthCount
     || inclusiveMonthCount(member.sessionStartDate, member.sessionEndDate);
-  return `${member.validatedMonths ?? 0}/${months || 0}`;
+  const validated = member.validatedMonths ?? 0;
+  // Au-delà des mois de la session, le total suit les paliers : 12/12.
+  return `${validated}/${Math.max(months || 0, validated)}`;
 }
 
 function clampPercent(value: number): number {

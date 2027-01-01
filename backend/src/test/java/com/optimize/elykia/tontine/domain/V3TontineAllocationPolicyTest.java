@@ -57,6 +57,19 @@ class V3TontineAllocationPolicyTest {
     }
 
     @Test
+    void everyBlockOf31DaysCountsAsOneMonthWithoutLimit() {
+        TontineMember member = buildMember(LocalDate.of(year, 2, 1), 1000.0);
+        policy.recalculateMemberFromCollections(member, List.of(
+                collection(member, LocalDate.of(year, 3, 5), 20000.0),
+                collection(member, LocalDate.of(year, 4, 5), 11000.0)));
+        assertEquals(1, member.getValidatedMonths());
+
+        policy.recalculateMemberFromCollections(member, List.of(
+                collection(member, LocalDate.of(year, 3, 5), 372000.0)));
+        assertEquals(12, member.getValidatedMonths());
+    }
+
+    @Test
     void thresholds31_32_62_63() {
         assertEquals(1, V3TontineAllocationPolicy.societyBlocks(31000.0, 1000.0));
         assertEquals(2, V3TontineAllocationPolicy.societyBlocks(32000.0, 1000.0));
