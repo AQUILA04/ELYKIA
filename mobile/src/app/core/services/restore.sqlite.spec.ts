@@ -22,7 +22,7 @@ describe('Restauration d’une sauvegarde', () => {
   };
 
   beforeEach(async () => {
-    ({ db, database } = await initialise('android', undefined, { executeOpensTransaction: true }));
+    ({ db, database } = await initialise('android'));
     Object.assign(database as any, {
       restoreValidator: new RestoreValidator(),
       snapshotBeforeRestore: async () => {}

@@ -9,7 +9,7 @@ export const environment = {
   /** Libellé bandeau (DEV/TEST/…). Masqué si prod. */
   envName: 'Dev',
   telemetryEnabled: true,
-  version: '3.21.2'
+  version: '3.21.3'
 };
 
 /*

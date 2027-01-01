@@ -149,7 +149,7 @@ export async function runMigrateToV53SyncV2(
   }
 
   // 3. Conversion déterministe des IDs numériques historiques -> sync_uid (sans réseau !)
-  await db.execute('PRAGMA foreign_keys = OFF;');
+  await db.execute('PRAGMA foreign_keys = OFF;', false);
   try {
     const idMapByEntity = new Map<SyncEntityType, Map<string, string>>();
 
@@ -216,7 +216,7 @@ export async function runMigrateToV53SyncV2(
     // 6. Supprimer l'ancienne table id_mappings (devenue totalement inutile)
     await db.execute('DROP TABLE IF EXISTS id_mappings;');
   } finally {
-    await db.execute('PRAGMA foreign_keys = ON;');
+    await db.execute('PRAGMA foreign_keys = ON;', false);
   }
 
   await logFn('[Migration v53] Offline-safe migration to Mobile Sync Engine v2 completed.');

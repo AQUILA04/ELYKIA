@@ -2,7 +2,7 @@
  * Connexion SQLite réelle (module `node:sqlite`) au contrat de `SQLiteDBConnection`,
  * pour exécuter les schémas et les écritures de l'application hors téléphone.
  */
-export function openNodeSqlite({ executeOpensTransaction = false } = {}) {
+export function openNodeSqlite() {
   const { DatabaseSync } = (globalThis as any).process.getBuiltinModule('node:sqlite');
   const db = new DatabaseSync(':memory:');
   const run = (statement: string, values: unknown[] = []) => {
@@ -15,7 +15,6 @@ export function openNodeSqlite({ executeOpensTransaction = false } = {}) {
   };
   // Comme le plugin : `execute`, `run` et `executeSet` ouvrent leur propre transaction sauf `transaction = false`,
   // et leur échec annule la transaction en cours, même ouverte par l'appelant.
-  // Pour `execute`, c'est encore à la demande : la mise à jour v53 pose `PRAGMA foreign_keys` avec le défaut.
   const withTransaction = <T>(transaction: boolean, work: () => T): T => {
     try {
       if (transaction) db.exec('BEGIN');
@@ -28,7 +27,7 @@ export function openNodeSqlite({ executeOpensTransaction = false } = {}) {
   };
   const connection = {
     open: async () => {},
-    execute: async (sql: string, transaction = executeOpensTransaction) => {
+    execute: async (sql: string, transaction = true) => {
       withTransaction(transaction, () => db.exec(sql));
       return { changes: { changes: 0 } };
     },
