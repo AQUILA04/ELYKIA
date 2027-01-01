@@ -12,6 +12,8 @@ import java.time.LocalDateTime;
 
 public interface OrderStatusHistoryRepository extends GenericRepository<OrderStatusHistory, Long> {
 
+    java.util.List<OrderStatusHistory> findByOrder_IdOrderByChangeTimestampAscIdAsc(Long orderId);
+
     long countByNewStatusAndChangeTimestampBetween(OrderStatus newStatus, LocalDateTime start, LocalDateTime end);
 
     @Query("""

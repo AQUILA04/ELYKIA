@@ -499,3 +499,16 @@ export interface CustomerValidationRules {
   activeCycleYear: number;
   strictValidationEnabled: boolean;
 }
+
+export type CustomerOrderStatus = 'PENDING' | 'ACCEPTED' | 'READY' | 'SOLD' | 'DENIED' | 'CANCEL';
+
+export interface CustomerOrder {
+  id: string;
+  reference: string;
+  status: CustomerOrderStatus;
+  totalAmount: number;
+  createdAt: string;
+  articleCount: number;
+  items?: { articleName: string; quantity: number; unitPrice: number; totalPrice: number }[];
+  history?: { status: CustomerOrderStatus; at: string }[];
+}

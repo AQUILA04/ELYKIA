@@ -41,6 +41,7 @@ export class DesktopSidebarComponent implements OnInit, OnDestroy {
     { label: 'Accueil', path: '/home', icon: 'home-outline', testId: 'e2e-nav-home' },
     { label: 'Tableau de bord', path: '/dashboard', icon: 'grid-outline', testId: 'e2e-nav-dashboard' },
     { label: 'Tontine', path: '/tontines', icon: 'albums-outline', testId: 'e2e-nav-tontines' },
+    { label: 'Mes commandes', path: '/orders', icon: 'receipt-outline', testId: 'e2e-nav-orders' },
     { label: 'Mes achats à crédit', path: '/purchases', icon: 'cart-outline', testId: 'e2e-nav-purchases' },
     { label: 'Catalogue & Commander', path: '/catalog', icon: 'bag-add-outline', testId: 'e2e-nav-catalog' },
     { label: 'Panier', path: '/cart', icon: 'basket-outline', testId: 'e2e-nav-cart', badge: 'cart' },

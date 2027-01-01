@@ -17,7 +17,7 @@ import {
 import {
   CustomerDashboard,
   CustomerValidationRules,
-  CustomerPurchase,
+  CustomerPurchase,CustomerOrder,
   CustomerRecovery,
   MobileMoneyPaymentRequest,
   MobileMoneyRecipient,
@@ -317,8 +317,12 @@ export class CustomerApiService {
     return this.http.post<OrderResponse>(`${this.base}/orders`, payload);
   }
 
-  getOrders(): Observable<CustomerPurchase[]> {
-    return this.http.get<CustomerPurchase[]>(`${this.base}/orders`);
+  getOrders(): Observable<CustomerOrder[]> {
+    return this.http.get<CustomerOrder[]>(`${this.base}/orders`);
+  }
+
+  getOrder(id: string): Observable<CustomerOrder> {
+    return this.http.get<CustomerOrder>(`${this.base}/orders/${encodeURIComponent(id)}`);
   }
 
   // ─── NOTIFICATIONS ───────────────────────────────────────────────────────

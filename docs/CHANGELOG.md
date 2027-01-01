@@ -11,6 +11,11 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ## Backend
 
+### [2.66.0] - 2027-01-01
+
+#### Ajouté
+- **Espace client —** lecture par le client de ses commandes (`GET /api/customer/orders` et `/orders/{id}`), sans coût d'achat.
+
 ### [2.65.1] - 2027-01-01
 
 #### Corrigé
@@ -536,6 +541,11 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 - Adhésion tontine : « Mise par jour », 100 FCFA au minimum ; une ancienne mise inchangée reste acceptée.
 
 ## Espace client
+
+### [0.29.0] - 2027-01-01
+
+#### Ajouté
+- **Mes commandes** et **suivi d'une commande** : état, étapes datées et articles, de l'envoi à la livraison.
 
 ### [0.28.1] - 2027-01-01
 

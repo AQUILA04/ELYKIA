@@ -53,6 +53,7 @@ import java.util.Map;
 public class CustomerApiController {
 
     private final CustomerPortalService customerPortalService;
+    private final com.optimize.elykia.customer.application.CustomerOrderService customerOrderService;
     private final CustomerOnboardingService customerOnboardingService;
     private final CustomerNotificationService customerNotificationService;
     private final PaymentProofService paymentProofService;
@@ -260,6 +261,16 @@ public class CustomerApiController {
             @PathVariable Long articleId,
             @RequestParam(required = false, defaultValue = "1") Integer quantity) {
         return ResponseEntity.ok(customerPortalService.getAvailableSubstitutes(articleId, quantity));
+    }
+
+    @GetMapping("/orders")
+    public ResponseEntity<java.util.List<com.optimize.elykia.customer.web.dto.CustomerOrderViewDto>> getOrders() {
+        return ResponseEntity.ok(customerOrderService.list());
+    }
+
+    @GetMapping("/orders/{id}")
+    public ResponseEntity<com.optimize.elykia.customer.web.dto.CustomerOrderViewDto> getOrder(@PathVariable Long id) {
+        return ResponseEntity.ok(customerOrderService.detail(id));
     }
 
     @PostMapping("/orders")

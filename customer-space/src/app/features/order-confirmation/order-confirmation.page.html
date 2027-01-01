@@ -14,6 +14,7 @@
       <p *ngIf="totalAmount > 0">Montant : {{ totalAmount | number:'1.0-0' }} FCFA</p>
       <p class="hint">Le crédit démarrera à la livraison, après validation par l'agence.</p>
       <span class="elyk-chip elyk-chip--gold">INITIÉ</span>
+      <ion-button expand="block" fill="outline" routerLink="/orders" class="elyk-btn-outline" data-testid="e2e-order-follow">Suivre mes commandes</ion-button>
       <ion-button expand="block" routerLink="/dashboard" class="elyk-btn-gold">Retour à l'accueil</ion-button>
     </div>
   </div>
