@@ -77,39 +77,29 @@ export class RestoreMonitor {
  * Manages database transactions for restoration
  */
 export class TransactionManager {
+    private started = false;
+
     constructor(private db: SQLiteDBConnection | null) { }
 
+    // Par l'API du plugin : `execute('BEGIN')` ouvrirait d'abord sa propre transaction.
     async beginTransaction(): Promise<void> {
         if (!this.db) throw new Error('Database not initialized');
-
-        // Check if transaction is already active to prevent "cannot start a transaction within a transaction"
-        const isTransactionActive = await this.db.isTransactionActive();
-        if (isTransactionActive) {
-            console.warn('Transaction is already active. Skipping beginTransaction.');
-            return;
-        }
-
-        await this.db.execute('BEGIN TRANSACTION');
+        await this.db.beginTransaction();
+        this.started = true;
     }
 
     async commitTransaction(): Promise<void> {
         if (!this.db) throw new Error('Database not initialized');
-        try {
-            await this.db.execute('COMMIT');
-        } catch (error: any) {
-            // Ignore if no transaction is active (e.g. if we skipped begin)
-            if (error.message && error.message.includes('no transaction is active')) {
-                console.warn('No transaction to commit.');
-                return;
-            }
-            throw error;
-        }
+        await this.db.commitTransaction();
+        this.started = false;
     }
 
+    /** N'annule que la transaction ouverte ici. */
     async rollbackTransaction(): Promise<void> {
-        if (!this.db) return;
+        if (!this.db || !this.started) return;
+        this.started = false;
         try {
-            await this.db.execute('ROLLBACK');
+            await this.db.rollbackTransaction();
         } catch (e: any) {
             console.warn('Failed to rollback transaction:', e.message);
         }

@@ -478,10 +478,13 @@ export class AuthService {
           await this.log.log('Backup file found, restoring database...');
 
           // Restaurer la base de données depuis le backup
-          await this.dbService.restoreFromBackup(backupFilePath);
+          const result = await this.dbService.restoreFromBackup(backupFilePath);
+          const outcome = result.success
+            ? 'Database restored successfully from backup'
+            : `Database restore cancelled: ${result.errors[0]?.error}`;
 
-          console.log('Database restored successfully from backup');
-          await this.log.log('Database restored successfully from backup');
+          console.log(outcome);
+          await this.log.log(outcome);
         } else {
           console.warn('No backup file found, continuing with empty database');
           await this.log.log('No backup file found, continuing with empty database');

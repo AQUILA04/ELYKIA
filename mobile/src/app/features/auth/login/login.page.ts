@@ -234,7 +234,7 @@ export class LoginPage implements OnInit, OnDestroy, ViewWillEnter {
 
               const message = result.success
                 ? `Restauration terminée.\nSuccès: ${result.successfulStatements}\nErreurs: ${result.failedStatements}`
-                : `Restauration terminée avec des erreurs.\nSuccès: ${result.successfulStatements}\nErreurs: ${result.failedStatements}`;
+                : `Restauration annulée : aucune donnée n'a été modifiée.`;
 
               const color = result.success ? 'success' : 'warning';
 

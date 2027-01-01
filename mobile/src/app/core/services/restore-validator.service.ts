@@ -53,7 +53,6 @@ export class RestoreValidator {
     let inStringLiteral = false;
     let stringDelimiter = '';
     let inComment = false;
-    let escapeNext = false;
 
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i];
@@ -61,7 +60,7 @@ export class RestoreValidator {
       currentLineNumber = i + 1;
 
       // Skip empty lines
-      if (!trimmedLine) {
+      if (!trimmedLine && !inStringLiteral) {
         if (currentStatement.trim()) {
           currentStatement += '\n';
         }
@@ -74,7 +73,8 @@ export class RestoreValidator {
       }
 
       // Handle multi-line comments
-      if (trimmedLine.includes('/*') && !inStringLiteral) {
+      // En début de ligne seulement : « /* » dans une valeur n'est pas un commentaire.
+      if (trimmedLine.startsWith('/*') && !inStringLiteral) {
         inComment = true;
       }
       if (inComment) {
@@ -94,19 +94,6 @@ export class RestoreValidator {
       for (let j = 0; j < line.length; j++) {
         const char = line[j];
         const nextChar = j < line.length - 1 ? line[j + 1] : '';
-
-        // Handle escape sequences
-        if (escapeNext) {
-          processedLine += char;
-          escapeNext = false;
-          continue;
-        }
-
-        if (char === '\\' && inStringLiteral) {
-          processedLine += char;
-          escapeNext = true;
-          continue;
-        }
 
         // Handle string literal detection
         if (!inStringLiteral && (char === "'" || char === '"')) {
@@ -132,8 +119,8 @@ export class RestoreValidator {
 
       currentStatement += processedLine + '\n';
 
-      // Detect end of statement (semicolon outside of string literals)
-      if (!inStringLiteral && this.endsWithSemicolonOutsideString(processedLine)) {
+      // Fin d'instruction : « ; » en fin de ligne, hors d'une valeur (même ouverte sur une ligne précédente).
+      if (!inStringLiteral && processedLine.trim().endsWith(';')) {
         const statement = this.createSqlStatement(
           currentStatement.trim(),
           statementStartLine,
@@ -195,70 +182,6 @@ export class RestoreValidator {
     }
 
     return true;
-  }
-
-  /**
-   * Checks if a line ends with a semicolon (outside of string literals)
-   */
-  private endsWithSemicolon(line: string): boolean {
-    const trimmed = line.trim();
-    if (!trimmed.endsWith(';')) {
-      return false;
-    }
-
-    // Simple check: count quotes to see if we're likely inside a string
-    const singleQuotes = (line.match(/'/g) || []).length;
-    const doubleQuotes = (line.match(/"/g) || []).length;
-    
-    // If odd number of quotes, we might be inside a string literal
-    // This is a simplified check - the character-by-character parsing above is more accurate
-    return (singleQuotes % 2 === 0) && (doubleQuotes % 2 === 0);
-  }
-
-  /**
-   * Enhanced method to check if a line ends with a semicolon outside of string literals
-   */
-  private endsWithSemicolonOutsideString(line: string): boolean {
-    const trimmed = line.trim();
-    if (!trimmed.endsWith(';')) {
-      return false;
-    }
-
-    // More robust check: parse character by character to find the last semicolon
-    let inStringLiteral = false;
-    let stringDelimiter = '';
-    let escapeNext = false;
-
-    for (let i = 0; i < line.length; i++) {
-      const char = line[i];
-      const nextChar = i < line.length - 1 ? line[i + 1] : '';
-
-      if (escapeNext) {
-        escapeNext = false;
-        continue;
-      }
-
-      if (char === '\\' && inStringLiteral) {
-        escapeNext = true;
-        continue;
-      }
-
-      if (!inStringLiteral && (char === "'" || char === '"')) {
-        inStringLiteral = true;
-        stringDelimiter = char;
-      } else if (inStringLiteral && char === stringDelimiter) {
-        // Check for doubled quotes (SQL escape mechanism)
-        if (nextChar === stringDelimiter) {
-          i++; // Skip the next character
-        } else {
-          inStringLiteral = false;
-          stringDelimiter = '';
-        }
-      }
-    }
-
-    // The semicolon at the end is only valid if we're not inside a string literal
-    return !inStringLiteral;
   }
 
   /**

@@ -247,8 +247,12 @@ export class MorePage implements OnInit, OnDestroy {
             const latestBackup = await this.databaseService.findLatestBackupFile();
             if (latestBackup) {
               try {
-                await this.databaseService.restoreFromBackup(latestBackup);
-                this.presentToast('Restauration terminée avec succès.', 'success', 'top');
+                const result = await this.databaseService.restoreFromBackup(latestBackup);
+                if (result.success) {
+                  this.presentToast('Restauration terminée avec succès.', 'success', 'top');
+                } else {
+                  this.presentToast('Restauration annulée : aucune donnée n\'a été modifiée.', 'danger', 'top');
+                }
               } catch (error) {
                 this.presentToast('Erreur lors de la restauration.', 'danger', 'top');
                 console.error('Error restoring backup:', error);

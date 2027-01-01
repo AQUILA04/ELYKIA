@@ -181,58 +181,6 @@ export class OrderRepository extends BaseRepository<Order, string> {
     }
 
     /**
-     * Save order items to local database
-     * Clears existing items and inserts new ones
-     * @param items List of items to save
-     */
-    async saveOrderItems(items: any[]): Promise<void> {
-        if (!this.databaseService['db']) {
-            throw new Error('Database not initialized.');
-        }
-
-        if (!items || items.length === 0) {
-            console.log('No order items to save.');
-            return;
-        }
-
-        try {
-            await this.databaseService.execute('BEGIN TRANSACTION;');
-
-            // Clear existing items first
-            await this.databaseService.execute('DELETE FROM order_items');
-
-            const sql = `
-          INSERT INTO order_items (
-            id, orderId, articleId, quantity, unitPrice, totalPrice, articleName, substitutedFromArticleId
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-        `;
-
-            const itemsToInsert: capSQLiteSet[] = items.map(item => ({
-                statement: sql,
-                values: [
-                    item.id,
-                    item.orderId,
-                    item.articleId,
-                    item.quantity,
-                    item.unitPrice,
-                    item.totalPrice,
-                    item.articleName || null,
-                    item.substitutedFromArticleId ?? null
-                ]
-            }));
-
-            await this.databaseService.executeSet(itemsToInsert);
-
-            await this.databaseService.execute('COMMIT;');
-            console.log(`Successfully saved ${items.length} order items.`);
-        } catch (error) {
-            console.error('Failed to save order items in repository.', error);
-            await this.databaseService.execute('ROLLBACK;');
-            throw error;
-        }
-    }
-
-    /**
      * Delete an order and its items
      * @param orderId ID of the order to delete
      */

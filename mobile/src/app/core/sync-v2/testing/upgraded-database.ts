@@ -10,8 +10,12 @@ import { openNodeSqlite } from './node-sqlite-connection';
 /** La base construite par l'application sur un SQLite réel : neuve, ou mise à jour depuis un dump. */
 const log = { log: vi.fn(), error: vi.fn() } as any;
 
-export async function initialise(platform: 'web' | 'android', before?: string) {
-  const { db, connection } = openNodeSqlite();
+export async function initialise(
+  platform: 'web' | 'android',
+  before?: string,
+  sqlite?: Parameters<typeof openNodeSqlite>[0]
+) {
+  const { db, connection } = openNodeSqlite(sqlite);
   if (before) {
     db.exec(before);
     db.exec('PRAGMA user_version = 46');
