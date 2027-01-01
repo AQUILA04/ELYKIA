@@ -8,7 +8,7 @@ Arrêt au **2026-12-29** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de
 
 ## Travail en cours
 
-- **Déploiement de recette (2027-01-01)** : `deploy-migration-v4-test.yml` construit tout depuis `migration-v4` (serveur, web, espace client web, APK de test). `migration-v4` reste à créer depuis `migration-develop`, avec l'accord de l'utilisateur. Réalignement `V063` de la base TEST : voir `docs/deployment-guide.md`.
+- **Déploiement de recette (2027-01-01)** : `deploy-migration-v4-test.yml` construit tout depuis `migration-v4` (serveur, web, espace client web, APK de test). `migration-v4` reste à créer depuis `migration-develop`, avec l'accord de l'utilisateur. TEST et PROD ont le `V063` de `main` : ne jamais modifier les migrations déjà présentes sur `main`. Répétition du 2027-01-01 : base au niveau `main` → 164 migrations et démarrage, à condition que `pre-deploy.sh` génère la clé de signature OAuth2 (données d'essai, pas une copie réelle).
 
 - **Suivi des commandes espace client (2027-01-01, Backend `2.66.0`, Espace client `0.29.0`)** : liste et suivi (`CustomerOrderService`, pages `orders`), décidé avant la recette. Ceci remplace le « à décider » sur le suivi ci-dessous ; le catalogue fermé au compte en attente reste à décider.
 - **Mobile multi-session tontine (2027-01-01, Mobile `3.21.1`)** : session choisie conservée (`TontineService.selectSession`, clé `elykia.tontine.selectedSession`), fusion des doublons uid / identifiant serveur (`mergeDuplicateTontineSessions`), parcours `09-tontine-multi-session.spec.ts`. Le tri `getTontineSession()` (annuelle) reste celui de la synchro historique.
