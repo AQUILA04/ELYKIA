@@ -384,6 +384,25 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ## Mobile
 
+### [3.21.2] - 2027-01-01
+
+#### Corrigé
+- Restauration d’une sauvegarde : elle n’était protégée par aucune transaction (`isTransactionActive()` rend `{ result }`, toujours « vrai », donc `BEGIN` était sauté). Chaque instruction était validée seule et les clés étrangères restaient actives : la restauration s’arrêtait sur un parent encore référencé et un échec laissait la base à moitié effacée. Tout tient désormais dans une seule transaction (contrôle et saisies RM non envoyées compris) ; les autres écritures attendent la fin.
+- Lecture d’une sauvegarde : une valeur contenant `/*`, une barre oblique inverse ou un retour à la ligne suivi de `--` ne fait plus disparaître de lignes.
+- Écrans **Plus** et connexion : une restauration annulée n’est plus annoncée comme réussie.
+
+#### Supprimé
+- `OrderRepository.saveOrderItems`, sans appelant.
+
+### [3.21.1] - 2027-01-01
+
+#### Corrigé
+- **Tontine, plusieurs sessions —** la session choisie reste courante (elle revenait à l'annuelle dès qu'une fiche était ouverte, et l'inscription suivante partait dans la mauvaise session).
+- **Tontine, plusieurs sessions —** chaque session n'apparaît plus qu'une fois dans la liste ; l'une des deux copies n'avait aucun membre.
+- Le solde d'un membre se calcule avec les dates de sa session ; le rapport du jour reprend les inscriptions de toutes les sessions.
+- Le statut d'un membre s'affiche « En cours » au lieu de « SESSION_INPROGRESS ».
+- **Ma rémunération —** les gains, bulletins et barèmes ne s'enregistraient jamais sur le téléphone (erreur de transaction à chaque synchronisation).
+
 ### [3.21.0] - 2026-12-31
 
 #### Ajouté

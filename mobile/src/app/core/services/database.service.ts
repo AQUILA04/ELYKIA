@@ -26,7 +26,7 @@ import { hasPersistableTontineDeliveryId } from '../utils/tontine-delivery-statu
 import { SYNCED_LOCAL_TABLES, syncV2SqliteDdl } from '../sync-v2/sync-v2-sqlite.schema';
 import { buildGuardedUpsert } from '../sync-v2/guarded-upsert.util';
 import { MOBILE_ACTIVITY_QUEUE_DDL } from '../telemetry/mobile-activity-queue.repository';
-import { serializeWrites } from './serialize-writes.util';
+import { serializeWrites, writeExclusively } from './serialize-writes.util';
 @Injectable({
   providedIn: 'root'
 })
@@ -2626,8 +2626,35 @@ export class DatabaseService {
    * ==========================================
    */
 
+  /**
+   * La synchro range une session sous son uid, le chargement direct sous son identifiant serveur :
+   * sans fusion, elle apparaît deux fois et l'une des deux copies n'a aucun membre.
+   */
+  private async mergeDuplicateTontineSessions(): Promise<void> {
+    if (!this.db) return;
+    const pairs = await this.db.query(`
+      SELECT copy.id AS copyId, synced.id AS syncedId
+      FROM tontine_sessions copy
+      JOIN tontine_sessions synced ON CAST(synced.serverId AS TEXT) = copy.id AND synced.id <> copy.id
+    `);
+    // Sans transaction : cette lecture peut tomber pendant une synchro, et SQLite n'en imbrique pas.
+    // Les membres d'abord, la copie ensuite : interrompue, la fusion reprend à la lecture suivante.
+    for (const { copyId, syncedId } of pairs.values ?? []) {
+      for (const table of ['tontine_members', 'tontine_packs', 'tontine_stocks']) {
+        await this.db.run(`UPDATE ${table} SET tontineSessionId = ? WHERE tontineSessionId = ?`, [syncedId, copyId], false);
+      }
+      await this.db.run('DELETE FROM tontine_sessions WHERE id = ?', [copyId], false);
+    }
+  }
+
   async saveTontineSession(session: any): Promise<void> {
     if (!this.db) throw new Error('Database not initialized.');
+    // Déjà reçue par la synchro : on met à jour sa ligne au lieu d'en créer une seconde.
+    const synced = await this.db.query(
+      'SELECT id FROM tontine_sessions WHERE serverId = ? AND id <> ? LIMIT 1',
+      [session.id, String(session.id)]
+    );
+    const localId = synced.values?.[0]?.id ?? String(session.id);
     const stmt = buildGuardedUpsert({
       table: 'tontine_sessions',
       pkColumn: 'id',
@@ -2637,17 +2664,20 @@ export class DatabaseService {
         'isSync', 'syncDate', 'serverSeq', 'syncState', 'deletedAt'
       ],
       values: [
-        String(session.id), session.year, session.name ?? null, session.code ?? null, session.kind ?? null,
+        localId, session.year, session.name ?? null, session.code ?? null, session.kind ?? null,
         session.startDate, session.endDate, session.status,
         session.memberCount ?? 0, session.totalCollected ?? 0, session.societyShareAdjustmentMode || 'DISABLED',
         1, new Date().toISOString(), session.serverSeq ?? 0, 'SYNCED', null
       ]
     });
-    await this.db.executeSet([stmt]);
+    // Les sessions arrivent ensemble : une transaction par session se heurterait à la précédente.
+    await this.db.run(stmt.statement!, stmt.values, false);
+    await this.mergeDuplicateTontineSessions();
   }
 
   async getTontineSession(): Promise<any> {
     if (!this.db) throw new Error('Database not initialized.');
+    await this.mergeDuplicateTontineSessions();
     const result = await this.db.query(`
       SELECT * FROM tontine_sessions
       ORDER BY CASE WHEN kind = 'ANNUAL' AND year = CAST(strftime('%Y','now') AS INTEGER) THEN 0 ELSE 1 END,
@@ -2660,6 +2690,7 @@ export class DatabaseService {
 
   async listTontineSessions(): Promise<any[]> {
     if (!this.db) throw new Error('Database not initialized.');
+    await this.mergeDuplicateTontineSessions();
     const result = await this.db.query(`
       SELECT * FROM tontine_sessions
       WHERE status IN ('ACTIVE', 'CLOSED')
@@ -3109,52 +3140,49 @@ export class DatabaseService {
       const unsyncedRmOps = await this.captureUnsyncedRmOps();
       await this.snapshotBeforeRestore();
 
-      // Phase 2: Execute in transaction with monitoring
-      await transactionManager.beginTransaction();
+      // Phase 2 : tout (suppressions, insertions, contrôle, saisies RM) dans une seule transaction.
+      const integrityCheck = await writeExclusively(this.db, async writes => {
+        try {
+          // Le script vide puis remplit table par table : aucun ordre ne satisfait les clés étrangères.
+          // Le PRAGMA est sans effet dans une transaction : on le pose avant, et on le rétablit après.
+          await writes.execute('PRAGMA foreign_keys = OFF;', false);
+          await transactionManager.beginTransaction();
 
-      // Désactiver temporairement les contraintes de clés étrangères pendant la restauration.
-      // Indispensable : le script SQL effectue DELETE+INSERT table par table dans un ordre qui ne peut
-      // pas satisfaire simultanément les contraintes parent→enfant et enfant→parent.
-      // Les FK sont réactivées dans le bloc finally pour garantir leur remise en place même en cas d'erreur.
-      await this.db!.execute('PRAGMA foreign_keys = OFF;');
+          await this.executeStatementsWithProgress(statements, monitor, writes);
 
-      try {
-        await this.executeStatementsWithProgress(statements, monitor);
+          // Phase 3: Validate integrity before commit
+          const check = await integrityValidator.validateIntegrity(expectedCounts);
+          if (!check.isValid) {
+            throw new RestoreException('CRITICAL', '', 'Integrity check failed: ' + check.summary);
+          }
 
-        // Phase 3: Validate integrity before commit
-        const integrityCheck = await integrityValidator.validateIntegrity(expectedCounts);
-
-        if (integrityCheck.isValid) {
+          await this.insertRmOps(unsyncedRmOps, (sql, values) => writes.run(sql, values, false));
           await transactionManager.commitTransaction();
           console.log('✅ Transaction committed successfully');
-        } else {
-          console.warn('⚠️ Integrity check failed:', integrityCheck.summary);
-          // Decided policy: Commit anyway if only counts mismatch? Or strictly rollback?
-          // Given the requirement "gerer bien des erreur", safety is key.
+          return check;
+        } catch (error) {
           await transactionManager.rollbackTransaction();
-          throw new RestoreException('CRITICAL', '', 'Integrity check failed: ' + integrityCheck.summary);
+          throw error;
+        } finally {
+          try {
+            await writes.execute('PRAGMA foreign_keys = ON;', false);
+          } catch (pragmaError) {
+            console.warn('⚠️ Failed to re-enable foreign keys after restore:', pragmaError);
+          }
         }
+      });
 
-        await this.reinjectUnsyncedRmOps(unsyncedRmOps);
+      const duration = Date.now() - startTime;
+      const result = monitor.generateReport();
+      result.duration = duration;
+      result.integrityCheck = integrityCheck;
 
-        const duration = Date.now() - startTime;
-        const result = monitor.generateReport();
-        result.duration = duration;
-        result.integrityCheck = integrityCheck;
+      console.log(`🎉 Restoration completed in ${duration}ms: ${result.successfulStatements}/${result.totalStatements} successful`);
+      await notifyRmDataRestored();
 
-        console.log(`🎉 Restoration completed in ${duration}ms: ${result.successfulStatements}/${result.totalStatements} successful`);
-        await notifyRmDataRestored();
-
-        return result;
-
-      } catch (innerError: any) {
-        // Capture inner execution errors
-        if (innerError instanceof RestoreException) throw innerError;
-        throw new RestoreException('CRITICAL', '', innerError.message || 'Error executing statements');
-      }
+      return result;
 
     } catch (error: any) {
-      await transactionManager.rollbackTransaction();
       console.error('❌ Restoration failed:', error);
 
       const duration = Date.now() - startTime;
@@ -3164,21 +3192,14 @@ export class DatabaseService {
 
       return {
         success: false,
-        totalStatements: monitor ? monitor.generateReport().totalStatements : 0,
-        successfulStatements: monitor ? monitor.generateReport().successfulStatements : 0,
-        failedStatements: monitor ? monitor.generateReport().failedStatements + 1 : 1,
+        totalStatements: monitor.generateReport().totalStatements,
+        successfulStatements: 0,
+        failedStatements: monitor.generateReport().failedStatements + 1,
         errors: [restoreError],
         duration: duration,
         tablesRestored: [],
         integrityCheck: { isValid: false, results: [], summary: 'Restoration failed' }
       };
-    } finally {
-      // Réactiver les contraintes de clés étrangères dans tous les cas (succès, erreur, rollback).
-      try {
-        await this.db!.execute('PRAGMA foreign_keys = ON;');
-      } catch (pragmaError) {
-        console.warn('⚠️ Failed to re-enable foreign keys after restore:', pragmaError);
-      }
     }
   }
 
@@ -3189,7 +3210,11 @@ export class DatabaseService {
 
   /** Replace des saisies RM (instantané) dans les files puis recharge celles-ci en mémoire. */
   async importRmOpRows(rows: RmOfflineOpRow[]): Promise<void> {
-    await this.reinjectUnsyncedRmOps(planRmOpsReinjection(rows));
+    try {
+      await this.insertRmOps(planRmOpsReinjection(rows), (sql, values) => this.db!.run(sql, values));
+    } catch (error) {
+      console.error('Réinjection des saisies RM impossible:', error);
+    }
     await notifyRmDataRestored();
   }
 
@@ -3206,26 +3231,21 @@ export class DatabaseService {
     }
   }
 
-  /** Replace les saisies non envoyées capturées avant la restauration (la version courante l'emporte). */
-  private async reinjectUnsyncedRmOps(rows: RmOfflineOpRow[]): Promise<void> {
-    if (!rows.length) {
-      return;
-    }
-    try {
-      for (const row of rows) {
-        await this.db!.run(
-          'DELETE FROM rm_offline_ops WHERE queue_key = ? AND local_id = ?',
-          [row.queue_key, row.local_id]
-        );
-        await this.db!.run(
-          `INSERT INTO rm_offline_ops (queue_key, local_id, payload, is_sync, sync_error_id, position)
+  /** Replace les saisies non envoyées dans les files (la version donnée l'emporte). */
+  private async insertRmOps(rows: RmOfflineOpRow[], run: (sql: string, values: any[]) => Promise<unknown>): Promise<void> {
+    for (const row of rows) {
+      await run(
+        'DELETE FROM rm_offline_ops WHERE queue_key = ? AND local_id = ?',
+        [row.queue_key, row.local_id]
+      );
+      await run(
+        `INSERT INTO rm_offline_ops (queue_key, local_id, payload, is_sync, sync_error_id, position)
            VALUES (?, ?, ?, 0, ?, (SELECT COALESCE(MAX(position), -1) + 1 FROM rm_offline_ops WHERE queue_key = ?))`,
-          [row.queue_key, row.local_id, row.payload, row.sync_error_id ?? null, row.queue_key]
-        );
-      }
-      console.log(`${rows.length} saisie(s) RM non envoyée(s) conservée(s) après restauration`);
-    } catch (error) {
-      console.error('Réinjection des saisies RM après restauration impossible:', error);
+        [row.queue_key, row.local_id, row.payload, row.sync_error_id ?? null, row.queue_key]
+      );
+    }
+    if (rows.length) {
+      console.log(`${rows.length} saisie(s) RM non envoyée(s) replacée(s)`);
     }
   }
 
@@ -3284,40 +3304,28 @@ export class DatabaseService {
   }
 
   /**
-   * Helper to execute parsed statements
+   * Helper to execute parsed statements. La première erreur annule tout : une ligne manquante
+   * ferait échouer le contrôle, et certaines erreurs (disque plein) ferment la transaction.
    */
-  private async executeStatementsWithProgress(statements: SqlStatement[], monitor: RestoreMonitor): Promise<void> {
-    let errorCount = 0;
-
+  private async executeStatementsWithProgress(
+    statements: SqlStatement[],
+    monitor: RestoreMonitor,
+    writes: SQLiteDBConnection
+  ): Promise<void> {
     for (let i = 0; i < statements.length; i++) {
       const statement = statements[i];
 
       try {
-        await this.db!.run(statement.content);
-        monitor.updateProgress(i + 1, errorCount, statement.table);
+        await writes.run(statement.content, [], false);
+        monitor.updateProgress(i + 1, 0, statement.table);
 
         if (i > 0 && i % 100 === 0) {
           console.log(`📈 Progress: ${i + 1}/${statements.length} statements processed`);
         }
 
       } catch (error: any) {
-        const severity = this.classifyError(error);
-        const restoreError: RestoreError = {
-          type: severity,
-          statement: statement.content,
-          error: error.message || 'Unknown DB error',
-          table: statement.table,
-          lineNumber: statement.lineNumber
-        };
-
-        monitor.recordError(restoreError);
-
-        if (severity === 'CRITICAL') {
-          throw new RestoreException(severity, statement.content, error.message, statement.table, statement.lineNumber);
-        }
-
-        errorCount++;
-        console.warn(`⚠️ Non-critical error in statement ${i + 1} (${statement.table}):`, error.message);
+        const message = error.message || 'Unknown DB error';
+        throw new RestoreException('CRITICAL', statement.content, message, statement.table, statement.lineNumber);
       }
     }
   }
@@ -3359,30 +3367,6 @@ export class DatabaseService {
       console.error('❌ Error in manual restoration flow:', error);
       throw error;
     }
-  }
-
-  private classifyError(error: any): 'CRITICAL' | 'WARNING' | 'INFO' {
-    const errorMessage = (error.message || '').toLowerCase();
-
-    // Define error patterns
-    if (errorMessage.includes('syntax error') || errorMessage.includes('no such table')) {
-      return 'CRITICAL';
-    }
-
-    if (errorMessage.includes('unique constraint failed')) {
-      // Often acceptable in restoration if we are overwriting/merging
-      return 'WARNING';
-    }
-
-    if (errorMessage.includes('foreign key constraint failed')) {
-      return 'CRITICAL';
-    }
-
-    if (errorMessage.includes('database is locked')) {
-      return 'CRITICAL';
-    }
-
-    return 'WARNING';
   }
 
   private calculateExpectedCounts(statements: SqlStatement[]): TableCounts {

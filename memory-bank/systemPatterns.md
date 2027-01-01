@@ -119,3 +119,7 @@ Le catalogue narratif (incomplet face au schéma réel) est `docs/data-models-ba
 - Reçu ou facture (ticket ou PDF) : code d’authenticité `ELY-XXXX-XXXX`, persisté, vérifiable. Règle `receipt-authenticity`. Référence : reçu de commande tontine.
 - UI admin liste : skill `frontend-ui-style`. UI mobile stock : skill `elykia-stock-components-build`.
 - Plans `.cursor/plans/` inclus dans les commits.
+
+## Transactions SQLite (mobile)
+
+Le plugin ouvre une transaction autour de chaque `execute` / `run` / `executeSet`. Pour en grouper plusieurs : `writeExclusively` (`serialize-writes.util.ts`), `beginTransaction()` de l’API, puis `transaction=false` sur chaque écriture. Jamais `execute('BEGIN')`. `PRAGMA foreign_keys` est sans effet dans une transaction. `isTransactionActive()` rend `{ result }`, pas un booléen.

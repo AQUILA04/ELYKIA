@@ -63,5 +63,22 @@ describe('Saisies en attente lors de la mise à jour depuis la production (v46)'
 
     expect(session?.id).toBe('a-annuelle');
   });
-});
 
+  it('ne garde qu’une session quand la synchro et le chargement direct l’ont chacun enregistrée', async () => {
+    const { database } = await initialise('android', SCHEMA_V46);
+    await database.execute(`INSERT INTO tontine_sessions (id, serverId, year, name, kind, status) VALUES
+      ('uid-7', 7, 2099, 'Rentrée', 'EXTRA', 'ACTIVE'), ('7', NULL, 2099, 'Rentrée', 'EXTRA', 'ACTIVE')`);
+    await database.execute(`INSERT INTO tontine_members (id, tontineSessionId) VALUES ('m-ancien', '7')`);
+
+    const sessions = await database.listTontineSessions();
+
+    expect(sessions.filter(s => s.year === 2099).map(s => s.id)).toEqual(['uid-7']);
+    const member = await database.query(`SELECT tontineSessionId FROM tontine_members WHERE id = 'm-ancien'`);
+    expect(member.values?.[0].tontineSessionId).toBe('uid-7');
+
+    await database.saveTontineSession({ id: 7, year: 2099, name: 'Rentrée', kind: 'EXTRA', status: 'CLOSED' });
+
+    const after = await database.listTontineSessions();
+    expect(after.filter(s => s.year === 2099).map(s => [s.id, s.status])).toEqual([['uid-7', 'CLOSED']]);
+  });
+});

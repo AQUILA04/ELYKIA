@@ -44,6 +44,9 @@ import { SyncOptions } from '../models/tontine-sync.models';
  * - Journalisation complète des opérations
  */
 
+/** Session de tontine choisie sur ce téléphone, quand ce n'est pas l'annuelle en cours. */
+const SELECTED_SESSION_KEY = 'elykia.tontine.selectedSession';
+
 @Injectable({
     providedIn: 'root'
 })
@@ -674,7 +677,43 @@ export class TontineService {
      * Get session from local DB
      */
     getSession(): Observable<any> {
-        return from(this.dbService.getTontineSession());
+        return from(this.resolveSession());
+    }
+
+    /** Garde la session choisie par le commercial : les écrans y reviennent au lieu de l'annuelle. */
+    selectSession(session: { id: string | number; kind?: string | null; year?: number | string | null }): void {
+        const isCurrentAnnual = session.kind === 'ANNUAL' && Number(session.year) === new Date().getFullYear();
+        if (isCurrentAnnual) {
+            // Rien à retenir : l'annuelle de l'année est le choix par défaut, y compris l'an prochain.
+            localStorage.removeItem(SELECTED_SESSION_KEY);
+        } else {
+            localStorage.setItem(SELECTED_SESSION_KEY, String(session.id));
+        }
+    }
+
+    /** La fiche d'un membre d'une autre session rend cette session courante. */
+    async selectSessionOfMember(member: { tontineSessionId?: string | null }): Promise<any | null> {
+        const current = await this.resolveSession();
+        if (!member.tontineSessionId || String(current?.id) === String(member.tontineSessionId)) {
+            return null;
+        }
+        const own = (await this.dbService.listTontineSessions())
+            .find(session => String(session.id) === String(member.tontineSessionId));
+        if (own) {
+            this.selectSession(own);
+        }
+        return own ?? null;
+    }
+
+    private async resolveSession(): Promise<any> {
+        const selected = localStorage.getItem(SELECTED_SESSION_KEY);
+        if (selected) {
+            const found = (await this.dbService.listTontineSessions()).find(session => String(session.id) === selected);
+            if (found) {
+                return found;
+            }
+        }
+        return this.dbService.getTontineSession();
     }
 
     listLocalSessions(): Promise<any[]> {

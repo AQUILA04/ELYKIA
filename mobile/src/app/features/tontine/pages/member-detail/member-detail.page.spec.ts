@@ -74,7 +74,7 @@ describe('MemberDetailPage delivery menu', () => {
       {} as any,
       loadingCtrl as any,
       { select: () => of({ id: 'sess', year: 2026 }), dispatch: vi.fn() } as any,
-      { getSession: () => of(null), refreshSessionFromServerIfOnline: () => Promise.resolve(), refreshMemberFromServerIfOnline: () => Promise.resolve(false) } as any,
+      { getSession: () => of(null), selectSessionOfMember: () => Promise.resolve(null), refreshSessionFromServerIfOnline: () => Promise.resolve(), refreshMemberFromServerIfOnline: () => Promise.resolve(false) } as any,
       {
         findAll: vi.fn().mockResolvedValue(options?.members ?? [{
           id: routeId,
