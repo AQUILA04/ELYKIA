@@ -384,6 +384,11 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ## Mobile
 
+### [3.21.3] - 2027-01-01
+
+#### Corrigé
+- Mise à jour d’un téléphone en production (v46) : `PRAGMA foreign_keys = OFF` était posé dans une transaction, donc sans effet. La conversion des identifiants échouait sur `FOREIGN KEY constraint failed` dès qu’une ligne en référençait une autre. Il est désormais posé et rétabli hors transaction (migrations v29 et v53).
+
 ### [3.21.2] - 2027-01-01
 
 #### Corrigé

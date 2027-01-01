@@ -896,7 +896,7 @@ case 75:
   private async migrateToV29(db: SQLiteDBConnection): Promise<void> {
     try {
       this.log.log('Running migration to v29: rebuild client_reliquats without FK(clientId)...');
-      await db.execute('PRAGMA foreign_keys = OFF;');
+      await db.execute('PRAGMA foreign_keys = OFF;', false);
       await db.execute(`
         CREATE TABLE IF NOT EXISTS client_reliquats_v29 (
             id TEXT PRIMARY KEY,
@@ -921,11 +921,11 @@ case 75:
       await db.execute('ALTER TABLE client_reliquats_v29 RENAME TO client_reliquats;');
       await db.execute('CREATE INDEX IF NOT EXISTS idx_client_reliquats_clientId ON client_reliquats(clientId);');
       await db.execute('CREATE INDEX IF NOT EXISTS idx_client_reliquats_commercialId ON client_reliquats(commercialId);');
-      await db.execute('PRAGMA foreign_keys = ON;');
+      await db.execute('PRAGMA foreign_keys = ON;', false);
       this.log.log('Migration to v29 successful.');
     } catch (error: any) {
       try {
-        await db.execute('PRAGMA foreign_keys = ON;');
+        await db.execute('PRAGMA foreign_keys = ON;', false);
       } catch {
         // ignore
       }

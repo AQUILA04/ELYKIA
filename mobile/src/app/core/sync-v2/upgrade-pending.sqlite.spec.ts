@@ -41,6 +41,16 @@ describe('Saisies en attente lors de la mise à jour depuis la production (v46)'
     expect(media.map(m => m.localFilePath).sort()).toEqual([PHOTO.updated, PHOTO.card, PHOTO.profil].sort());
   });
 
+  it('ne laisse aucune référence cassée, clés étrangères rétablies', async () => {
+    const phone = pendingPhone({ client: 7, distribution: 9, article: 3, session: 1, member: 4 });
+    // Le jeu d'essai ne crée pas la session à laquelle le membre est inscrit.
+    const session = `INSERT INTO tontine_sessions (id, year) VALUES ('1', 2026);`;
+    const { db } = await initialise('android', SCHEMA_V46 + phone + session);
+
+    expect(db.prepare('PRAGMA foreign_key_check').all()).toEqual([]);
+    expect(db.prepare('PRAGMA foreign_keys').get().foreign_keys).toBe(1);
+  });
+
   it('retire de la file un encaissement supprimé avant d’être envoyé', async () => {
     const phone = pendingPhone({ client: 7, distribution: 9, article: 3, session: 1, member: 4 });
     const { database } = await initialise('android', SCHEMA_V46 + phone);
