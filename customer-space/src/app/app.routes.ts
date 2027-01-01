@@ -102,6 +102,11 @@ export const routes: Routes = [
       import('./features/order-confirmation/order-confirmation.page').then(m => m.OrderConfirmationPage),
   },
   {
+    path: 'orders',
+    canActivate: [CustomerAuthGuard],
+    loadComponent: () => import('./features/orders/orders.page').then(m => m.OrdersPage),
+  },
+  {
     path: 'orders/:id',
     canActivate: [CustomerAuthGuard],
     loadComponent: () =>

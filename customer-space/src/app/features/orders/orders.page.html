@@ -1,0 +1,42 @@
+<ng-template #body>
+  <div class="elyk-skeleton-card" *ngIf="isLoading"></div>
+
+  <div class="order-card" *ngIf="!isLoading && errorMessage" data-testid="e2e-orders-error">
+    <p class="order-muted">{{ errorMessage }}</p>
+    <ion-button expand="block" class="elyk-btn-gold" (click)="load()">Réessayer</ion-button>
+  </div>
+
+  <ng-container *ngIf="!isLoading && !errorMessage">
+    <a class="order-card" *ngFor="let o of orders" [routerLink]="['/orders', o.id]" [attr.data-testid]="'e2e-order-row-' + o.id">
+      <div class="order-card__top">
+        <strong>{{ o.reference }}</strong>
+        <span class="elyk-chip" [ngClass]="status(o.status).chip">{{ status(o.status).label }}</span>
+      </div>
+      <p class="order-muted">{{ o.createdAt | date:'dd/MM/yyyy' }} · {{ o.articleCount }} article{{ o.articleCount > 1 ? 's' : '' }}</p>
+      <p class="order-amount">{{ o.totalAmount | number:'1.0-0' }} FCFA</p>
+    </a>
+
+    <div class="order-card" *ngIf="orders.length === 0" data-testid="e2e-orders-empty">
+      <p class="order-muted">Vous n'avez pas encore de commande.</p>
+      <ion-button expand="block" class="elyk-btn-gold" routerLink="/catalog">Voir le catalogue</ion-button>
+    </div>
+  </ng-container>
+</ng-template>
+
+<app-elyk-desktop-page
+  *ngIf="layout.isDesktop(); else mobileView"
+  title="Mes commandes"
+  subtitle="Suivez vos commandes jusqu'à la livraison."
+  data-testid="e2e-orders-desktop">
+  <ng-container *ngTemplateOutlet="body"></ng-container>
+</app-elyk-desktop-page>
+
+<ng-template #mobileView>
+  <ion-content class="orders-page" data-testid="e2e-orders-page">
+    <app-mobile-header [showBack]="true" [showSearch]="false" title="Mes commandes" (back)="goBack()"></app-mobile-header>
+    <div class="orders-body">
+      <ng-container *ngTemplateOutlet="body"></ng-container>
+    </div>
+  </ion-content>
+  <app-customer-tab-bar></app-customer-tab-bar>
+</ng-template>

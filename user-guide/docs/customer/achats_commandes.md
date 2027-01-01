@@ -54,6 +54,15 @@ Si aucun frais de retrait n’est prévu pour votre mise, le paiement direct n�
 4. Appuyez sur **Ajouter**, puis ouvrez le panier (icône panier en haut du catalogue).
 5. Sur **Mon panier**, ajustez les quantités, consultez le **résumé de la commande** et son total, puis appuyez sur **Passer la commande**. Lorsque le panier propose un type de crédit, choisissez **Personnel**, **Professionnel** ou **Événement** avant de valider. Le plafond affiché est celui de ce type. Si un article n’est plus disponible, le panier propose des substituts de la même catégorie : touchez le substitut pour le prendre à la place.
 
+## Suivre mes commandes
+
+Une commande devient un achat à crédit à la livraison. En attendant, vous la suivez ici.
+
+1. Sur **Crédits**, appuyez sur **Suivre mes commandes**. Le même bouton est proposé juste après l’envoi d’une commande. Sur ordinateur, ouvrez **Mes commandes** dans le menu.
+2. Chaque ligne donne la référence, la date, le montant et l’état : **En attente**, **Acceptée**, **Prête**, **Livrée**, **Refusée** ou **Annulée**.
+3. Touchez une commande pour voir ses articles, les dates de chaque étape et ce qui se passe ensuite.
+4. Après la livraison, **Voir mes achats** ouvre votre crédit.
+
 ## Mes adhésions
 
 1. Lorsque **Tableau** affiche **Mes adhésions et plafonds**, ouvrez-le. Sur ordinateur, le menu **Adhésions** mène au même écran lorsqu'il est présent.
@@ -72,7 +81,7 @@ Si aucun frais de retrait n’est prévu pour votre mise, le paiement direct n�
 
 ## Sur ordinateur
 
-1. Utilisez le menu à gauche : **Accueil**, **Tableau de bord**, **Tontine**, **Mes achats à crédit**, **Catalogue & Commander**, **Panier**, **Mon profil**, **Aide & Support**. **Adhésions** s'ajoute à ce menu lorsqu'il est ouvert pour vous. En bas du menu, **Contacter le support** ouvre **Aide & Support**. Pour fermer la session, ouvrez **Mon profil** puis **Se déconnecter**.
+1. Utilisez le menu à gauche : **Accueil**, **Tableau de bord**, **Tontine**, **Mes commandes**, **Mes achats à crédit**, **Catalogue & Commander**, **Panier**, **Mon profil**, **Aide & Support**. **Adhésions** s'ajoute à ce menu lorsqu'il est ouvert pour vous. En bas du menu, **Contacter le support** ouvre **Aide & Support**. Pour fermer la session, ouvrez **Mon profil** puis **Se déconnecter**.
 2. En haut de l’écran, la recherche **Rechercher un produit, un pack, une commande…** ouvre **Catalogue & Commander**. La cloche ouvre **Notifications**. À droite, **Bonjour** suivi de votre prénom ouvre **Mon profil**.
 3. Sur **Accueil**, le bandeau et les cartes d’offres présentent les produits et packs. À droite, **Payer** règle la prochaine échéance lorsqu’elle est due. **Accéder au tableau de bord** ouvre le suivi détaillé.
 4. Sur **Tableau de bord**, **Payer le crédit** règle la prochaine échéance lorsqu’elle est due. **Commander** ouvre le catalogue.

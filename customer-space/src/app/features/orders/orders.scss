@@ -1,0 +1,32 @@
+.orders-page { --background: var(--elyk-cream); }
+
+.orders-body {
+  position: relative;
+  z-index: 2;
+  padding: 0 var(--elyk-space-4) calc(var(--elyk-space-8) + env(safe-area-inset-bottom));
+}
+
+.orders-title { margin: var(--elyk-space-3) var(--elyk-space-4); font-size: var(--elyk-text-lg); color: var(--elyk-navy); }
+
+.order-card {
+  display: block;
+  background: var(--elyk-white);
+  border-radius: var(--elyk-radius-card);
+  box-shadow: var(--elyk-shadow-soft);
+  padding: var(--elyk-space-4);
+  margin-bottom: var(--elyk-space-3);
+  text-decoration: none;
+  color: inherit;
+}
+
+.order-card__top,
+.order-line { display: flex; justify-content: space-between; align-items: center; gap: var(--elyk-space-3); }
+
+.order-line { padding: var(--elyk-space-1) 0; }
+
+.order-muted { color: var(--elyk-gray-text); font-size: var(--elyk-text-sm); margin: var(--elyk-space-1) 0 0; }
+
+.order-amount { font-weight: 700; color: var(--elyk-navy); margin: var(--elyk-space-2) 0 0; }
+
+.order-steps { margin: 0; padding-left: var(--elyk-space-5); }
+.order-steps li { margin-bottom: var(--elyk-space-3); color: var(--elyk-navy); }

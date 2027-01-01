@@ -99,8 +99,19 @@ test.describe('Layer 3 Customer-Space — une journée de client @layer-3', () =
     await expect(page.getByTestId('e2e-order-reference')).toHaveText(/^CMD-\d+$/);
     const orderId = Number((await page.getByTestId('e2e-order-reference').innerText()).replace('CMD-', ''));
 
+    // Le client suit sa commande à chaque geste de l'agence.
+    await page.getByTestId('e2e-order-follow').click();
+    await page.getByTestId(`e2e-order-row-${orderId}`).click();
+    await expect(page.getByTestId('e2e-order-status')).toHaveText('En attente');
+
     await agency.call('/api/v1/orders/status', 'PATCH', { orderIds: [orderId], newStatus: 'ACCEPTED' });
+    await page.reload();
+    await expect(page.getByTestId('e2e-order-status')).toHaveText(/Acceptée|Prête/);
+    await expect(page.getByTestId('e2e-order-steps')).toContainText("Acceptée par l'agence");
     await agency.call(`/api/v1/orders/${orderId}/sell`, 'POST');
+    await page.reload();
+    await expect(page.getByTestId('e2e-order-status')).toHaveText('Livrée');
+    await expect(page.getByTestId('e2e-order-steps')).toContainText('Livrée');
     await page.goto('/purchases');
     await page.locator('[data-testid^="e2e-purchase-row-"]:visible').first().click();
     const total = article.creditSalePrice;
@@ -205,6 +216,8 @@ test.describe('Layer 3 Customer-Space — une journée de client @layer-3', () =
     await page.getByTestId('e2e-auth-register-submit').click();
     await expect(page.getByText('Compte en attente de validation').first()).toBeVisible();
 
+    await page.goto('/orders');
+    await expect(page.getByTestId('e2e-orders-empty')).toBeVisible();
     await page.goto('/tontines');
     await expect(page.getByTestId('e2e-tontines-error')).toContainText('en attente de validation');
     await page.goto('/catalog');

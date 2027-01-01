@@ -1,26 +1,65 @@
-<ng-container *ngIf="layout.isDesktop(); else mobileView">
-  <app-order-tracking-desktop (back)="goBack()"></app-order-tracking-desktop>
-</ng-container>
+<ng-template #body>
+  <div class="elyk-skeleton-card" *ngIf="isLoading"></div>
+
+  <div class="order-card" *ngIf="!isLoading && errorMessage" data-testid="e2e-order-error">
+    <p class="order-muted">{{ errorMessage }}</p>
+    <ion-button expand="block" class="elyk-btn-gold" (click)="load()">Réessayer</ion-button>
+  </div>
+
+  <ng-container *ngIf="!isLoading && !errorMessage && order">
+    <div class="order-card">
+      <div class="order-card__top">
+        <strong>{{ order.reference }}</strong>
+        <span class="elyk-chip" [ngClass]="status(order.status).chip" data-testid="e2e-order-status">
+          {{ status(order.status).label }}
+        </span>
+      </div>
+      <p class="order-muted">{{ status(order.status).next }}</p>
+    </div>
+
+    <div class="order-card" data-testid="e2e-order-steps">
+      <ol class="order-steps">
+        <li>
+          {{ status('PENDING').step }}
+          <p class="order-muted">{{ order.createdAt | date:'dd/MM/yyyy HH:mm' }}</p>
+        </li>
+        <li *ngFor="let step of order.history">
+          {{ status(step.status).step }}
+          <p class="order-muted">{{ step.at | date:'dd/MM/yyyy HH:mm' }}</p>
+        </li>
+      </ol>
+    </div>
+
+    <div class="order-card">
+      <div class="order-line" *ngFor="let item of order.items">
+        <span>
+          {{ item.quantity }} × {{ item.articleName }}
+          <span class="order-muted" *appIfUnitPrice>({{ item.unitPrice | number:'1.0-0' }} FCFA)</span>
+        </span>
+      </div>
+      <p class="order-amount">Total : {{ order.totalAmount | number:'1.0-0' }} FCFA</p>
+    </div>
+
+    <ion-button *ngIf="order.status === 'SOLD'" expand="block" class="elyk-btn-gold" routerLink="/purchases">
+      Voir mes achats
+    </ion-button>
+  </ng-container>
+</ng-template>
+
+<app-elyk-desktop-page
+  *ngIf="layout.isDesktop(); else mobileView"
+  title="Suivi de commande"
+  [showBack]="true"
+  (back)="goBack()"
+  data-testid="e2e-order-tracking-desktop">
+  <ng-container *ngTemplateOutlet="body"></ng-container>
+</app-elyk-desktop-page>
 
 <ng-template #mobileView>
-<ion-content class="page-content tracking-page" data-testid="e2e-order-tracking-page">
-  <app-mobile-header
-    [showBack]="true"
-    [showSearch]="false"
-    title="Suivi de commande"
-    (back)="goBack()">
-  </app-mobile-header>
-
-  <div class="tracking-body">
-    <div class="empty-state elyk-animate">
-      <ion-icon name="bicycle-outline" class="empty-icon" aria-hidden="true"></ion-icon>
-      <p class="empty-title">Suivi bientôt disponible</p>
-      <p class="empty-sub">Le détail de livraison de vos commandes apparaîtra ici.</p>
-      <ion-button expand="block" fill="outline" class="elyk-btn-outline" routerLink="/purchases">
-        Voir mes achats
-      </ion-button>
+  <ion-content class="orders-page" data-testid="e2e-order-tracking-page">
+    <app-mobile-header [showBack]="true" [showSearch]="false" title="Suivi de commande" (back)="goBack()"></app-mobile-header>
+    <div class="orders-body">
+      <ng-container *ngTemplateOutlet="body"></ng-container>
     </div>
-  </div>
-</ion-content>
-
+  </ion-content>
 </ng-template>

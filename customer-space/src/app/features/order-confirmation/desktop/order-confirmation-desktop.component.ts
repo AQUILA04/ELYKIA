@@ -17,7 +17,7 @@ import { ElykDesktopPageComponent } from '../../../shared/ui';
         <p class="desk-muted">Référence : <strong>{{ reference() }}</strong></p>
         <p class="desk-muted" style="margin-bottom:20px;">Montant : <strong>{{ totalAmount() | number:'1.0-0' }} FCFA</strong></p>
         <div class="desk-actions" style="max-width:320px;margin:0 auto;">
-          <ion-button expand="block" class="elyk-btn-gold" routerLink="/purchases">Voir mes achats</ion-button>
+          <ion-button expand="block" class="elyk-btn-gold" routerLink="/orders">Suivre mes commandes</ion-button>
           <ion-button expand="block" fill="outline" class="elyk-btn-outline" routerLink="/dashboard">Retour à l'accueil</ion-button>
         </div>
       </div>
