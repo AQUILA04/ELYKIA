@@ -243,7 +243,7 @@ class TontineServiceTest {
         member.setAmount(TontineMoney.of(1000.0));
 
         when(tontineMemberRepository.findById(50L)).thenReturn(Optional.of(member));
-        when(allocationPolicyResolver.resolve()).thenReturn(allocationPolicy);
+        when(allocationPolicyResolver.resolve(any())).thenReturn(allocationPolicy);
         when(tontineCollectionRepository.findByTontineMember_IdAndStateOrderByCollectionDateAscIdAsc(
                 50L, State.ENABLED)).thenReturn(List.of());
         when(tontineCollectionRepository.save(any(TontineCollection.class))).thenAnswer(inv -> {
@@ -313,7 +313,7 @@ class TontineServiceTest {
         User promoter = promoterOnly("COM015");
         when(tontineMemberRepository.findById(50L)).thenReturn(Optional.of(member));
         when(userService.getCurrentUser()).thenReturn(promoter);
-        when(allocationPolicyResolver.resolve()).thenReturn(allocationPolicy);
+        when(allocationPolicyResolver.resolve(any())).thenReturn(allocationPolicy);
         when(tontineCollectionRepository.findByTontineMember_IdAndStateOrderByCollectionDateAscIdAsc(
                 50L, State.ENABLED)).thenReturn(List.of());
         when(tontineCollectionRepository.save(any(TontineCollection.class))).thenAnswer(inv -> {
@@ -350,7 +350,7 @@ class TontineServiceTest {
         User staff = staffUser("SEC001");
         when(tontineMemberRepository.findById(50L)).thenReturn(Optional.of(member));
         when(userService.getCurrentUser()).thenReturn(staff);
-        when(allocationPolicyResolver.resolve()).thenReturn(allocationPolicy);
+        when(allocationPolicyResolver.resolve(any())).thenReturn(allocationPolicy);
         when(tontineCollectionRepository.findByTontineMember_IdAndStateOrderByCollectionDateAscIdAsc(
                 50L, State.ENABLED)).thenReturn(List.of());
         when(tontineCollectionRepository.save(any(TontineCollection.class))).thenAnswer(inv -> {
@@ -408,7 +408,7 @@ class TontineServiceTest {
         member.setAvailableContribution(TontineMoney.of(1_000.0));
 
         when(tontineMemberRepository.findById(50L)).thenReturn(Optional.of(member));
-        when(allocationPolicyResolver.resolve()).thenReturn(allocationPolicy);
+        when(allocationPolicyResolver.resolve(any())).thenReturn(allocationPolicy);
         when(tontineCollectionRepository.findByTontineMember_IdAndStateOrderByCollectionDateAscIdAsc(
                 50L, State.ENABLED)).thenReturn(List.of());
         when(tontineCollectionRepository.save(any(TontineCollection.class))).thenAnswer(inv -> {
@@ -479,7 +479,7 @@ class TontineServiceTest {
         collection.setState(State.ENABLED);
 
         when(tontineCollectionRepository.findById(77L)).thenReturn(Optional.of(collection));
-        when(allocationPolicyResolver.resolve()).thenReturn(allocationPolicy);
+        when(allocationPolicyResolver.resolve(any())).thenReturn(allocationPolicy);
         when(tontineCollectionRepository.findByTontineMember_IdAndStateOrderByCollectionDateAscIdAsc(
                 50L, State.ENABLED)).thenReturn(List.of());
         when(tontineCollectionRepository.save(any(TontineCollection.class))).thenAnswer(inv -> inv.getArgument(0));
@@ -571,7 +571,7 @@ class TontineServiceTest {
 
         when(tontineMemberRepository.findById(100L)).thenReturn(Optional.of(member));
         when(parameterService.isEnabled("USE_MEMBER_REGISTRATION_DATE_FOR_SHARE")).thenReturn(true);
-        when(allocationPolicyResolver.resolve()).thenReturn(allocationPolicy);
+        when(allocationPolicyResolver.resolve(any())).thenReturn(allocationPolicy);
         when(tontineCollectionRepository.findByTontineMember_IdAndStateOrderByCollectionDateAscIdAsc(100L, State.ENABLED))
                 .thenReturn(List.of());
         when(tontineMemberRepository.sumSocietyShareByTontineSessionId(10L, State.ENABLED)).thenReturn(0.0);
@@ -678,7 +678,7 @@ class TontineServiceTest {
 
         when(tontineMemberRepository.findById(100L)).thenReturn(Optional.of(member));
         when(parameterService.isEnabled("USE_MEMBER_REGISTRATION_DATE_FOR_SHARE")).thenReturn(false);
-        when(allocationPolicyResolver.resolve()).thenReturn(allocationPolicy);
+        when(allocationPolicyResolver.resolve(any())).thenReturn(allocationPolicy);
         when(tontineCollectionRepository.findByTontineMember_IdAndStateOrderByCollectionDateAscIdAsc(100L, State.ENABLED))
                 .thenReturn(List.of());
         when(tontineMemberRepository.sumSocietyShareByTontineSessionId(10L, State.ENABLED)).thenReturn(0.0);
@@ -975,7 +975,7 @@ class TontineServiceTest {
         when(tontineMemberRepository.findById(100L)).thenReturn(Optional.of(member));
         when(tontineCollectionRepository.findByTontineMember_IdAndStateOrderByCollectionDateAscIdAsc(100L, State.ENABLED))
                 .thenReturn(List.of());
-        when(allocationPolicyResolver.resolve()).thenReturn(allocationPolicy);
+        when(allocationPolicyResolver.resolve(any())).thenReturn(allocationPolicy);
         when(tontineMemberRepository.saveAndFlush(any(TontineMember.class))).thenAnswer(inv -> inv.getArgument(0));
 
         TontineMemberRespDto result = service.updateAdhesionDate(100L, earlier);
@@ -1064,7 +1064,7 @@ class TontineServiceTest {
         when(tontineMemberRepository.findAllById(List.of(7L))).thenReturn(List.of(member));
         when(tontineCollectionRepository.findByTontineMember_IdInAndStateOrderByCollectionDateAscIdAsc(
                 List.of(7L), State.ENABLED)).thenReturn(List.of(kept));
-        when(allocationPolicyResolver.resolve()).thenReturn(allocationPolicy);
+        when(allocationPolicyResolver.resolve(any())).thenReturn(allocationPolicy);
         doAnswer(invocation -> {
             TontineMember replayed = invocation.getArgument(0);
             List<TontineCollection> lines = invocation.getArgument(1);
@@ -1137,7 +1137,7 @@ class TontineServiceTest {
         User promoter = promoterOnly("COM015");
         when(tontineMemberRepository.findById(50L)).thenReturn(Optional.of(member));
         when(userService.getCurrentUser()).thenReturn(promoter);
-        when(allocationPolicyResolver.resolve()).thenReturn(allocationPolicy);
+        when(allocationPolicyResolver.resolve(any())).thenReturn(allocationPolicy);
         when(tontineCollectionRepository.findByTontineMember_IdAndStateOrderByCollectionDateAscIdAsc(
                 50L, State.ENABLED)).thenReturn(List.of());
         ArgumentCaptor<TontineCollection> saved = ArgumentCaptor.forClass(TontineCollection.class);

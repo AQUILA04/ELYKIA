@@ -108,12 +108,12 @@ class FlywayProductionUpgradeIntegrationTest extends IntegrationTestSupport {
                 assertThat(rs.getString(4)).isEqualTo("CLOSED");
                 assertThat(rs.getString(5)).isEqualTo("2027-01-01");
             }
-            // Doublon vide désactivé par V068, part validée par un utilisateur figée par V181.
+            // Doublon vide désactivé par V068 ; la mise à niveau ne touche à aucune part société.
             assertThat(rows(statement,
                     "SELECT id, visibility FROM tontine_member WHERE id IN (990001, 990002) ORDER BY id"))
                     .containsExactly("990001|ENABLED", "990002|DELETED");
             assertThat(rows(statement, """
-                    SELECT society_share_status, society_share_override = society_share
+                    SELECT society_share_status, society_share = 200
                     FROM tontine_member WHERE id = 990003
                     """)).containsExactly("CONFIRMED|t");
             try (ResultSet rs = statement.executeQuery(

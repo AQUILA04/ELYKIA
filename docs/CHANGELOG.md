@@ -15,7 +15,7 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 #### Corrigé
 - **Mise à niveau de la production —** `V068` échouait sur une adhésion tontine en double et vide : elle la désactive.
-- **Parts société validées par un utilisateur —** la bascule V2 → V3 les changeait : `V181` les fige.
+- **V3 non rétroactive —** plus aucun recalcul au démarrage. Les sessions antérieures à 2027 gardent leur règle (paramètre `TONTINE_SOCIETY_SHARE_VERSION`) ; V3 s'applique dès 2027. La bascule automatique et `V138` sont supprimées.
 
 ### [2.66.0] - 2027-01-01
 

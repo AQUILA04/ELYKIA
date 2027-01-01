@@ -8,7 +8,7 @@ Arrêt au **2026-12-29** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de
 
 ## Travail en cours
 
-- **Reprise des données de production (2027-01-01, Backend `2.66.1`)** : mise à niveau rejouée sur la sauvegarde PROD du 2026-12-31. Corrigés : `V068` (doublon vide désactivé), `V181` (parts `CONFIRMED` figées). PROD est en règle V2 : à la bascule, 99 parts `AUTO` changent (+38 150 F) et les parts par ligne passent de 1 318 825 à 1 645 575 F — à décider avec l'utilisateur.
+- **Reprise des données de production (2027-01-01, Backend `2.66.1`)** : mise à niveau rejouée sur la sauvegarde PROD du 2026-12-31. Corrigés : `V068` (doublon vide désactivé), `V181` (parts `CONFIRMED` figées). V3 **non rétroactive** (décision utilisateur) : règle choisie par année de session dans `TontineAllocationPolicyResolver`, plus de bascule au démarrage. Répétition PROD : 0 part, 0 solde, 0 cotisation modifiés. `V2TontineAllocationPolicy` reste nécessaire tant que la session 2026 est modifiable.
 
 - **Déploiement de recette (2027-01-01)** : `deploy-migration-v4-test.yml` construit tout depuis `migration-v4` (serveur, web, espace client web, APK de test). `migration-v4` reste à créer depuis `migration-develop`, avec l'accord de l'utilisateur. TEST et PROD ont le `V063` de `main` : ne jamais modifier les migrations déjà présentes sur `main`. Répétition du 2027-01-01 : base au niveau `main` → 164 migrations et démarrage, à condition que `pre-deploy.sh` génère la clé de signature OAuth2 (données d'essai, pas une copie réelle).
 

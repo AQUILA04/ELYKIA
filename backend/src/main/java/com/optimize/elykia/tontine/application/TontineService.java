@@ -237,11 +237,11 @@ public class TontineService extends GenericService<TontineMember, Long> {
         this.dailyTontineReportReconciler = dailyTontineReportReconciler;
     }
 
-    private TontineAllocationPolicy currentPolicy() {
+    private TontineAllocationPolicy policyFor(TontineMember member) {
         if (allocationPolicyResolver == null) {
             throw new IllegalStateException("TontineAllocationPolicyResolver non configuré");
         }
-        return allocationPolicyResolver.resolve();
+        return allocationPolicyResolver.resolve(member);
     }
 
     private void assertTontineWritesAllowed() {
@@ -1722,7 +1722,7 @@ public class TontineService extends GenericService<TontineMember, Long> {
     }
 
     private void recalculateMemberFromCollections(TontineMember member, List<TontineCollection> collections) {
-        currentPolicy().recalculateMemberFromCollections(member, collections);
+        policyFor(member).recalculateMemberFromCollections(member, collections);
         if (availableContributionAdjuster != null) {
             availableContributionAdjuster.subtractActiveSettlements(member);
         }
@@ -1862,7 +1862,7 @@ public class TontineService extends GenericService<TontineMember, Long> {
     }
 
     double calculateTargetSocietyShare(TontineMember member, LocalDate upToDateInclusive) {
-        return TontineMoney.toDouble(currentPolicy().calculateTargetSocietyShare(member, upToDateInclusive));
+        return TontineMoney.toDouble(policyFor(member).calculateTargetSocietyShare(member, upToDateInclusive));
     }
 
     private java.math.BigDecimal getApplicableAmountForDate(TontineMember member, LocalDate date, LocalDate referenceDate) {
@@ -1955,7 +1955,7 @@ public class TontineService extends GenericService<TontineMember, Long> {
         }
         for (TontineMember member : members) {
             List<TontineCollection> remaining = byMember.getOrDefault(member.getId(), List.of());
-            currentPolicy().recalculateMemberFromCollections(member, remaining);
+            policyFor(member).recalculateMemberFromCollections(member, remaining);
             if (availableContributionAdjuster != null) {
                 availableContributionAdjuster.subtractActiveSettlements(member);
             }

@@ -118,7 +118,7 @@ class TontineAllocationMigrationServiceTest {
         verify(memberRepository, never()).findByIdWithClient(any());
         verify(collectionRepository, never()).findByTontineMember_IdAndStateOrderByCollectionDateAscIdAsc(any(), any());
         verify(snapshotRepository, never()).save(any());
-        verify(policyResolver, never()).resolve();
+        verify(policyResolver, never()).resolve(any());
     }
 
     @Test
@@ -141,7 +141,7 @@ class TontineAllocationMigrationServiceTest {
         List<TontineCollection> collections = List.of(collection);
         when(collectionRepository.findByTontineMember_IdAndStateOrderByCollectionDateAscIdAsc(44L, State.ENABLED))
                 .thenReturn(collections);
-        when(policyResolver.resolve()).thenReturn(policy);
+        when(policyResolver.resolve(any())).thenReturn(policy);
         ArgumentCaptor<TontineMemberAllocationSnapshot> snapshotCaptor =
                 ArgumentCaptor.forClass(TontineMemberAllocationSnapshot.class);
 

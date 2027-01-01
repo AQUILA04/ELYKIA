@@ -40,9 +40,7 @@ Les scripts présents sur le serveur viennent de `main`. Le workflow dépose ceu
 
 Les bases de TEST et de production sont au niveau `V063` de `main` : aucune action Flyway n'est à faire. Un retour arrière automatique remet l'ancienne image mais ne défait pas les migrations.
 
-Au premier démarrage, le serveur recalcule la part société et les soldes des membres de tontine à partir des cotisations enregistrées (bascule V3). Les écritures de tontine sont refusées pendant ce calcul : attendre la ligne `Migration allocation tontine terminée` de chaque session avant d'ouvrir l'application, et comparer les soldes avec ceux d'avant.
-
-Les parts société saisies ou validées par un utilisateur ne changent pas. Les parts jamais revues (`AUTO`) suivent la règle V3. Les parts par ligne de cotisation sont recalculées pour tous les membres : les totaux de part société par commercial changent.
+Le démarrage ne recalcule aucune part société ni aucun solde. Les sessions antérieures à 2027 gardent la règle du paramètre `TONTINE_SOCIETY_SHARE_VERSION` (`V2` en production) : ne pas le modifier tant qu'elles sont ouvertes aux opérations. Les sessions à partir de 2027 suivent la règle V3.
 
 Pendant la recette : un push sur `main` redéploie sur TEST le serveur et le web de `main`. L'éviter, ou relancer ensuite le workflow sur `migration-v4`.
 
