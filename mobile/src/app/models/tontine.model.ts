@@ -1,3 +1,9 @@
+/** Libellé affiché au commercial et sur les reçus remis au client. */
+export function tontineFrequencyLabel(frequency?: string): string {
+    const labels: { [key: string]: string } = { DAILY: 'Quotidien', WEEKLY: 'Hebdomadaire', MONTHLY: 'Mensuel' };
+    return frequency ? labels[frequency] || frequency : 'Non défini';
+}
+
 export interface TontineSession {
     id: string;
     name?: string;

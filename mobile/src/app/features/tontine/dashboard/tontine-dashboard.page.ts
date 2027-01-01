@@ -1,3 +1,4 @@
+import { tontineFrequencyLabel } from '../../../models/tontine.model';
 import { Component, OnInit, OnDestroy } from '@angular/core';
 import { Store } from '@ngrx/store';
 import { Observable, Subject, combineLatest, BehaviorSubject } from 'rxjs';
@@ -28,6 +29,7 @@ import { TontineRouteSheetService } from './tontine-route-sheet.service';
     standalone: false
 })
 export class TontineDashboardPage implements OnInit, OnDestroy {
+    readonly frequencyLabel = tontineFrequencyLabel;
     session$: Observable<any>;
     members$: Observable<TontineMemberView[]>;
     loading$: Observable<boolean>;

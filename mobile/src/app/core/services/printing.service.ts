@@ -1,3 +1,4 @@
+import { tontineFrequencyLabel } from '../../models/tontine.model';
 import { Injectable } from '@angular/core';
 import { UnitPriceVisibilityService } from './unit-price-visibility.service';
 import { CompanyBrandingService } from './company-branding.service';
@@ -640,7 +641,7 @@ export class PrintingService {
 
           <div class="row">
             <span>Fréquence:</span>
-            <span class="value">${member.frequency || 'N/A'}</span>
+            <span class="value">${tontineFrequencyLabel(member.frequency)}</span>
           </div>
           <div class="row">
             <span>Commercial:</span>

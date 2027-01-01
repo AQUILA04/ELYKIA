@@ -31,3 +31,17 @@ The ELYKIA application is containerized using Docker and orchestrated via Docker
 
 ## CI/CD Pipeline
 *   **GitHub Actions:** `.github/workflows/` (if present) handles automated testing and building.
+
+## Réalignement Flyway V063 (bases de test et de développement de la refonte)
+
+La production a reçu `V063__reopen_tontine_session_2026_for_delivery`. Le `V063` de la refonte (stock commercial continu) est devenu `V063_1`.
+La production n'a rien à faire. Une base qui avait déjà appliqué l'ancien `V063` de la refonte refuse de démarrer ; au choix, la recréer, ou :
+
+1. Exécuter sur cette base :
+   ```sql
+   UPDATE flyway_schema_history
+   SET version = '063.1', script = 'V063_1__commercial_stock_continuous_model.sql'
+   WHERE version = '063' AND script = 'V063__commercial_stock_continuous_model.sql';
+   ```
+2. Démarrer le backend **une seule fois** avec `SPRING_FLYWAY_OUT_OF_ORDER=true` (le correctif de production s'applique alors : les sessions tontine de 2026 repassent à `CLOSED`).
+3. Retirer la variable.

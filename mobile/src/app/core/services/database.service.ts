@@ -26,6 +26,7 @@ import { hasPersistableTontineDeliveryId } from '../utils/tontine-delivery-statu
 import { SYNCED_LOCAL_TABLES, syncV2SqliteDdl } from '../sync-v2/sync-v2-sqlite.schema';
 import { buildGuardedUpsert } from '../sync-v2/guarded-upsert.util';
 import { MOBILE_ACTIVITY_QUEUE_DDL } from '../telemetry/mobile-activity-queue.repository';
+import { serializeWrites } from './serialize-writes.util';
 @Injectable({
   providedIn: 'root'
 })
@@ -98,7 +99,7 @@ export class DatabaseService {
     this.log.log(`[DatabaseService] Initializing database (platform=${platform})...`);
 
     await this.preparePlatformForSqlite(platform);
-    this.db = await this.openOrCreateConnection();
+    this.db = serializeWrites(await this.openOrCreateConnection());
     await this.db.open();
 
     const isWeb = Capacitor.getPlatform() === 'web';
@@ -121,11 +122,12 @@ export class DatabaseService {
     await this.ensureG4PayrollSchema();
     await this.ensureK2PackColumns();
     await this.db.execute(MOBILE_ACTIVITY_QUEUE_DDL);
+    await this.addColumnIfMissing('parameters', 'syncUid', 'TEXT');
 
     // 2. Migrations incrémentielles (natif uniquement).
     // Sur le web, createTables() porte le schéma complet ; on aligne user_version sans rejouer les ALTER.
     const currentVersion = await this.db.getVersion();
-    const targetVersion = 74; // v73 : postes et articles au choix des packs ; v74 : file locale mobile_activity_queue (audit).
+    const targetVersion = 75; // v74 : rattrapage des étapes de production ; v75 : file locale mobile_activity_queue (audit).
     const dbVersion = currentVersion.version ?? 2;
 
     console.log('=== DATABASE VERSION CHECK ===');
@@ -208,7 +210,8 @@ export class DatabaseService {
             key TEXT PRIMARY KEY,
             value TEXT,
             description TEXT,
-            syncDate DATETIME
+            syncDate DATETIME,
+            syncUid TEXT
         );
 
         -- Table des commerciaux

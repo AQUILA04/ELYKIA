@@ -71,6 +71,16 @@ export class OnlineListRefreshService {
     private readonly log: LoggerService
   ) {}
 
+  /**
+   * Ces listes appartiennent au moteur de synchro. Leur ancien rechargement renommait les lignes
+   * locales avec le numéro du serveur et effaçait des encaissements : il est neutralisé.
+   *
+   * @deprecated à supprimer, avec les méthodes qui l’appellent, après la mise en production.
+   */
+  private async shouldRefreshSyncedList(): Promise<boolean> {
+    return false;
+  }
+
   private async shouldRefreshFromServer(): Promise<boolean> {
     const hybridEnabled = await this.hybridSyncPreferenceService.isHybridSyncEnabled();
     if (!hybridEnabled) {
@@ -85,7 +95,7 @@ export class OnlineListRefreshService {
     size: number,
     filters?: ClientRepositoryFilters
   ): Promise<Page<any> | null> {
-    if (!await this.shouldRefreshFromServer()) {
+    if (!await this.shouldRefreshSyncedList()) {
       return null;
     }
 
@@ -115,7 +125,7 @@ export class OnlineListRefreshService {
     size: number,
     filters?: RecoveryRepositoryFilters
   ): Promise<Page<any> | null> {
-    if (!await this.shouldRefreshFromServer()) {
+    if (!await this.shouldRefreshSyncedList()) {
       return null;
     }
 
@@ -150,7 +160,7 @@ export class OnlineListRefreshService {
     size: number,
     filters?: DistributionRepositoryFilters
   ): Promise<Page<any> | null> {
-    if (!await this.shouldRefreshFromServer()) {
+    if (!await this.shouldRefreshSyncedList()) {
       return null;
     }
 
@@ -178,7 +188,7 @@ export class OnlineListRefreshService {
     size: number,
     filters?: LocalityRepositoryFilters
   ): Promise<Page<Locality> | null> {
-    if (!await this.shouldRefreshFromServer()) {
+    if (!await this.shouldRefreshSyncedList()) {
       return null;
     }
 
@@ -220,7 +230,7 @@ export class OnlineListRefreshService {
     size: number,
     filters?: TontineMemberRepositoryFilters
   ): Promise<Page<any> | null> {
-    if (!sessionId || !commercialUsername || !await this.shouldRefreshFromServer()) {
+    if (!sessionId || !commercialUsername || !await this.shouldRefreshSyncedList()) {
       return null;
     }
 
@@ -304,7 +314,7 @@ export class OnlineListRefreshService {
     size: number,
     filters?: TontineCollectionRepositoryFilters
   ): Promise<Page<any> | null> {
-    if (!commercialUsername || !await this.shouldRefreshFromServer()) {
+    if (!commercialUsername || !await this.shouldRefreshSyncedList()) {
       return null;
     }
 
@@ -342,7 +352,7 @@ export class OnlineListRefreshService {
     size: number,
     filters?: TontineDeliveryRepositoryFilters
   ): Promise<Page<any> | null> {
-    if (!commercialUsername || !await this.shouldRefreshFromServer()) {
+    if (!commercialUsername || !await this.shouldRefreshSyncedList()) {
       return null;
     }
 
@@ -462,7 +472,7 @@ export class OnlineListRefreshService {
     size: number,
     filters?: { searchQuery?: string }
   ): Promise<Page<any> | null> {
-    if (!commercialUsername || !await this.shouldRefreshFromServer()) {
+    if (!commercialUsername || !await this.shouldRefreshSyncedList()) {
       return null;
     }
 
@@ -542,7 +552,7 @@ export class OnlineListRefreshService {
     size: number,
     filters?: { searchQuery?: string }
   ): Promise<Page<Article> | null> {
-    if (!await this.shouldRefreshFromServer()) {
+    if (!await this.shouldRefreshSyncedList()) {
       return null;
     }
 

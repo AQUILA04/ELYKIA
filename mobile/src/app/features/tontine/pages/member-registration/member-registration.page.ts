@@ -1,3 +1,4 @@
+import { canEnrolTontineMember } from '../../../../core/utils/tontine-delivery-status.util';
 import { Component, OnInit, OnDestroy, inject } from '@angular/core';
 import { AbstractControl, FormBuilder, FormGroup, ValidationErrors, Validators } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
@@ -40,6 +41,7 @@ export class MemberRegistrationPage implements OnInit, OnDestroy {
     memberId: string | null = null;
     private destroy$ = new Subject<void>();
     private sessionId: string | null = null;
+    private session: { name?: string; status?: string; endDate?: string } | null = null;
     private commercialUsername: string | null = null;
     private initialAmount: number | null = null;
     showUpdateScope = false;
@@ -89,6 +91,7 @@ export class MemberRegistrationPage implements OnInit, OnDestroy {
             .pipe(takeUntil(this.destroy$))
             .subscribe(session => {
                 if (session) {
+                    this.session = session;
                     this.sessionId = session.id;
                     void this.loadOffers(session.id);
                     this.staffFee = Number(session.membershipFeeStaff ?? 0);
@@ -316,6 +319,18 @@ export class MemberRegistrationPage implements OnInit, OnDestroy {
             const alert = await this.alertCtrl.create({
                 header: 'Erreur',
                 message: 'Session ou utilisateur non trouvé. Veuillez réessayer.',
+                buttons: ['OK'],
+                cssClass: 'elyk-alert'
+            });
+            await alert.present();
+            return;
+        }
+
+        // Refus sur place : hors ligne, le serveur ne le dirait qu'après encaissement, à la synchronisation.
+        if (!this.isEditMode && this.session && !canEnrolTontineMember(this.session)) {
+            const alert = await this.alertCtrl.create({
+                header: 'Session terminée',
+                message: `La session « ${this.session.name ?? ''} » n'accepte plus d'inscription.`,
                 buttons: ['OK'],
                 cssClass: 'elyk-alert'
             });

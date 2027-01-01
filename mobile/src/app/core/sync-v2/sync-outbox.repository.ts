@@ -162,7 +162,7 @@ export class SyncOutboxRepository {
   ): Promise<OutboxMutation[]> {
     const res = await this.databaseService.query(
       `SELECT * FROM sync_outbox
-       WHERE commercialUsername = ?
+       WHERE commercialUsername IN (?, '*')
          AND status IN ('PENDING', 'FAILED_RETRYABLE')
          AND (nextRetryAt IS NULL OR nextRetryAt <= ?)
        ORDER BY priority ASC, createdAt ASC
@@ -400,6 +400,14 @@ export class SyncOutboxRepository {
 
   async deleteMutation(mutationId: string): Promise<void> {
     await this.databaseService.execute(`DELETE FROM sync_outbox WHERE mutationId = ?`, [mutationId]);
+  }
+
+  /** Saisie supprimée avant d'être reçue : son envoi est retiré de la file. */
+  async deleteUnsentCreate(aggregateUid: string): Promise<void> {
+    await this.databaseService.execute(
+      `DELETE FROM sync_outbox WHERE aggregateUid = ? AND operation = 'CREATE' AND status <> 'ACKED'`,
+      [aggregateUid]
+    );
   }
 
   async pruneOldAcked(olderThanDays: number = 7): Promise<void> {

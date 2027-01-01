@@ -443,6 +443,7 @@ public class MobileSyncPushService {
         dto.setContactPersonPhone(str(payload, "contactPersonPhone"));
         dto.setContactPersonAddress(str(payload, "contactPersonAddress"));
         dto.setCollector(commercialUsername);
+        dto.setTontineCollector(nonBlank(str(payload, "tontineCollector"), commercialUsername));
         dto.setQuarter(str(payload, "quarter"));
         dto.setOccupation(str(payload, "occupation"));
         dto.setClientType(parseEnum(str(payload, "clientType"), ClientType.class, ClientType.CLIENT));
@@ -452,6 +453,7 @@ public class MobileSyncPushService {
         dto.setProfilPhoto(str(payload, "profilPhoto"));
         dto.setIDDoc(str(payload, "cardPhoto"));
         dto.setPhoneVerifiedWithClient(bool(payload, "phoneVerifiedWithClient"));
+        dto.setCapturedByPreviousVersion(Boolean.TRUE.equals(bool(payload, "capturedByPreviousVersion")));
         dto.setCapturedAt(parseLocalDateTime(str(payload, "capturedAt")));
         dto.setSource(ClientChangeSource.MOBILE);
 
@@ -728,7 +730,8 @@ public class MobileSyncPushService {
             return MutationResult.applied(item.mutationId(), canonicalUid, existingId, seq, canonical, List.of(), List.of());
         }
 
-        AccountCommandResult created = accountService.createAccountResult(dto);
+        // Comme la version en production (accounts/sync) : le compte du terrain est actif, la vente peut suivre.
+        AccountCommandResult created = accountService.syncAccountResult(dto);
         entityManager.flush();
         Long accountId = created.account().id();
         long seq = uidResolver.bindSyncUid(SyncEntityType.ACCOUNT, accountId, item.aggregateUid());

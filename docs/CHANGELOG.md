@@ -14,10 +14,23 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### [2.65.0] - 2026-12-31
 
 #### Ajouté
-- Journal d’activité de l’application mobile terrain (`mobile_activity_log`, migration Flyway `V179`) : ingestion par lots idempotents (`POST /api/v2/mobile/activity-logs`, résolution anti-usurpation `username`/`actorProfil`/`agencyId` depuis le JWT, rejet `401` anti-perte si jeton invalide/expiré ou événement métier non authentifié, limitation de débit `429` sur les événements anonymes pré-authentification par IP, assainissement et bornage JSONB à 25 clés), journalisation serveur sur les lots Sync v2 (`SYNC_PUSH_SERVER_PROCESSED`, `SYNC_PUSH_FAILED`, `SYNC_MEDIA_UPLOADED`), purge automatique à 180 jours (`@SchedulerLock`), et API d’audit admin (`GET /api/v1/mobile-activity-logs`, `/summary`, `/sessions/{sessionId}` via JPA `Specification`) protégée par `ROLE_AUDIT` avec cloisonnement multi-agence.
+- Journal d’activité de l’application mobile terrain (`mobile_activity_log`, migration Flyway `V180`) : ingestion par lots idempotents (`POST /api/v2/mobile/activity-logs`, résolution anti-usurpation `username`/`actorProfil`/`agencyId` depuis le JWT, rejet `401` anti-perte si jeton invalide/expiré ou événement métier non authentifié, limitation de débit `429` sur les événements anonymes pré-authentification par IP, assainissement et bornage JSONB à 25 clés), journalisation serveur sur les lots Sync v2 (`SYNC_PUSH_SERVER_PROCESSED`, `SYNC_PUSH_FAILED`, `SYNC_MEDIA_UPLOADED`), purge automatique à 180 jours (`@SchedulerLock`), et API d’audit admin (`GET /api/v1/mobile-activity-logs`, `/summary`, `/sessions/{sessionId}` via JPA `Specification`) protégée par `ROLE_AUDIT` avec cloisonnement multi-agence.
 - Raccourci **Audit mobile terrain** (`/audit/mobile`) ajouté au tableau de bord du module Administration (`AdminModuleDashboardController`), déclaration de `mobile_activity_log` dans le catalogue Elykia IA (`schema-catalog.json`) et régénération de l’index RAG du guide utilisateur.
 
+#### Corrigé
+- Audit mobile : un échec d’écriture du journal ne fait plus échouer une synchronisation réussie ; la limite anonyme ne se contourne plus par `X-Forwarded-For` (adresse `X-Real-IP` et plafond global `anonymous-global-rate-limit-per-minute`, 600 par défaut).
+
 ### [2.64.0] - 2026-12-31
+
+#### Mise en production
+- Reprise du correctif de production `V063` (session tontine 2026 rouverte pour les livraisons du 31 décembre) ; le stock commercial continu passe de `V063` à `V063_1`. Bases de test déjà migrées : voir `docs/deployment-guide.md`.
+- Le contrôle `flyway-guard` vérifie aussi les sous-versions (`V063_1`).
+
+#### Mise à jour des téléphones en production
+- Toute ligne créée par le serveur reçoit un identifiant de synchro recalculable par le téléphone (migration V179).
+- Une fiche client restée en attente sur la version précédente est reçue sans position GPS ni confirmation du téléphone, à compléter ensuite.
+- Un client créé sur le mobile a de nouveau son commercial tontine.
+- Le compte d'un client créé sur le mobile est actif : la vente peut suivre.
 
 #### Ajouté
 - **Packs tontine —** postes à plusieurs articles au même prix tontine : catalogue, offre d'édition figée, choix par membre et par demande, commande de clôture, besoins et livraison sur l'article choisi (migration V177, packs existants repris avec leur article comme défaut).
@@ -25,9 +38,6 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 #### Corrigé
 - **Packs tontine —** les besoins en articles comptent tous les packs suivis, plus seulement le premier.
 - **Notifications tontine —** une offre et une demande d'adhésion de même numéro ne se heurtent plus : la demande du client n'échoue plus en erreur.
-
-#### Corrigé
-- Audit mobile : un échec d’écriture du journal ne fait plus échouer une synchronisation réussie ; la limite anonyme ne se contourne plus par `X-Forwarded-For` (adresse `X-Real-IP` et plafond global `anonymous-global-rate-limit-per-minute`, 600 par défaut).
 
 ### [2.63.0] - 2026-12-31
 
@@ -249,13 +259,13 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 - Nouvel écran **Audit mobile terrain** (`/audit/mobile`, module `Administration > Accès & Audit`, permission `ROLE_AUDIT`) : consultation paginée des actions des commerciaux et chefs de recouvrement, bandeau KPI (événements, agents actifs, actions hors ligne, erreurs/sync, sessions), presets rapides, filtres avancés (profil, catégorie, type d’événement précis, type d’entité métier, mode offline, identifiant de session), tiroir détail + timeline chronologique de session terrain (avec raccourci *Filtrer par cette session*) et export CSV.
 - Spec E2E Full-System `frontend/e2e/system/layer-4-analytics/05-mobile-activity-audit.spec.ts`, page du guide utilisateur `admin/mobile_activity_audit.md` (indexée dans `admin/index.md`) et reconstruction du guide statique `frontend/src/user-guide/`.
 
+#### Corrigé
+- Audit mobile : **Actualiser** et **Filtrer** font avancer la période jusqu’à maintenant.
+
 ### [3.43.0] - 2026-12-31
 
 #### Ajouté
 - **Packs —** édition des postes et variantes au catalogue, avertissement sur les écarts de prix, bouton **Personnaliser** à l'inscription, sur la fiche du membre et sur les demandes.
-
-#### Corrigé
-- Audit mobile : **Actualiser** et **Filtrer** font avancer la période jusqu’à maintenant.
 
 ### [3.42.0] - 2026-12-31
 
@@ -366,8 +376,34 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 ### [3.21.0] - 2026-12-31
 
 #### Ajouté
-- Journalisation d’activité mobile terrain hors ligne et en ligne (`core/telemetry/`, migration SQLite `v74` `mobile_activity_queue` scopée par `username` avec opérations sérialisées, plafond 2 000 FIFO) pour les commerciaux et chefs de recouvrement : authentification, navigation (`SCREEN_VIEW`), mutations Sync v2, pont RM (`RmSyncV2BridgeService`, `RmEnrolmentService`, `RmHubApiService`), ventes en attente, impression/PDF de reçus, demandes/retours stock, contestations/avances paie, consentement journalier, bootstrap/sync, nettoyage local, sauvegarde/restauration et erreurs HTTP/Angular. Envoi par lots idempotents dès le retour du réseau avec rafraîchissement silencieux unique sur `401` et backoff exponentiel (sans jamais déconnecter l’utilisateur).
+- Journalisation d’activité mobile terrain hors ligne et en ligne (`core/telemetry/`, migration SQLite `v75` `mobile_activity_queue` scopée par `username` avec opérations sérialisées, plafond 2 000 FIFO) pour les commerciaux et chefs de recouvrement : authentification, navigation (`SCREEN_VIEW`), mutations Sync v2, pont RM (`RmSyncV2BridgeService`, `RmEnrolmentService`, `RmHubApiService`), ventes en attente, impression/PDF de reçus, demandes/retours stock, contestations/avances paie, consentement journalier, bootstrap/sync, nettoyage local, sauvegarde/restauration et erreurs HTTP/Angular. Envoi par lots idempotents dès le retour du réseau avec rafraîchissement silencieux unique sur `401` et backoff exponentiel (sans jamais déconnecter l’utilisateur).
 - Spec E2E Full-System `mobile/e2e/system/08-mobile-activity-audit.spec.ts` (incluant la vérification du rejet `401` anti-perte sur événement métier non authentifié).
+
+#### Corrigé
+- Audit mobile : la déconnexion n’attend plus l’envoi du journal au-delà de 3 s ; un événement refusé ne bloque plus la file ; le ping de santé n’est plus journalisé, les erreurs HTTP identiques sont regroupées et la file pleine sacrifie d’abord la navigation et les erreurs.
+
+### [3.20.1] - 2026-12-31
+
+- Liste des membres tontine : chacun affiche sa vraie fréquence (tous étaient marqués « Hebdomadaire »).
+- Stock : les identifiants internes des articles ne sont plus affichés.
+
+- Reçu de commande : le total à payer, écrit en bleu foncé sur fond bleu foncé, est de nouveau lisible.
+- Reçu de tontine : la fréquence s'affiche en français.
+- Tontine : le téléphone affiche la session annuelle même quand une session supplémentaire existe.
+- Tontine : l'inscription est refusée sur place quand la session est terminée, au lieu d'être rejetée à la synchronisation.
+
+- Un trop-perçu encaissé hors ligne n'est plus compté deux fois en reliquat.
+- Un encaissement supprimé avant envoi ne part plus au serveur.
+- Vente : la demande de mot de passe du jour n'est plus recouverte par le voile de chargement.
+- Les listes en ligne ne rechargent plus à l'ancienne manière, qui cassait la synchro des ventes et des encaissements.
+- Les écritures dans la base locale passent l'une après l'autre.
+
+- Mise à jour depuis la production : les commandes, comptes, localités et photos saisis hors ligne sont désormais envoyés, et un encaissement garde sa date.
+
+#### Corrigé
+- Mise à jour d'un téléphone en production : les quantités en magasin des articles, le motif de refus d'une vente et l'agence de l'utilisateur manquaient dans la base ; la synchronisation échouait (SQLite v74).
+- Une ligne de stock commercial supprimée sur le serveur restait sur le téléphone.
+- La suppression d'un paramètre ou d'un article faisait échouer la synchronisation.
 
 ### [3.20.0] - 2026-12-31
 
@@ -376,9 +412,6 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 #### Corrigé
 - **Packs tontine —** les tables locales des packs acceptent les identifiants de la synchronisation ; le catalogue des packs est rechargé après la mise à jour.
-
-#### Corrigé
-- Audit mobile : la déconnexion n’attend plus l’envoi du journal au-delà de 3 s ; un événement refusé ne bloque plus la file ; le ping de santé n’est plus journalisé, les erreurs HTTP identiques sont regroupées et la file pleine sacrifie d’abord la navigation et les erreurs.
 
 ### [3.19.2] - 2026-12-31
 

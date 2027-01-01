@@ -278,6 +278,10 @@ export class SyncEngineService {
     });
   }
 
+  async cancelUnsentCreate(aggregateUid: string): Promise<void> {
+    await this.outboxRepo.deleteUnsentCreate(aggregateUid);
+  }
+
   async enqueueClientMedia(params: {
     entityUid: string;
     fieldName: 'profilPhoto' | 'cardPhoto';

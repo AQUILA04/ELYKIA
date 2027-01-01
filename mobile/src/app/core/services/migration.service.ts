@@ -256,6 +256,9 @@ export class MigrationService {
       case 74:
         await this.migrateToV74(db);
         break;
+case 75:
+        await this.migrateToV75(db);
+        break;
       default:
         console.log(`No migration needed for version ${version}`);
     }
@@ -1141,6 +1144,16 @@ export class MigrationService {
    * Un appareil venant de main (v42) comme un appareil venant d'une version de la migration (v41)
    * arrive ainsi au même schéma.
    */
+  /**
+   * v74 : la branche de production avait numéroté 43 à 46 d'autres migrations. Ses téléphones,
+   * déjà en v46, ne jouaient donc jamais les nôtres : on les rejoue (sans effet si déjà faites).
+   */
+  private async migrateToV74(db: SQLiteDBConnection): Promise<void> {
+    await this.migrateToV43(db);
+    await this.migrateToV44(db);
+    await this.addColumnIfNotExists(db, 'parameters', 'syncUid', 'TEXT');
+  }
+
   private async migrateToV43(db: SQLiteDBConnection): Promise<void> {
     await this.migrateAddColumnIfMissing(db, 'v43', 'tontine_sessions', 'name', 'TEXT');
     await this.addColumnIfNotExists(db, 'tontine_sessions', 'code', 'TEXT');
@@ -1486,8 +1499,8 @@ export class MigrationService {
     await repairPendingLocalUids(db);
   }
 
-  /** v74 : file locale SQLite pour l'audit d'activité mobile (commercial et chef de recouvrement). */
-  private async migrateToV74(db: SQLiteDBConnection): Promise<void> {
+  /** v75 : file locale SQLite pour l'audit d'activité mobile (commercial et chef de recouvrement). */
+  private async migrateToV75(db: SQLiteDBConnection): Promise<void> {
     await db.execute(MOBILE_ACTIVITY_QUEUE_DDL);
   }
 
