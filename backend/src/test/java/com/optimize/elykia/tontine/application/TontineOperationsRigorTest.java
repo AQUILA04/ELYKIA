@@ -135,7 +135,7 @@ class TontineOperationsRigorTest {
         when(memberRepository.findById(50L)).thenReturn(Optional.of(member));
         when(collectionRepository.existsByReference("REF-K4-01")).thenReturn(false);
         when(deliveryReferenceService.resolveAuthenticityCode(null)).thenReturn("ELY-K4A1-B2C3");
-        when(allocationPolicyResolver.resolve()).thenReturn(allocationPolicy);
+        when(allocationPolicyResolver.resolve(any())).thenReturn(allocationPolicy);
         when(collectionRepository.findByTontineMember_IdAndStateOrderByCollectionDateAscIdAsc(50L, State.ENABLED))
                 .thenReturn(List.of());
         when(collectionRepository.save(any(TontineCollection.class))).thenAnswer(inv -> {
@@ -226,7 +226,7 @@ class TontineOperationsRigorTest {
                 .hasMessageContaining("clôturée");
 
         // K3 : collecte hors-ligne capturée le 04/06 (avant fin 05/06) synchronisée après clôture acceptée
-        when(allocationPolicyResolver.resolve()).thenReturn(allocationPolicy);
+        when(allocationPolicyResolver.resolve(any())).thenReturn(allocationPolicy);
         when(collectionRepository.findByTontineMember_IdAndStateOrderByCollectionDateAscIdAsc(52L, State.ENABLED))
                 .thenReturn(List.of());
         when(collectionRepository.save(any(TontineCollection.class))).thenAnswer(inv -> {

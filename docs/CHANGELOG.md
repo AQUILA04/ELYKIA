@@ -11,6 +11,26 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ## Backend
 
+### [Customer-space 0.29.1] - 2027-01-01
+
+#### Corrigé
+- **Jauge tontine —** elle restait à « 0/11 » en V3 : elle compte les paliers de 31 jours, et le total suit au-delà des mois de la session (« 12/12 »).
+
+### [Mobile 3.21.4] - 2027-01-01
+
+#### Modifié
+- **Tontine —** seules les sessions de l'année en cours sont chargées et affichées. Les éditions précédentes feront l'objet d'un historique.
+
+### [2.66.1] - 2027-01-01
+
+#### Modifié
+- **Paliers tontine V3 —** chaque tranche de 31 jours cotisés compte pour un mois, sans plafond.
+- **Synchronisation mobile —** la tontine envoyée au téléphone se limite aux sessions de l'année en cours.
+
+#### Corrigé
+- **Mise à niveau de la production —** `V068` échouait sur une adhésion tontine en double et vide : elle la désactive.
+- **V3 non rétroactive —** plus aucun recalcul au démarrage. Les sessions antérieures à 2027 gardent leur règle (paramètre `TONTINE_SOCIETY_SHARE_VERSION`) ; V3 s'applique dès 2027. La bascule automatique et `V138` sont supprimées.
+
 ### [2.66.0] - 2027-01-01
 
 #### Ajouté

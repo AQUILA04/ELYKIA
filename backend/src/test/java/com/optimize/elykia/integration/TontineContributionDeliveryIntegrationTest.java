@@ -150,7 +150,7 @@ class TontineContributionDeliveryIntegrationTest extends IntegrationTestSupport 
         assertEquals(COLLECTION_AMOUNT, TontineMoney.toDouble(persistedMember.getTotalContribution()));
         assertEquals(EXPECTED_SOCIETY_SHARE, TontineMoney.toDouble(persistedMember.getSocietyShare()));
         assertEquals(EXPECTED_AVAILABLE_CONTRIBUTION, TontineMoney.toDouble(persistedMember.getAvailableContribution()));
-        assertEquals(0, persistedMember.getValidatedMonths());
+        assertEquals(1, persistedMember.getValidatedMonths());
         // V3 ne tient plus le compteur de jours du mois courant : il reste à 0 après le recalcul.
         assertEquals(0, persistedMember.getCurrentMonthDays());
         assertEquals(TontineMemberDeliveryStatus.DELIVERED, persistedMember.getDeliveryStatus());

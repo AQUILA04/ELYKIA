@@ -61,7 +61,7 @@ Si le pack choisi propose plusieurs articles, les articles retenus sont listés 
 ### Détail tontine
 
 1. Consultez votre solde net et votre mise journalière.
-2. La barre de progression suit le pack choisi, ou les mois de la session si vous êtes en formule libre.
+2. La barre de progression suit le pack choisi, ou les mois cotisés si vous êtes en formule libre : chaque tranche de 31 jours compte pour un mois. Si vous dépassez les mois de la session, le total suit (12/12).
 3. Appuyez sur **Déclarer un paiement** pour déclarer un transfert Mobile Money.
 4. Appuyez sur **Voir la timeline** pour l’historique des cotisations.
 5. Dans le **Carnet de mises mensuelles**, les mois commencent à votre période d’épargne.

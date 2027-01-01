@@ -5,5 +5,5 @@ export const environment = {
   /** Injecté au build APK (test|prod). prod = pas de bandeau. */
   envName: 'prod',
   telemetryEnabled: true,
-  version: '3.21.3'
+  version: '3.21.4'
 };

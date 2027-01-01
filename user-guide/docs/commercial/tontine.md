@@ -10,6 +10,9 @@ Le module **Tontines** gère l'épargne collective et les cotisations annuelles 
 
 ---
 
+> [!NOTE]
+> **Sur le téléphone**, seules les tontines de l'année en cours sont chargées. Les éditions précédentes se consultent sur le web.
+
 ## 1. Vue d'ensemble de la navigation
 
 Le menu **Tontines** propose quatre espaces de travail adaptés au déroulement de la campagne :

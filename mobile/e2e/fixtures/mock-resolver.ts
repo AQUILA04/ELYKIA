@@ -100,14 +100,17 @@ const E2E_TONTINE_DELIVERY_MEMBERS: Array<Record<string, unknown>> = [
   },
 ];
 
+/** Le téléphone n'affiche que l'édition de l'année en cours. */
+const E2E_YEAR = new Date().getFullYear();
+
 /** CLOSED annual session used by @smoke delivery scenarios (remise / livraison directe). */
 const E2E_TONTINE_SESSION: Record<string, unknown> = {
   id: 1,
-  year: 2026,
-  name: 'Session 2026',
+  year: E2E_YEAR,
+  name: `Session ${E2E_YEAR}`,
   kind: 'ANNUAL',
-  startDate: '2026-02-01',
-  endDate: '2026-11-30',
+  startDate: `${E2E_YEAR}-02-01`,
+  endDate: `${E2E_YEAR}-11-30`,
   status: 'CLOSED',
   memberCount: E2E_TONTINE_DELIVERY_MEMBERS.length,
   totalCollected: 200000,
@@ -155,7 +158,7 @@ const E2E_TONTINE_STOCKS = [
     totalQuantity: 50,
     availableQuantity: 50,
     distributedQuantity: 0,
-    year: 2026,
+    year: E2E_YEAR,
     tontineSessionId: 1,
   },
   // Premier article du catalogue (tri commercialName) : BEURRE BLUE BAND.
@@ -169,7 +172,7 @@ const E2E_TONTINE_STOCKS = [
     totalQuantity: 50,
     availableQuantity: 50,
     distributedQuantity: 0,
-    year: 2026,
+    year: E2E_YEAR,
     tontineSessionId: 1,
   },
 ];

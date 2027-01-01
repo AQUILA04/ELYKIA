@@ -8,11 +8,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 
-/**
- * @deprecated Remplacée par la politique unique {@link V3TontineAllocationPolicy} (décision q. 3).
- * Conservée pour la relecture des sessions historiques jusqu'au lot 8.
- */
-@Deprecated(since = "2.35.0", forRemoval = true)
+/** Règle des sessions antérieures à 2027 : elles ne sont pas recalculées en V3. */
 @Component
 @RequiredArgsConstructor
 public class V1TontineAllocationPolicy implements TontineAllocationPolicy {

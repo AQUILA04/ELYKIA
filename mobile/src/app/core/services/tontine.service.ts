@@ -269,7 +269,9 @@ export class TontineService {
                 ))
             )),
             switchMap(sessions => {
-                const list = Array.isArray(sessions) ? sessions : [];
+                // Les éditions passées ne sont pas chargées sur le téléphone.
+                const year = new Date().getFullYear();
+                const list = (Array.isArray(sessions) ? sessions : []).filter(session => session.year >= year);
                 if (list.length === 0) {
                     return of(null);
                 }

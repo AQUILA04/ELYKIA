@@ -599,6 +599,11 @@ public class MobileSyncHydratorService {
         }).list();
     }
 
+    /** Le téléphone ne reçoit que l'édition de l'année en cours ; les précédentes relèveront d'un historique. */
+    private int currentTontineYear() {
+        return LocalDate.now(clock).getYear();
+    }
+
     private List<SyncRecord> loadTontineSessions(Collection<UUID> uids, Long agencyId, long afterId, int limit, long seq) {
         String filter = uids != null ? " AND s.sync_uid = ANY(:uids)" : " AND s.id > :afterId";
         var spec = jdbc.sql("""
@@ -609,8 +614,10 @@ public class MobileSyncHydratorService {
                 FROM public.tontine_session s
                 WHERE upper(COALESCE(s.visibility, 'ENABLED')) <> 'DELETED'
                   AND (s.agency_id IS NULL OR s.agency_id = :agencyId)
+                  AND s.year = :year
                 """ + filter + " ORDER BY s.id ASC LIMIT :limit")
                 .param("agencyId", agencyId != null ? agencyId : -1L)
+                .param("year", currentTontineYear())
                 .param("limit", limit);
         spec = uids != null ? spec.param("uids", uids.toArray(UUID[]::new)) : spec.param("afterId", afterId);
         return spec.query((rs, rowNum) -> {
@@ -640,7 +647,9 @@ public class MobileSyncHydratorService {
                 FROM public.tontine_pack tp
                 JOIN public.tontine_session ts ON ts.id = tp.tontine_session_id
                 WHERE upper(COALESCE(tp.status, 'PUBLISHED')) <> 'ARCHIVED'
+                  AND ts.year = :year
                 """ + filter + " ORDER BY tp.id ASC LIMIT :limit")
+                .param("year", currentTontineYear())
                 .param("limit", limit);
         spec = uids != null ? spec.param("uids", uids.toArray(UUID[]::new)) : spec.param("afterId", afterId);
         List<SyncRecord> packs = spec.query((rs, rowNum) -> {
@@ -776,6 +785,7 @@ public class MobileSyncHydratorService {
                 JOIN public.client c ON c.id = tm.client_id
                 LEFT JOIN public.tontine_pack tp ON tp.id = tm.tontine_pack_id
                 WHERE upper(COALESCE(tm.visibility, 'ENABLED')) <> 'DELETED'
+                  AND ts.year = :year
                   AND (
                       COALESCE(c.tontine_commercial_username, c.tontine_collector, c.commercial_username, c.collector) = :commercialUsername
                       OR COALESCE(c.commercial_username, c.collector) = :commercialUsername
@@ -788,6 +798,7 @@ public class MobileSyncHydratorService {
                   )
                 """ + filter + " ORDER BY tm.id ASC LIMIT :limit")
                 .param("commercialUsername", commercialUsername)
+                .param("year", currentTontineYear())
                 .param("limit", limit);
         spec = uids != null ? spec.param("uids", uids.toArray(UUID[]::new)) : spec.param("afterId", afterId);
         List<SyncRecord> members = spec.query((rs, rowNum) -> {
@@ -868,10 +879,12 @@ public class MobileSyncHydratorService {
                        tc.delivery_client_reference
                 FROM public.tontine_collection tc
                 JOIN public.tontine_member tm ON tm.id = tc.tontine_member_id
+                JOIN public.tontine_session ts ON ts.id = tm.tontine_session_id AND ts.year = :year
                 WHERE upper(COALESCE(tc.visibility, 'ENABLED')) <> 'DELETED'
                   AND tc.commercial_username = :commercialUsername
                 """ + filter + " ORDER BY tc.id ASC LIMIT :limit")
                 .param("commercialUsername", commercialUsername)
+                .param("year", currentTontineYear())
                 .param("limit", limit);
         if (uids != null) {
             spec = spec.param("uids", uids.toArray(UUID[]::new));
@@ -908,10 +921,12 @@ public class MobileSyncHydratorService {
                        td.planned_delivery_date, td.order_status
                 FROM public.tontine_delivery td
                 JOIN public.tontine_member tm ON tm.id = td.tontine_member_id
+                JOIN public.tontine_session ts ON ts.id = tm.tontine_session_id AND ts.year = :year
                 WHERE upper(COALESCE(td.visibility, 'ENABLED')) <> 'DELETED'
                   AND td.commercial_username = :commercialUsername
                 """ + filter + " ORDER BY td.id ASC LIMIT :limit")
                 .param("commercialUsername", commercialUsername)
+                .param("year", currentTontineYear())
                 .param("limit", limit);
         spec = uids != null ? spec.param("uids", uids.toArray(UUID[]::new)) : spec.param("afterId", afterId);
         List<SyncRecord> deliveries = spec.query((rs, rowNum) -> {
@@ -974,6 +989,7 @@ public class MobileSyncHydratorService {
                        h.amount, h.start_date, h.end_date, h.creation_date
                 FROM public.tontine_member_amount_history h
                 JOIN public.tontine_member tm ON tm.id = h.tontine_member_id
+                JOIN public.tontine_session ts ON ts.id = tm.tontine_session_id AND ts.year = :year
                 JOIN public.client c ON c.id = tm.client_id
                 WHERE upper(COALESCE(h.visibility, 'ENABLED')) <> 'DELETED'
                   AND (
@@ -982,6 +998,7 @@ public class MobileSyncHydratorService {
                   )
                 """ + filter + " ORDER BY h.id ASC LIMIT :limit")
                 .param("commercialUsername", commercialUsername)
+                .param("year", currentTontineYear())
                 .param("limit", limit);
         spec = uids != null ? spec.param("uids", uids.toArray(UUID[]::new)) : spec.param("afterId", afterId);
         return spec.query((rs, rowNum) -> {

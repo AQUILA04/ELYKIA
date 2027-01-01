@@ -2680,6 +2680,7 @@ export class DatabaseService {
     await this.mergeDuplicateTontineSessions();
     const result = await this.db.query(`
       SELECT * FROM tontine_sessions
+      WHERE year >= CAST(strftime('%Y','now') AS INTEGER)
       ORDER BY CASE WHEN kind = 'ANNUAL' AND year = CAST(strftime('%Y','now') AS INTEGER) THEN 0 ELSE 1 END,
                CASE WHEN status = 'ACTIVE' THEN 0 ELSE 1 END,
                year DESC, id DESC
@@ -2694,6 +2695,7 @@ export class DatabaseService {
     const result = await this.db.query(`
       SELECT * FROM tontine_sessions
       WHERE status IN ('ACTIVE', 'CLOSED')
+        AND year >= CAST(strftime('%Y','now') AS INTEGER)
       ORDER BY year DESC,
                CASE WHEN kind = 'ANNUAL' THEN 0 ELSE 1 END,
                startDate DESC
