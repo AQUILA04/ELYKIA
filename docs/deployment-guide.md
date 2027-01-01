@@ -32,6 +32,14 @@ The ELYKIA application is containerized using Docker and orchestrated via Docker
 ## CI/CD Pipeline
 *   **GitHub Actions:** `.github/workflows/` (if present) handles automated testing and building.
 
+## Recette sur TEST (`migration-v4`)
+
+Un push sur `migration-v4` lance `deploy-migration-v4-test.yml`. Il construit depuis cette branche puis déploie sur TEST le serveur, le web d'administration et l'espace client web, et enfin construit les APK de test mobile et espace client (artefacts du workflow, et dépôts de versions de TEST dans MinIO). Aucune étape ne vise la production.
+
+Avant le premier push : réaligner ou recréer la base de TEST si elle a reçu l'ancien `V063` (section suivante).
+
+Pendant la recette : un push sur `main` redéploie sur TEST le serveur et le web de `main`. L'éviter, ou relancer ensuite le workflow sur `migration-v4`.
+
 ## Réalignement Flyway V063 (bases de test et de développement de la refonte)
 
 La production a reçu `V063__reopen_tontine_session_2026_for_delivery`. Le `V063` de la refonte (stock commercial continu) est devenu `V063_1`.
