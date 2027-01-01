@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, Optional } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../../environments/environment';
@@ -7,6 +7,7 @@ import { OnlineFirstWriteCoordinator } from '../online-first-write.coordinator';
 import { WritePersistenceMode } from '../online-first-write.types';
 import { RmLocalStore } from './rm-local-store.service';
 import { RmOfflineOpBase, RmOfflineOpsQueueStore } from './rm-offline-ops-queue.base';
+import { MobileActivityJournalService } from '../../telemetry/mobile-activity-journal.service';
 
 export interface RmEnrolmentPayload {
   member: {
@@ -50,7 +51,8 @@ export class RmEnrolmentService {
   constructor(
     private readonly http: HttpClient,
     private readonly queue: RmEnrolmentQueueService,
-    private readonly coordinator: OnlineFirstWriteCoordinator
+    private readonly coordinator: OnlineFirstWriteCoordinator,
+    @Optional() private readonly activityJournal?: MobileActivityJournalService
   ) {}
 
   async enrol(clientName: string, payload: RmEnrolmentPayload): Promise<WritePersistenceMode> {
@@ -73,6 +75,14 @@ export class RmEnrolmentService {
         await this.queue.upsert(op);
         return false;
       }
+    });
+    this.activityJournal?.track('RM_TONTINE_ENROLLED', 'RM_ACTION', {
+      entityType: 'RM_TONTINE_ENROL',
+      entityUid: op.localId,
+      offline: result.mode === 'offline',
+      clientId: payload.member.clientId,
+      amount: payload.member.amount,
+      frequency: payload.member.frequency,
     });
     return result.mode;
   }

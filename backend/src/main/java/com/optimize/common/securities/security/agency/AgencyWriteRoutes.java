@@ -20,7 +20,8 @@ final class AgencyWriteRoutes {
             "/api/v1/agencies",
             "/api/v1/ai",
             "/api/v1/app-notifications",
-            "/api/v1/admin/company");
+            "/api/v1/admin/company",
+            "/api/v2/mobile/activity-logs");
 
     private static final Pattern CONSULTATION = Pattern.compile(
             "/(elasticsearch(/enabled)?|search|export|list-summary|download-selected|simulate"

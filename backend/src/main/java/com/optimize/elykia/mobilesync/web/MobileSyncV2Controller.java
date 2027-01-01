@@ -46,6 +46,7 @@ public class MobileSyncV2Controller {
 
     private final MobileSyncPullService pullService;
     private final MobileSyncPushService pushService;
+    private final com.optimize.elykia.mobilesync.application.MobileActivityLogService mobileActivityLogService;
 
     @GetMapping("/capabilities")
     @Operation(summary = "Découverte du protocole Sync v2, fenêtre de rétention et curseur courant")
@@ -86,8 +87,67 @@ public class MobileSyncV2Controller {
     @Operation(summary = "Push batch topologique idempotent (zéro id_mappings, résolution directe par sync_uid)")
     public ResponseEntity<Response> push(@Valid @RequestBody PushRequest request) {
         UserDetailsImpl user = requireCurrentUser();
-        PushResponse response = pushService.push(request, user.getUsername(), user.getAgencyId());
+        PushResponse response;
+        try {
+            response = pushService.push(request, user.getUsername(), user.getAgencyId());
+        } catch (RuntimeException ex) {
+            int count = request != null && request.mutations() != null ? request.mutations().size() : 0;
+            mobileActivityLogService.recordServerEvent(
+                    "SYNC",
+                    "SYNC_PUSH_FAILED",
+                    user.getUsername(),
+                    user.getProfil(),
+                    user.getAgencyId(),
+                    "SYNC_BATCH",
+                    null,
+                    "Échec serveur lot Sync v2 : " + ex.getMessage(),
+                    Map.of("totalMutations", count)
+            );
+            throw ex;
+        }
+        recordPushAudit(user, response);
         return ResponseEntity.ok(ResponseUtil.successResponse(response, "Lot de mutations traité."));
+    }
+
+    private void recordPushAudit(UserDetailsImpl user, PushResponse response) {
+        if (response == null || response.results() == null || response.results().isEmpty()) {
+            return;
+        }
+        long total = response.results().size();
+        long errors = response.results().stream()
+                .filter(r -> r.errorCode() != null || "REJECTED".equalsIgnoreCase(r.status()) || "ERROR".equalsIgnoreCase(r.status()))
+                .count();
+        long conflicts = response.results().stream()
+                .filter(r -> "CONFLICT".equalsIgnoreCase(r.status())
+                        || (r.serverOverriddenFields() != null && !r.serverOverriddenFields().isEmpty()))
+                .count();
+        String eventType;
+        if (errors == total) {
+            eventType = "SYNC_PUSH_REJECTED";
+        } else if (errors > 0) {
+            eventType = "SYNC_PUSH_PARTIAL_ERROR";
+        } else if (conflicts > 0) {
+            eventType = "SYNC_CONFLICT_SERVER";
+        } else {
+            eventType = "SYNC_PUSH_PROCESSED";
+        }
+        String message = String.format("Lot Sync v2 traité : %d mutation(s), %d erreur(s), %d conflit(s)", total, errors, conflicts);
+        mobileActivityLogService.recordServerEvent(
+                "SYNC",
+                eventType,
+                user.getUsername(),
+                user.getProfil(),
+                user.getAgencyId(),
+                "SYNC_BATCH",
+                null,
+                message,
+                Map.of(
+                        "totalMutations", total,
+                        "errorCount", errors,
+                        "conflictCount", conflicts,
+                        "latestCursor", response.latestCursor()
+                )
+        );
     }
 
     @PostMapping("/media")
@@ -111,6 +171,17 @@ public class MobileSyncV2Controller {
                 body.get("cardNumber") != null ? body.get("cardNumber").toString() : null,
                 user.getUsername(),
                 user.getAgencyId()
+        );
+        mobileActivityLogService.recordServerEvent(
+                "SYNC",
+                "SYNC_MEDIA_UPLOADED",
+                user.getUsername(),
+                user.getProfil(),
+                user.getAgencyId(),
+                "CLIENT",
+                clientUid.toString(),
+                "Média client synchronisé (" + result.status() + ")",
+                Map.of("mutationId", mutationId.toString(), "status", String.valueOf(result.status()))
         );
         return ResponseEntity.ok(ResponseUtil.successResponse(result, "Média synchronisé."));
     }

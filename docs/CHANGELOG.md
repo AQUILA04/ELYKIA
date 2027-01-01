@@ -11,11 +11,20 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ## Backend
 
-### [2.64.1] - 2027-01-01
+### [2.65.1] - 2027-01-01
 
 #### Corrigé
 - **Espace client —** un refus (commande au-delà du plafond, par exemple) partait avec le code HTTP 200 : l'application affichait « Commande soumise ! » et vidait le panier alors que rien n'était enregistré. Le code HTTP est maintenant celui de l'erreur.
 - **Espace client —** l'échéancier d'un crédit annonçait une mise de trop.
+
+### [2.65.0] - 2026-12-31
+
+#### Ajouté
+- Journal d’activité de l’application mobile terrain (`mobile_activity_log`, migration Flyway `V180`) : ingestion par lots idempotents (`POST /api/v2/mobile/activity-logs`, résolution anti-usurpation `username`/`actorProfil`/`agencyId` depuis le JWT, rejet `401` anti-perte si jeton invalide/expiré ou événement métier non authentifié, limitation de débit `429` sur les événements anonymes pré-authentification par IP, assainissement et bornage JSONB à 25 clés), journalisation serveur sur les lots Sync v2 (`SYNC_PUSH_SERVER_PROCESSED`, `SYNC_PUSH_FAILED`, `SYNC_MEDIA_UPLOADED`), purge automatique à 180 jours (`@SchedulerLock`), et API d’audit admin (`GET /api/v1/mobile-activity-logs`, `/summary`, `/sessions/{sessionId}` via JPA `Specification`) protégée par `ROLE_AUDIT` avec cloisonnement multi-agence.
+- Raccourci **Audit mobile terrain** (`/audit/mobile`) ajouté au tableau de bord du module Administration (`AdminModuleDashboardController`), déclaration de `mobile_activity_log` dans le catalogue Elykia IA (`schema-catalog.json`) et régénération de l’index RAG du guide utilisateur.
+
+#### Corrigé
+- Audit mobile : un échec d’écriture du journal ne fait plus échouer une synchronisation réussie ; la limite anonyme ne se contourne plus par `X-Forwarded-For` (adresse `X-Real-IP` et plafond global `anonymous-global-rate-limit-per-minute`, 600 par défaut).
 
 ### [2.64.0] - 2026-12-31
 
@@ -250,6 +259,15 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ## Frontend
 
+### [3.44.0] - 2026-12-31
+
+#### Ajouté
+- Nouvel écran **Audit mobile terrain** (`/audit/mobile`, module `Administration > Accès & Audit`, permission `ROLE_AUDIT`) : consultation paginée des actions des commerciaux et chefs de recouvrement, bandeau KPI (événements, agents actifs, actions hors ligne, erreurs/sync, sessions), presets rapides, filtres avancés (profil, catégorie, type d’événement précis, type d’entité métier, mode offline, identifiant de session), tiroir détail + timeline chronologique de session terrain (avec raccourci *Filtrer par cette session*) et export CSV.
+- Spec E2E Full-System `frontend/e2e/system/layer-4-analytics/05-mobile-activity-audit.spec.ts`, page du guide utilisateur `admin/mobile_activity_audit.md` (indexée dans `admin/index.md`) et reconstruction du guide statique `frontend/src/user-guide/`.
+
+#### Corrigé
+- Audit mobile : **Actualiser** et **Filtrer** font avancer la période jusqu’à maintenant.
+
 ### [3.43.0] - 2026-12-31
 
 #### Ajouté
@@ -360,6 +378,15 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 - **V2-C2 —** Tontine > Packs de l'édition : ajout depuis le catalogue, modification du brouillon, dates d'adhésion, filtre par édition et reprise d'édition. La saisie libre de composition et la duplication ne sont plus proposées.
 
 ## Mobile
+
+### [3.21.0] - 2026-12-31
+
+#### Ajouté
+- Journalisation d’activité mobile terrain hors ligne et en ligne (`core/telemetry/`, migration SQLite `v75` `mobile_activity_queue` scopée par `username` avec opérations sérialisées, plafond 2 000 FIFO) pour les commerciaux et chefs de recouvrement : authentification, navigation (`SCREEN_VIEW`), mutations Sync v2, pont RM (`RmSyncV2BridgeService`, `RmEnrolmentService`, `RmHubApiService`), ventes en attente, impression/PDF de reçus, demandes/retours stock, contestations/avances paie, consentement journalier, bootstrap/sync, nettoyage local, sauvegarde/restauration et erreurs HTTP/Angular. Envoi par lots idempotents dès le retour du réseau avec rafraîchissement silencieux unique sur `401` et backoff exponentiel (sans jamais déconnecter l’utilisateur).
+- Spec E2E Full-System `mobile/e2e/system/08-mobile-activity-audit.spec.ts` (incluant la vérification du rejet `401` anti-perte sur événement métier non authentifié).
+
+#### Corrigé
+- Audit mobile : la déconnexion n’attend plus l’envoi du journal au-delà de 3 s ; un événement refusé ne bloque plus la file ; le ping de santé n’est plus journalisé, les erreurs HTTP identiques sont regroupées et la file pleine sacrifie d’abord la navigation et les erreurs.
 
 ### [3.20.1] - 2026-12-31
 

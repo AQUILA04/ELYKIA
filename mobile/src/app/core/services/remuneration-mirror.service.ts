@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, Optional } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import { Directory, Filesystem } from '@capacitor/filesystem';
@@ -14,6 +14,7 @@ import {
 } from '../repositories/payroll-mirror.repository';
 import { lomePayrollMonth } from '../utils/lome-business-date.util';
 import { toUserErrorMessage } from '../utils/user-error-message.util';
+import { MobileActivityJournalService } from '../telemetry/mobile-activity-journal.service';
 
 interface MyRemunerationPayload {
   staffMemberId: number;
@@ -98,6 +99,7 @@ export class RemunerationMirrorService {
     private readonly http: HttpClient,
     private readonly auth: AuthService,
     private readonly mirror: PayrollMirrorRepository,
+    @Optional() private readonly activityJournal?: MobileActivityJournalService,
   ) {}
 
   async pull(month: string = lomePayrollMonth()): Promise<void> {
@@ -226,8 +228,22 @@ export class RemunerationMirrorService {
         await this.mirror.saveDispute({ ...dispute, syncStatus: 'ERROR', lastError: message });
         throw new Error(message);
       }
+      this.activityJournal?.track('PAYROLL_DISPUTE_SUBMITTED', 'BUSINESS', {
+        entityType: 'PAYROLL_DISPUTE',
+        entityUid: dispute.localId,
+        offline: true,
+        businessDate: day.businessDate,
+        expectedAmount: expectedAmount ?? null,
+      });
       return 'QUEUED';
     }
+    this.activityJournal?.track('PAYROLL_DISPUTE_SUBMITTED', 'BUSINESS', {
+      entityType: 'PAYROLL_DISPUTE',
+      entityUid: dispute.localId,
+      offline: false,
+      businessDate: day.businessDate,
+      expectedAmount: expectedAmount ?? null,
+    });
     await this.pullDisputes(username).catch(() => undefined);
     return 'SENT';
   }
@@ -322,9 +338,23 @@ export class RemunerationMirrorService {
         await this.mirror.markAdvanceError(localId, username, message);
         throw new Error(message);
       }
+      this.activityJournal?.track('PAYROLL_ADVANCE_REQUESTED', 'BUSINESS', {
+        entityType: 'PAYROLL_ADVANCE',
+        entityUid: localId,
+        offline: true,
+        payrollMonth: month,
+        amount,
+      });
       return 'QUEUED';
     }
     await this.mirror.markAdvanceSynced(localId, username);
+    this.activityJournal?.track('PAYROLL_ADVANCE_REQUESTED', 'BUSINESS', {
+      entityType: 'PAYROLL_ADVANCE',
+      entityUid: localId,
+      offline: false,
+      payrollMonth: month,
+      amount,
+    });
     // La demande est enregistrée : un rafraîchissement raté ne doit pas la remettre en file.
     await this.pull(month).catch(() => undefined);
     return 'SENT';
