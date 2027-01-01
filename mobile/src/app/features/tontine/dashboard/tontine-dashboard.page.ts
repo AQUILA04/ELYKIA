@@ -187,6 +187,7 @@ export class TontineDashboardPage implements OnInit, OnDestroy {
                 ...sessions.map(session => ({
                     text: session.name || `Session ${session.year}`,
                     handler: () => {
+                        this.tontineService.selectSession(session);
                         this.store.dispatch(loadTontineSessionSuccess({ session }));
                     }
                 })),
@@ -359,6 +360,7 @@ export class TontineDashboardPage implements OnInit, OnDestroy {
             return 'À livrer';
         }
         const labels: { [key: string]: string } = {
+            'SESSION_INPROGRESS': 'En cours',
             'ACTIVE': 'ACTIF',
             'PENDING': 'Commande',
             'VALIDATED': 'Validée',
@@ -373,6 +375,7 @@ export class TontineDashboardPage implements OnInit, OnDestroy {
             return '';
         }
         const classes: { [key: string]: string } = {
+            'SESSION_INPROGRESS': 'status-active',
             'ACTIVE': 'status-active',
             'PENDING': 'status-pending',
             'VALIDATED': 'status-pending',

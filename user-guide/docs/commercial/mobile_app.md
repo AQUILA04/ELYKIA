@@ -225,7 +225,11 @@ Le module **Tontine** permet aux clientes de mettre de l'argent de côté chaque
 * **Ce que vous voyez en haut** :
   * **Membres actifs** : le nombre de clientes inscrites dans votre tontine cette année.
   * **Total collecté** : le montant total en FCFA épargné par toutes vos membres.
-  * **Session** : l'année en cours (par exemple 2026).
+  * **Session** : la session dans laquelle vous travaillez. Par défaut, c'est la session annuelle (par exemple « Session annuelle 2026 »). Quand l'agence ouvre une autre session la même année, touchez cette case pour la choisir.
+    * Les membres, les compteurs et les nouvelles inscriptions sont ceux de la session affichée.
+    * Votre choix reste en place quand vous ouvrez une fiche, quittez l'écran ou relancez l'application. Il fonctionne aussi hors connexion.
+    * Ouvrir la fiche d'une membre d'une autre session affiche cette session.
+    * Le rapport du jour reprend les inscriptions de toutes les sessions.
   * **En attente livraison** : le nombre de membres prêtes à recevoir leurs cadeaux.
 * **Le filtre « À faire » pour votre tournée tontine** :
   * Sous les compteurs, touchez la pastille **À faire**.

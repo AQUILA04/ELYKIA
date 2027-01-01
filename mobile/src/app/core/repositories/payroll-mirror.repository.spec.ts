@@ -9,6 +9,7 @@ describe('PayrollMirrorRepository', () => {
     execute: ReturnType<typeof vi.fn>;
     run: ReturnType<typeof vi.fn>;
     query: ReturnType<typeof vi.fn>;
+    executeSet: ReturnType<typeof vi.fn>;
   };
 
   beforeEach(() => {
@@ -16,6 +17,7 @@ describe('PayrollMirrorRepository', () => {
       execute: vi.fn().mockResolvedValue(undefined),
       run: vi.fn().mockResolvedValue(undefined),
       query: vi.fn().mockResolvedValue({ values: [] }),
+      executeSet: vi.fn().mockResolvedValue(undefined),
     };
     TestBed.configureTestingModule({
       providers: [
@@ -41,8 +43,9 @@ describe('PayrollMirrorRepository', () => {
       [],
       [],
     );
-    expect(dbMock.execute).toHaveBeenNthCalledWith(1, 'BEGIN TRANSACTION;');
-    expect(dbMock.execute).toHaveBeenLastCalledWith('COMMIT;');
+    // Le lot est sa propre transaction : un BEGIN manuel en ouvrirait une seconde et ferait échouer la copie.
+    expect(dbMock.executeSet).toHaveBeenCalledTimes(1);
+    expect(dbMock.execute).not.toHaveBeenCalled();
   });
 
   it('filters summary and payslip queries by commercialUsername', async () => {

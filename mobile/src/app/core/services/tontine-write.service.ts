@@ -380,7 +380,12 @@ export class TontineWriteService {
 
   private async replayLocalAllocation(memberId: string, addedAmount = 0): Promise<void> {
     const member = await this.memberRepository.findById(memberId);
-    const session = await this.databaseService.getTontineSession();
+    // Le solde se calcule avec les dates de la session du membre, qui n'est pas forcément l'annuelle.
+    const session = member
+      ? (await this.databaseService.listTontineSessions())
+        .find(s => String(s.id) === String(member.tontineSessionId))
+        ?? await this.databaseService.getTontineSession()
+      : null;
     if (!member || !session) {
       return;
     }

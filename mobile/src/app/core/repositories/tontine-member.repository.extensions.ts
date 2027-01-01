@@ -41,6 +41,9 @@ const LAST_DELIVERY_DATE_SQL = `(
 /**
  * Extended pagination methods for TontineMemberRepository
  */
+/** Les inscriptions de toutes les sessions (rapport du jour). */
+export const ALL_TONTINE_SESSIONS = '*';
+
 @Injectable({
     providedIn: 'root'
 })
@@ -73,8 +76,9 @@ export class TontineMemberRepositoryExtensions {
 
         // Build WHERE clause with MANDATORY commercial filter
         const commercialCondition = buildCommercialFilterCondition('tontineMember', 'tm');
-        let whereConditions = ['tm.tontineSessionId = ?', commercialCondition];
-        const params: any[] = [sessionId, commercialUsername];
+        const allSessions = sessionId === ALL_TONTINE_SESSIONS;
+        let whereConditions = allSessions ? [commercialCondition] : ['tm.tontineSessionId = ?', commercialCondition];
+        const params: any[] = allSessions ? [commercialUsername] : [sessionId, commercialUsername];
 
         // Add optional filters
         this.applyFilters(whereConditions, params, filters);
