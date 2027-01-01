@@ -1,8 +1,9 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Injectable } from '@angular/core';
-import { Observable, map } from 'rxjs';
+import { Injectable, Optional } from '@angular/core';
+import { Observable, map, tap } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { RmSyncV2BridgeService, RmV2WriteOutcome } from './rm-sync-v2-bridge.service';
+import { MobileActivityJournalService } from '../../telemetry/mobile-activity-journal.service';
 
 export interface RmFieldVisitPayload {
   creditId: number;
@@ -70,7 +71,8 @@ export class RmHubApiService {
 
   constructor(
     private readonly http: HttpClient,
-    private readonly v2Bridge: RmSyncV2BridgeService
+    private readonly v2Bridge: RmSyncV2BridgeService,
+    @Optional() private readonly activityJournal?: MobileActivityJournalService
   ) {}
 
   /**
@@ -91,7 +93,15 @@ export class RmHubApiService {
   }
 
   escalateCarnetGap(decisionId: number, note: string): Observable<unknown> {
-    return this.http.post(`${this.apiBase}/v1/carnet-ecarts/${decisionId}/escalate`, { note });
+    return this.http.post(`${this.apiBase}/v1/carnet-ecarts/${decisionId}/escalate`, { note }).pipe(
+      tap(() => {
+        this.activityJournal?.track('RM_CARNET_GAP_ESCALATED', 'RM_ACTION', {
+          entityType: 'CARNET_ECART',
+          entityUid: String(decisionId),
+          offline: false,
+        });
+      })
+    );
   }
 
   getPendingCash(): Observable<RmPendingCashView> {
@@ -113,7 +123,16 @@ export class RmHubApiService {
   requestOperationCancel(operationId: number, reason: string): Observable<unknown> {
     return this.http
       .post<{ data: unknown }>(`${this.apiBase}/v2/recovery/operations/${operationId}/cancel-request`, { reason })
-      .pipe(map((r) => r.data));
+      .pipe(
+        tap(() => {
+          this.activityJournal?.track('RM_OPERATION_CANCEL_REQUESTED', 'RM_ACTION', {
+            entityType: 'RM_OPERATION',
+            entityUid: String(operationId),
+            offline: false,
+          });
+        }),
+        map((r) => r.data),
+      );
   }
 
   downloadOperationReceiptPdf(operationId: number): Observable<Blob> {

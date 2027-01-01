@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, Optional } from '@angular/core';
 import { concatMap, from, Observable, of, switchMap, throwError } from 'rxjs';
 import { catchError, filter, map, take } from 'rxjs/operators';
 import { ArticleService } from './article.service';
@@ -34,6 +34,7 @@ import { ParameterService } from './parameter.service';
 import { UnitPriceVisibilityService } from './unit-price-visibility.service';
 import { TontineCollectionRepository } from '../repositories/tontine-collection.repository';
 import { TontineDeliveryRepository } from '../repositories/tontine-delivery.repository';
+import { MobileActivityJournalService } from '../telemetry/mobile-activity-journal.service';
 
 @Injectable({
   providedIn: 'root'
@@ -60,7 +61,8 @@ export class DataInitializationService {
     private parameterService: ParameterService,
     private tontineCollectionRepository: TontineCollectionRepository,
     private tontineDeliveryRepository: TontineDeliveryRepository,
-    private unitPriceVisibility: UnitPriceVisibilityService
+    private unitPriceVisibility: UnitPriceVisibilityService,
+    @Optional() private activityJournal?: MobileActivityJournalService
   ) {
     this.store.select(selectAuthUser).subscribe(user => {
       this.commercialUsername = user?.username;
@@ -351,6 +353,9 @@ export class DataInitializationService {
       // Export database to SQL file
       const backupData = await this.dbService.exportDatabase();
       await this.dbService.saveBackupToFile(backupData);
+      this.activityJournal?.track('DATA_BACKUP_CREATED', 'SYNC', {
+        backupBytes: backupData.length,
+      });
       console.log('Database backup completed successfully');
     } catch (error) {
       console.error('Error in performDatabaseBackup:', error);
@@ -406,6 +411,11 @@ export class DataInitializationService {
 
     this.log.log(`[DataInitializationService] Found backup file: ${fileToRestore}, starting restore.`);
     const result = await this.dbService.restoreFromBackup(fileToRestore);
+    this.activityJournal?.track('DATA_RESTORE_TRIGGERED', 'SYNC', {
+      restoreSuccess: result.success,
+      successfulStatements: result.successfulStatements,
+      totalStatements: result.totalStatements,
+    });
     this.log.log(`[DataInitializationService] Restore complete. Success: ${result.success}, Statements: ${result.successfulStatements}/${result.totalStatements}`);
     return result;
   }

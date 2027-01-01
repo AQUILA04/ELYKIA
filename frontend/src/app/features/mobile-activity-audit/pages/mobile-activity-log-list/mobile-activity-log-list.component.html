@@ -1,0 +1,425 @@
+<div class="main-container mobile-activity-audit-page a1" data-testid="e2e-mobile-activity-audit-page">
+  <div class="page-header-card a2">
+    <div class="header-card-top">
+      <span class="header-surtitle">Application mobile terrain</span>
+      <span class="last-update">MAJ {{ lastUpdate | date:'HH:mm:ss' }}</span>
+    </div>
+    <div class="header-card-main">
+      <div class="title-group">
+        <svg class="page-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <rect x="6" y="2.5" width="12" height="19" rx="2.5" stroke="currentColor" stroke-width="1.8" />
+          <path d="M10 18.5h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+          <path d="M9.5 8h5M9.5 11.5h5M9.5 15h3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+        </svg>
+        <h1 class="page-title">Journal mobile terrain</h1>
+      </div>
+      <div class="header-actions">
+        <button type="button" class="btn-download" (click)="exportCsv()" [disabled]="loading">
+          Exporter CSV
+        </button>
+        <button type="button" class="btn-refresh" (click)="applyFilters()" [disabled]="loading">
+          Actualiser
+        </button>
+      </div>
+    </div>
+    <p class="page-subtitle">
+      Suivez les actions des commerciaux et chefs de recouvrement (saisies hors ligne, synchronisations, contrôles terrain, erreurs).
+    </p>
+  </div>
+
+  <div class="kpi-strip a3">
+    <div class="kpi-card kpi-total">
+      <span class="kpi-label">Événements</span>
+      <span class="kpi-value">{{ summary?.totalEvents ?? 0 }}</span>
+    </div>
+    <div class="kpi-card kpi-green">
+      <span class="kpi-label">Agents actifs</span>
+      <span class="kpi-value">{{ summary?.uniqueUsers ?? 0 }}</span>
+    </div>
+    <div class="kpi-card kpi-amount">
+      <span class="kpi-label">Actions hors ligne</span>
+      <span class="kpi-value">{{ summary?.offlineEventCount ?? 0 }}</span>
+    </div>
+    <div class="kpi-card kpi-delai">
+      <span class="kpi-label">Erreurs / Sync</span>
+      <span class="kpi-value">{{ (summary?.errorCount ?? 0) + (summary?.syncErrorCount ?? 0) }}</span>
+    </div>
+    <div class="kpi-card kpi-total">
+      <span class="kpi-label">Sessions terrain</span>
+      <span class="kpi-value">{{ summary?.uniqueSessions ?? 0 }}</span>
+    </div>
+  </div>
+
+  <div class="toolbar a4">
+    <div class="preset-row">
+      <button type="button" class="btn-filter" (click)="setRangePreset('today')">Aujourd’hui</button>
+      <button type="button" class="btn-filter" (click)="setRangePreset('24h')">24 h</button>
+      <button type="button" class="btn-filter" (click)="setRangePreset('7d')">7 j</button>
+      <button type="button" class="btn-filter" (click)="setRangePreset('30d')">30 j</button>
+      <span class="preset-sep"></span>
+      <button type="button" class="btn-filter" (click)="applyPreset('promoters')">Commerciaux</button>
+      <button type="button" class="btn-filter" (click)="applyPreset('rm')">Chefs recouvrement</button>
+      <button type="button" class="btn-filter" (click)="applyPreset('offline')">Hors ligne</button>
+      <button type="button" class="btn-filter" (click)="applyPreset('syncErrors')">Erreurs &amp; Sync</button>
+      <button type="button" class="btn-filter" (click)="applyPreset('authFail')">Auth en échec</button>
+    </div>
+
+    <div class="filters-grid">
+      <div class="filter-group">
+        <label class="toolbar-label" for="m-audit-username">Agent (username)</label>
+        <input
+          id="m-audit-username"
+          class="search-input"
+          type="text"
+          [(ngModel)]="filters.username"
+          placeholder="com001, rm01…"
+        />
+      </div>
+      <div class="filter-group">
+        <label class="toolbar-label" for="m-audit-profil">Profil</label>
+        <select id="m-audit-profil" class="search-input" [(ngModel)]="filters.actorProfil">
+          <option value="">Tous</option>
+          <option value="PROMOTER">Commercial</option>
+          <option value="RECOVERY_MANAGER">Chef de recouvrement</option>
+          <option value="GESTIONNAIRE">Gestionnaire</option>
+          <option value="ADMIN">Administrateur</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label class="toolbar-label" for="m-audit-category">Catégorie</label>
+        <select id="m-audit-category" class="search-input" [(ngModel)]="filters.category">
+          <option value="">Toutes</option>
+          <option value="AUTH">Authentification</option>
+          <option value="NAVIGATION">Navigation</option>
+          <option value="SYNC">Synchronisation</option>
+          <option value="BUSINESS">Action commerciale</option>
+          <option value="RM_ACTION">Recouvrement (RM)</option>
+          <option value="ERROR">Erreur</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label class="toolbar-label" for="m-audit-event-type">Événement</label>
+        <select
+          id="m-audit-event-type"
+          class="search-input"
+          [ngModel]="singleEventType"
+          (ngModelChange)="onSingleEventTypeChange($event)"
+        >
+          <option value="">Tous</option>
+          @for (opt of eventOptions; track opt.value) {
+            <option [value]="opt.value">{{ opt.label }}</option>
+          }
+        </select>
+      </div>
+      <div class="filter-group">
+        <label class="toolbar-label" for="m-audit-entity-type">Entité</label>
+        <select id="m-audit-entity-type" class="search-input" [(ngModel)]="filters.entityType">
+          <option value="">Toutes</option>
+          @for (ent of entityOptions; track ent.value) {
+            <option [value]="ent.value">{{ ent.label }}</option>
+          }
+        </select>
+      </div>
+      <div class="filter-group">
+        <label class="toolbar-label" for="m-audit-offline">Mode réseau</label>
+        <select id="m-audit-offline" class="search-input" [(ngModel)]="offlineFilter">
+          <option value="">Tous</option>
+          <option value="true">Hors ligne</option>
+          <option value="false">En ligne</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label class="toolbar-label" for="m-audit-source">Source</label>
+        <select id="m-audit-source" class="search-input" [(ngModel)]="filters.source">
+          <option value="">Toutes</option>
+          <option value="MOBILE_APP">App mobile</option>
+          <option value="SERVER">Serveur</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label class="toolbar-label" for="m-audit-outcome">Résultat</label>
+        <select id="m-audit-outcome" class="search-input" [(ngModel)]="filters.outcome">
+          <option value="">Tous</option>
+          <option value="SUCCESS">Succès</option>
+          <option value="FAILURE">Échec</option>
+          <option value="INFO">Info</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label class="toolbar-label" for="m-audit-q">Recherche</label>
+        <input
+          id="m-audit-q"
+          class="search-input"
+          type="text"
+          [(ngModel)]="filters.q"
+          placeholder="Message, écran ou UID"
+        />
+      </div>
+      <div class="filter-group">
+        <label class="toolbar-label" for="m-audit-version">Version app</label>
+        <input
+          id="m-audit-version"
+          class="search-input"
+          type="text"
+          [(ngModel)]="filters.appVersion"
+          placeholder="3.20.0"
+        />
+      </div>
+      <div class="filter-group">
+        <label class="toolbar-label" for="m-audit-device">Appareil</label>
+        <input
+          id="m-audit-device"
+          class="search-input"
+          type="text"
+          [(ngModel)]="filters.deviceId"
+          placeholder="Identifiant appareil"
+        />
+      </div>
+      <div class="filter-group">
+        <label class="toolbar-label" for="m-audit-session">Session ID</label>
+        <input
+          id="m-audit-session"
+          class="search-input"
+          type="text"
+          [(ngModel)]="filters.sessionId"
+          placeholder="Identifiant session"
+        />
+      </div>
+    </div>
+
+    <div class="toolbar-actions">
+      <button type="button" class="btn-primary" (click)="applyFilters()">Filtrer</button>
+      <button type="button" class="btn-clear" (click)="clearFilters()">Réinitialiser</button>
+      @if (selectedEventTypes.length > 1) {
+        <span class="badge">{{ selectedEventTypes.length }} types d’événements actifs</span>
+      }
+      <span class="result-count">{{ totalElements }} événement(s)</span>
+    </div>
+  </div>
+
+  <div class="table-card a5">
+    <div class="table-wrapper">
+      @if (loading) {
+        <div class="empty-state">
+          <div class="empty-icon">⏳</div>
+          <div class="empty-title">Chargement du journal mobile…</div>
+        </div>
+      } @else if (rows.length === 0) {
+        <div class="empty-state">
+          <div class="empty-icon">📱</div>
+          <div class="empty-title">Aucun événement mobile trouvé</div>
+          <div class="empty-sub">Ajustez la période ou les filtres ci-dessus.</div>
+        </div>
+      } @else {
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Date (GMT)</th>
+              <th>Agent</th>
+              <th>Profil</th>
+              <th>Mode</th>
+              <th>Catégorie</th>
+              <th>Événement</th>
+              <th>Entité / Écran</th>
+              <th>Message</th>
+              <th>Version</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of rows; track row.id) {
+              <tr [class.row-error]="isFailureEvent(row.eventType, row.category)">
+                <td class="mono">{{ row.occurredAt | date:'dd/MM/yyyy HH:mm:ss':'UTC' }}</td>
+                <td class="mono">{{ row.username || '—' }}</td>
+                <td>
+                  <span
+                    class="badge"
+                    [class.badge-rm]="row.actorProfil === 'RECOVERY_MANAGER'"
+                    [class.badge-promoter]="row.actorProfil === 'PROMOTER'"
+                  >
+                    {{ profilLabel(row.actorProfil) }}
+                  </span>
+                </td>
+                <td>
+                  <span class="badge" [class.badge-offline]="row.offline" [class.badge-online]="!row.offline">
+                    {{ row.offline ? 'Hors ligne' : 'En ligne' }}
+                  </span>
+                </td>
+                <td>{{ categoryLabel(row.category) }}</td>
+                <td>
+                  <span class="event-label" [class.event-failure]="isFailureEvent(row.eventType, row.category)">
+                    {{ eventLabel(row.eventType) }}
+                  </span>
+                </td>
+                <td class="mono cell-ellipsis" [title]="row.entityUid || row.screen || ''">
+                  @if (row.entityType) {
+                    {{ row.entityType }}
+                    @if (row.entityUid) {
+                      · {{ row.entityUid | slice:0:12 }}
+                    }
+                  } @else {
+                    {{ row.screen || '—' }}
+                  }
+                </td>
+                <td class="cell-ellipsis" [title]="row.message || ''">{{ row.message || '—' }}</td>
+                <td class="mono">{{ row.appVersion || '—' }}</td>
+                <td class="actions-cell">
+                  <button type="button" class="btn-detail" (click)="openDetail(row)">Détail</button>
+                  @if (row.sessionId) {
+                    <button type="button" class="btn-detail" (click)="openSession(row)">Session</button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    </div>
+
+    @if (totalElements > 0) {
+      <mat-paginator
+        [length]="totalElements"
+        [pageIndex]="pageIndex"
+        [pageSize]="pageSize"
+        [pageSizeOptions]="[25, 50, 100]"
+        (page)="onPage($event)"
+      ></mat-paginator>
+    }
+  </div>
+
+  @if (selected) {
+    <div class="detail-backdrop" (click)="closeDetail()"></div>
+    <aside class="detail-drawer" aria-label="Détail de l'événement mobile">
+      <div class="drawer-header">
+        <div>
+          <span class="drawer-surtitle">{{ categoryLabel(selected.category) }} · {{ sourceLabel(selected.source) }}</span>
+          <h2 class="drawer-title">{{ eventLabel(selected.eventType) }}</h2>
+        </div>
+        <button type="button" class="btn-clear" (click)="closeDetail()">Fermer</button>
+      </div>
+
+      <div class="drawer-tabs">
+        <button type="button" class="btn-filter" [class.active]="!showSessionPanel" (click)="showSessionPanel = false">
+          Détails
+        </button>
+        @if (selected.sessionId) {
+          <button type="button" class="btn-filter" [class.active]="showSessionPanel" (click)="openSession(selected)">
+            Timeline session ({{ sessionEvents.length || '…' }})
+          </button>
+        }
+      </div>
+
+      @if (!showSessionPanel) {
+        <div class="drawer-body">
+          <div class="detail-grid">
+            <div class="detail-item">
+              <span class="detail-label">Action terrain (GMT)</span>
+              <span class="detail-value mono">{{ selected.occurredAt | date:'dd/MM/yyyy HH:mm:ss':'UTC' }}</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">Réception serveur (GMT)</span>
+              <span class="detail-value mono">{{ selected.receivedAt | date:'dd/MM/yyyy HH:mm:ss':'UTC' }}</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">Agent</span>
+              <span class="detail-value mono">{{ selected.username || '—' }}</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">Profil</span>
+              <span class="detail-value">{{ profilLabel(selected.actorProfil) }}</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">Mode réseau</span>
+              <span class="detail-value">{{ selected.offline ? 'Hors ligne' : 'En ligne' }}</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">Agence ID</span>
+              <span class="detail-value mono">{{ selected.agencyId ?? '—' }}</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">Entité</span>
+              <span class="detail-value mono">{{ selected.entityType || '—' }} {{ selected.entityUid || '' }}</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">Écran</span>
+              <span class="detail-value mono">{{ selected.screen || '—' }}</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">Appareil</span>
+              <span class="detail-value mono">{{ selected.deviceId || '—' }}</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">Plateforme / Version</span>
+              <span class="detail-value mono">{{ selected.platform || '—' }} · {{ selected.appVersion || '—' }}</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">Session</span>
+              <span class="detail-value mono">{{ selected.sessionId || '—' }}</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">IP</span>
+              <span class="detail-value mono">{{ selected.ip || '—' }}</span>
+            </div>
+          </div>
+
+          <div class="drawer-quick-actions">
+            @if (selected.username) {
+              <button type="button" class="btn-filter" (click)="filterByUsername(selected)">
+                Filtrer cet agent
+              </button>
+            }
+            @if (selected.deviceId) {
+              <button type="button" class="btn-filter" (click)="filterByDevice(selected)">
+                Filtrer cet appareil
+              </button>
+            }
+            @if (selected.sessionId) {
+              <button type="button" class="btn-filter" (click)="filterBySession(selected)">
+                Filtrer cette session
+              </button>
+            }
+            <button type="button" class="btn-filter" (click)="copyText(selected.eventId)">
+              Copier eventId
+            </button>
+          </div>
+
+          @if (selected.message) {
+            <div class="detail-section">
+              <span class="detail-label">Message</span>
+              <p class="detail-message">{{ selected.message }}</p>
+            </div>
+          }
+
+          <div class="detail-section">
+            <span class="detail-label">Métadonnées</span>
+            <pre class="metadata-pre">{{ prettyMetadata(selected.metadata) }}</pre>
+          </div>
+        </div>
+      } @else {
+        <div class="drawer-body">
+          @if (sessionLoading) {
+            <div class="empty-state">
+              <div class="empty-title">Chargement de la timeline…</div>
+            </div>
+          } @else {
+            <div class="timeline-list">
+              @for (ev of sessionEvents; track ev.id) {
+                <div class="timeline-item" [class.timeline-error]="isFailureEvent(ev.eventType, ev.category)">
+                  <div class="timeline-meta mono">
+                    <span>{{ ev.occurredAt | date:'HH:mm:ss':'UTC' }}</span>
+                    <span>{{ ev.offline ? 'Hors ligne' : 'En ligne' }}</span>
+                    <span>{{ sourceLabel(ev.source) }}</span>
+                  </div>
+                  <div class="timeline-title">{{ eventLabel(ev.eventType) }}</div>
+                  @if (ev.screen || ev.message) {
+                    <div class="timeline-sub">{{ ev.message || ev.screen }}</div>
+                  }
+                </div>
+              }
+            </div>
+          }
+        </div>
+      }
+    </aside>
+  }
+</div>

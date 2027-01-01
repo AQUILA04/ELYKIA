@@ -1,10 +1,11 @@
-import { Injectable } from '@angular/core';
+import { Injectable, Optional } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, from } from 'rxjs';
-import { map, switchMap } from 'rxjs/operators';
+import { map, switchMap, tap } from 'rxjs/operators';
 import { environment } from '../../../../environments/environment';
 import { AuthService } from '../../../core/services/auth.service';
 import { DatabaseService } from '../../../core/services/database.service';
+import { MobileActivityJournalService } from '../../../core/telemetry/mobile-activity-journal.service';
 import {
   StockRequest,
   StockRequestItemPayload,
@@ -31,7 +32,8 @@ export class StockApiService {
   constructor(
     private http: HttpClient,
     private authService: AuthService,
-    private database: DatabaseService
+    private database: DatabaseService,
+    @Optional() private activityJournal?: MobileActivityJournalService
   ) {}
 
   getStandardRequests(page = 0, size = this.defaultListSize): Observable<StockPage<StockRequest>> {
@@ -78,7 +80,17 @@ export class StockApiService {
     return this.postWithArticles(`${this.baseUrl}/api/v2/commercial-stock-requests`, {
       commercialUsername: this.currentCollector(),
       activityType: 'CREDIT'
-    }, items.map(item => ({ ref: (item as any).articleId ?? (item as any).article?.id, quantity: item.quantity })));
+    }, items.map(item => ({ ref: (item as any).articleId ?? (item as any).article?.id, quantity: item.quantity }))).pipe(
+      tap((created: any) => {
+        this.activityJournal?.track('STOCK_REQUEST_CREATED', 'BUSINESS', {
+          entityType: 'STOCK_REQUEST',
+          entityUid: created?.id != null ? String(created.id) : null,
+          offline: false,
+          activityType: 'CREDIT',
+          lineCount: items.length,
+        });
+      })
+    );
   }
 
   /**
@@ -97,7 +109,17 @@ export class StockApiService {
       commercialUsername: this.currentCollector(),
       activityType: 'CREDIT',
       note: noteValue?.trim() || undefined
-    }, items.map(item => ({ ref: (item as any).articleId ?? (item as any).article?.id, quantity: item.quantity })));
+    }, items.map(item => ({ ref: (item as any).articleId ?? (item as any).article?.id, quantity: item.quantity }))).pipe(
+      tap((created: any) => {
+        this.activityJournal?.track('STOCK_RETURN_CREATED', 'BUSINESS', {
+          entityType: 'STOCK_RETURN',
+          entityUid: created?.id != null ? String(created.id) : null,
+          offline: false,
+          activityType: 'CREDIT',
+          lineCount: items.length,
+        });
+      })
+    );
   }
 
   createTontineRequest(payload: CreateTontineRequestPayload): Observable<StockTontineRequest> {
@@ -106,7 +128,17 @@ export class StockApiService {
       activityType: 'TONTINE',
       // Sans la clé, un renvoi après une coupure réseau créait une seconde demande.
       clientRequestId: payload.clientRequestId
-    }, payload.items.map(item => ({ ref: item.article.id, quantity: item.quantity })));
+    }, payload.items.map(item => ({ ref: item.article.id, quantity: item.quantity }))).pipe(
+      tap((created: any) => {
+        this.activityJournal?.track('STOCK_REQUEST_CREATED', 'BUSINESS', {
+          entityType: 'STOCK_REQUEST',
+          entityUid: created?.id != null ? String(created.id) : (payload.clientRequestId ?? null),
+          offline: false,
+          activityType: 'TONTINE',
+          lineCount: payload.items.length,
+        });
+      })
+    );
   }
 
   createTontineReturn(payload: CreateTontineReturnPayload): Observable<StockTontineReturn> {
@@ -114,7 +146,17 @@ export class StockApiService {
       commercialUsername: payload.collector ?? this.currentCollector(),
       activityType: 'TONTINE',
       note: payload.comment?.trim() || undefined
-    }, payload.items.map(item => ({ ref: item.article.id, quantity: item.quantity })));
+    }, payload.items.map(item => ({ ref: item.article.id, quantity: item.quantity }))).pipe(
+      tap((created: any) => {
+        this.activityJournal?.track('STOCK_RETURN_CREATED', 'BUSINESS', {
+          entityType: 'STOCK_RETURN',
+          entityUid: created?.id != null ? String(created.id) : null,
+          offline: false,
+          activityType: 'TONTINE',
+          lineCount: payload.items.length,
+        });
+      })
+    );
   }
 
   /**
@@ -149,7 +191,16 @@ export class StockApiService {
   }
 
   cancelStandardRequest(id: number): Observable<void> {
-    return this.http.post<void>(`${this.baseUrl}/api/v2/commercial-stock-requests/${id}/cancel`, {});
+    return this.http.post<void>(`${this.baseUrl}/api/v2/commercial-stock-requests/${id}/cancel`, {}).pipe(
+      tap(() => {
+        this.activityJournal?.track('STOCK_REQUEST_CANCELLED', 'BUSINESS', {
+          entityType: 'STOCK_REQUEST',
+          entityUid: String(id),
+          offline: false,
+          activityType: 'CREDIT',
+        });
+      })
+    );
   }
 
   getStandardRequestById(id: number): Observable<StockRequest> {
@@ -173,15 +224,42 @@ export class StockApiService {
   }
 
   cancelStandardReturn(id: number): Observable<void> {
-    return this.http.post<void>(`${this.baseUrl}/api/v2/commercial-stock-requests/returns/${id}/cancel`, {});
+    return this.http.post<void>(`${this.baseUrl}/api/v2/commercial-stock-requests/returns/${id}/cancel`, {}).pipe(
+      tap(() => {
+        this.activityJournal?.track('STOCK_RETURN_CANCELLED', 'BUSINESS', {
+          entityType: 'STOCK_RETURN',
+          entityUid: String(id),
+          offline: false,
+          activityType: 'CREDIT',
+        });
+      })
+    );
   }
 
   cancelTontineRequest(id: number): Observable<void> {
-    return this.http.post<void>(`${this.baseUrl}/api/v2/commercial-stock-requests/${id}/cancel`, {});
+    return this.http.post<void>(`${this.baseUrl}/api/v2/commercial-stock-requests/${id}/cancel`, {}).pipe(
+      tap(() => {
+        this.activityJournal?.track('STOCK_REQUEST_CANCELLED', 'BUSINESS', {
+          entityType: 'STOCK_REQUEST',
+          entityUid: String(id),
+          offline: false,
+          activityType: 'TONTINE',
+        });
+      })
+    );
   }
 
   cancelTontineReturn(id: number): Observable<void> {
-    return this.http.post<void>(`${this.baseUrl}/api/v2/commercial-stock-requests/returns/${id}/cancel`, {});
+    return this.http.post<void>(`${this.baseUrl}/api/v2/commercial-stock-requests/returns/${id}/cancel`, {}).pipe(
+      tap(() => {
+        this.activityJournal?.track('STOCK_RETURN_CANCELLED', 'BUSINESS', {
+          entityType: 'STOCK_RETURN',
+          entityUid: String(id),
+          offline: false,
+          activityType: 'TONTINE',
+        });
+      })
+    );
   }
 
   private unwrapPage<T>(body: any): StockPage<T> {

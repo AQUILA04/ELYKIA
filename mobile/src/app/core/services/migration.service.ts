@@ -3,6 +3,7 @@ import { SQLiteDBConnection } from '@capacitor-community/sqlite';
 import { LoggerService } from './logger.service';
 import { runMigrateToV53SyncV2 } from '../sync-v2/sync-v2-sqlite.schema';
 import { repairPendingLocalUids } from '../sync-v2/repair-local-uids';
+import { MOBILE_ACTIVITY_QUEUE_DDL } from '../telemetry/mobile-activity-queue.repository';
 
 @Injectable({
   providedIn: 'root'
@@ -254,6 +255,9 @@ export class MigrationService {
         break;
       case 74:
         await this.migrateToV74(db);
+        break;
+case 75:
+        await this.migrateToV75(db);
         break;
       default:
         console.log(`No migration needed for version ${version}`);
@@ -1493,6 +1497,11 @@ export class MigrationService {
   private async migrateToV72(db: SQLiteDBConnection): Promise<void> {
     await this.addColumnIfNotExists(db, 'recoveries', 'reference', 'TEXT');
     await repairPendingLocalUids(db);
+  }
+
+  /** v75 : file locale SQLite pour l'audit d'activité mobile (commercial et chef de recouvrement). */
+  private async migrateToV75(db: SQLiteDBConnection): Promise<void> {
+    await db.execute(MOBILE_ACTIVITY_QUEUE_DDL);
   }
 
   /** v71 : tables locales du hub RM (visites, promesses, remises, inscriptions). */

@@ -20,6 +20,10 @@ import { DeviceIdentityService } from './device-identity.service';
 import { FeatureFlagService, FeatureFlags } from './feature-flag.service';
 import { DEVICE_NOT_AUTHORIZED_CODE } from '../interceptors/device-auth.interceptor';
 import { MobileOAuth2PkceService } from './mobile-oauth2-pkce.service';
+import { MobileActivityJournalService } from '../telemetry/mobile-activity-journal.service';
+
+/** La déconnexion n'attend jamais plus longtemps l'envoi du journal d'activité. */
+const LOGOUT_FLUSH_MAX_WAIT_MS = 3_000;
 
 @Injectable({
   providedIn: 'root'
@@ -56,7 +60,8 @@ export class AuthService {
     private dailyConsentState: DailyConsentStateService,
     private deviceIdentityService: DeviceIdentityService,
     private featureFlagService: FeatureFlagService,
-    @Optional() private mobileOAuth2Pkce?: MobileOAuth2PkceService
+    @Optional() private mobileOAuth2Pkce?: MobileOAuth2PkceService,
+    @Optional() private activityJournal?: MobileActivityJournalService
   ) {
     this.loadUserFromPreferences();
   }
@@ -95,6 +100,10 @@ export class AuthService {
     if (!this.sessionExpiryHandled) {
       this.sessionExpiryHandled = true;
       this.sessionExpiredNotice = true;
+      this.activityJournal?.track('SESSION_EXPIRED', 'AUTH', {
+        message: 'Session refusée (401) : déconnexion automatique',
+        httpStatus: 401,
+      });
       void this.log.log('Session refusée (401) : déconnexion automatique.');
       this.store.dispatch(AuthActions.logout());
     }
@@ -236,6 +245,10 @@ export class AuthService {
     this.log.log('=== LOGIN PROCESS STARTED ===');
     this.log.log('Login attempt for: ' + request.username);
     this.log.log('Environment API URL: ' + environment.apiUrl);
+    this.activityJournal?.track('LOGIN_ATTEMPT', 'AUTH', {
+      attemptedUsername: request.username,
+      message: `Tentative de connexion (${request.username})`,
+    });
 
     return from(this.buildLoginRequest(request)).pipe(
       switchMap(enrichedRequest => this.healthCheckService.pingBackend().pipe(
@@ -249,25 +262,58 @@ export class AuthService {
             tap(() => {
               this.openSession();
               this.log.log('Online login successful.');
+              this.activityJournal?.track('LOGIN_SUCCESS', 'AUTH', {
+                offline: false,
+                message: 'Connexion en ligne réussie',
+              });
             }),
             catchError(error => {
               this.log.log('=== API LOGIN FAILED ===');
               this.log.log('API login error: ' + JSON.stringify(error, null, 2));
               if (this.isDeviceNotAuthorizedError(error)) {
+                this.activityJournal?.track('DEVICE_NOT_AUTHORIZED', 'AUTH', {
+                  attemptedUsername: enrichedRequest.username,
+                  httpStatus: 403,
+                  message: this.getDeviceNotAuthorizedMessage(error),
+                });
+                void this.activityJournal?.flush(true);
                 return throwError(() => new Error(this.getDeviceNotAuthorizedMessage(error)));
               }
               this.log.log('Falling back to offline authentication...');
-              return from(this.authenticateOffline(enrichedRequest.username, enrichedRequest.password));
+              return from(this.authenticateOffline(enrichedRequest.username, enrichedRequest.password)).pipe(
+                tap((ok) => {
+                  if (ok) {
+                    this.activityJournal?.track('LOGIN_SUCCESS', 'AUTH', {
+                      offline: true,
+                      message: 'Connexion hors ligne réussie (repli local)',
+                    });
+                  }
+                })
+              );
             })
           );
         } else {
           this.log.log('Backend is offline, attempting offline login.');
-          return from(this.authenticateOffline(enrichedRequest.username, enrichedRequest.password));
+          return from(this.authenticateOffline(enrichedRequest.username, enrichedRequest.password)).pipe(
+            tap((ok) => {
+              if (ok) {
+                this.activityJournal?.track('LOGIN_SUCCESS', 'AUTH', {
+                  offline: true,
+                  message: 'Connexion hors ligne réussie',
+                });
+              }
+            })
+          );
         }
       }),
       catchError(err => {
         this.log.log('=== LOGIN PROCESS FAILED ===');
         this.log.log('Complete login failure: ' + JSON.stringify(err, null, 2));
+        this.activityJournal?.track('LOGIN_FAILED', 'AUTH', {
+          attemptedUsername: request.username,
+          message: err?.message || 'Échec de connexion',
+        });
+        void this.activityJournal?.flush(true);
         throw new Error(err.message || 'Une erreur est survenue lors de la connexion.');
       })
     )));
@@ -335,6 +381,12 @@ export class AuthService {
   async logout(): Promise<void> {
     const current = this._user;
     const username = current?.username;
+    if (username) {
+      this.activityJournal?.track('LOGOUT', 'AUTH', {
+        message: 'Déconnexion utilisateur',
+      });
+      await this.activityJournal?.flushWithin(LOGOUT_FLUSH_MAX_WAIT_MS);
+    }
     if (current?.accessToken && current?.refreshToken) {
       try {
         await firstValueFrom(

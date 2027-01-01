@@ -1,7 +1,8 @@
-import { Injectable } from '@angular/core';
+import { Injectable, Optional } from '@angular/core';
 import { LoadingController, ModalController } from '@ionic/angular';
 import { PdfService } from './pdf.service';
 import { FeedbackService } from './feedback.service';
+import { MobileActivityJournalService } from '../telemetry/mobile-activity-journal.service';
 
 /** Délai maximal de génération du PDF : au-delà, le chargement se ferme quoi qu'il arrive. */
 export const RECEIPT_PDF_TIMEOUT_MS = 20_000;
@@ -46,7 +47,8 @@ export class ReceiptOutputService {
     private readonly pdfService: PdfService,
     private readonly loadingCtrl: LoadingController,
     private readonly modalCtrl: ModalController,
-    private readonly feedback: FeedbackService
+    private readonly feedback: FeedbackService,
+    @Optional() private readonly activityJournal?: MobileActivityJournalService
   ) {}
 
   /** Enregistre le reçu en PDF ; renvoie le chemin, ou null si l'enregistrement a échoué. */
@@ -67,6 +69,11 @@ export class ReceiptOutputService {
     try {
       const path = await withTimeout(this.pdfService.saveReceipt(element, type, reference), RECEIPT_PDF_TIMEOUT_MS);
       this.savedPaths.set(element, path);
+      this.activityJournal?.track('RECEIPT_PDF_SHARED', 'BUSINESS', {
+        entityType: 'RECEIPT',
+        entityUid: reference,
+        receiptType: type,
+      });
       return path;
     } catch (error) {
       console.error('Reçu PDF non enregistré', error);
@@ -88,6 +95,11 @@ export class ReceiptOutputService {
   }): Promise<'printed' | 'pdf' | 'failed'> {
     try {
       await options.print();
+      this.activityJournal?.track('RECEIPT_PRINTED', 'BUSINESS', {
+        entityType: 'RECEIPT',
+        entityUid: options.reference,
+        receiptType: options.type,
+      });
       await this.modalCtrl.dismiss({ printed: true }).catch(() => undefined);
       return 'printed';
     } catch (error) {
