@@ -593,6 +593,14 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 #### Modifié
 - **V2-K8 —** le solde disponible n'est plus affiché : seul le total cotisé l'est.
 
+## Docs & Infra — 2027-01-01
+
+### Modifié
+- **Déploiement de recette (`deploy-migration-v4-test`)** : le web d'administration n'est plus pris sur `main`. Il est construit depuis `migration-v4`, et le même passage déploie aussi l'espace client web et construit les deux APK de test.
+
+### Corrigé
+- **Démarrage sur TEST et production** : sans clé de signature OAuth2 dans le `.env`, le nouveau serveur refusait de démarrer. `pre-deploy.sh` la génère désormais. La recette utilise les scripts `deploy/` de la branche.
+
 ## Docs & Infra — 2026-12-30
 
 ### Corrigé

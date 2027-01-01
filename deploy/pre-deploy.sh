@@ -8,7 +8,7 @@ set -euo pipefail
 # Aucun secret n'est affiché (les journaux de la CD sont publics).
 #
 #   1. contrôle des secrets obligatoires ;
-#   2. ELYKIA_AI_ENCRYPTION_KEY générée si elle manque ;
+#   2. ELYKIA_AI_ENCRYPTION_KEY et clé de signature OAuth2 générées si elles manquent ;
 #   3. POSTGRES_IMAGE (pgvector) choisie selon la Debian de la base existante ;
 #   4. sauvegarde de la base avant une nouvelle version du backend.
 #
@@ -96,6 +96,26 @@ ensure_encryption_key() {
   log "ELYKIA_AI_ENCRYPTION_KEY générée dans $ENV_FILE. Copiez-la en lieu sûr et ne la changez plus."
 }
 
+# Sans cette clé le backend ne démarre pas (serveur OAuth2 embarqué). La changer
+# déconnecte tout le monde : elle n'est générée que si elle manque.
+ensure_signing_key() {
+  if [[ -n "$(env_value SECURITY_OAUTH2_JWK_PRIVATE_KEY_PEM)" ]]; then
+    log "SECURITY_OAUTH2_JWK_PRIVATE_KEY_PEM déjà définie."
+    return 0
+  fi
+
+  command -v openssl >/dev/null 2>&1 \
+    || fail "openssl est absent : renseignez SECURITY_OAUTH2_JWK_PRIVATE_KEY_PEM dans $ENV_FILE."
+
+  local key
+  # PEM encodé en Base64 : une seule ligne dans le .env.
+  key="$(openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 2>/dev/null | base64 | tr -d '\r\n')"
+  [[ "${#key}" -ge 1500 ]] || fail "impossible de générer SECURITY_OAUTH2_JWK_PRIVATE_KEY_PEM."
+
+  env_write SECURITY_OAUTH2_JWK_PRIVATE_KEY_PEM "$key"
+  log "SECURITY_OAUTH2_JWK_PRIVATE_KEY_PEM générée dans $ENV_FILE. Copiez-la en lieu sûr."
+}
+
 has_database() {
   docker volume inspect "$DB_VOLUME" >/dev/null 2>&1
 }
@@ -180,6 +200,7 @@ backup_database() {
 
 check_secrets
 ensure_encryption_key
+ensure_signing_key
 ensure_postgres_image
 backup_database
 log "Serveur prêt."

@@ -1,6 +1,7 @@
 name: Deploy migration-v4 to TEST
 
-# Temporary validation pipeline for the Java 25 / Spring Boot 4 / Spring Modulith migration.
+# Recette pipeline: everything under test is built from migration-v4 (backend, web admin,
+# customer-space web and both TEST APKs). Temporary validation pipeline for the Java 25 / Spring Boot 4 / Spring Modulith migration.
 # Triggers ONLY on branch 'migration-v4' and deploys ONLY to the TEST environment.
 # NEVER deploys to PROD (no prod job, no PROD_* secrets).
 # Remove this workflow once 'migration-v4' has been validated and merged into 'main'.
@@ -58,17 +59,17 @@ jobs:
           retention-days: 14
 
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v4
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
 
       - name: Log in to Container Registry
-        uses: docker/login-action@v4
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
         with:
           registry: ${{ env.REGISTRY }}
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Build and push backend Docker image (migration-v4)
-        uses: docker/build-push-action@v7
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:
           context: ./backend
           push: true
@@ -76,50 +77,147 @@ jobs:
             ${{ env.REGISTRY }}/${{ env.IMAGE_NAME_LOWER }}-backend:${{ github.sha }}
             ${{ env.REGISTRY }}/${{ env.IMAGE_NAME_LOWER }}-backend:migration-v4
 
-  resolve-frontend-from-main:
+  build-frontend:
     if: github.ref_name == 'migration-v4'
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      packages: write
     outputs:
-      frontend_image: ${{ steps.resolve.outputs.frontend_image }}
+      frontend_image: ${{ steps.image.outputs.frontend_image }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v6
-        with:
-          fetch-depth: 0
 
-      - name: Resolve latest published frontend image from main
-        id: resolve
-        env:
-          GHCR_TOKEN: ${{ secrets.GHCR_TOKEN }}
-          GHCR_USERNAME: ${{ secrets.GHCR_USERNAME }}
+      - name: Set lowercase image name
+        id: image
         run: |
-          set -euo pipefail
-          REPO_LOWER=$(echo '${{ github.repository }}' | tr '[:upper:]' '[:lower:]')
-          IMAGE="${{ env.REGISTRY }}/${REPO_LOWER}-frontend"
+          IMAGE_NAME_LOWER=$(echo '${{ github.repository }}' | tr '[:upper:]' '[:lower:]')
+          echo "frontend_image=${{ env.REGISTRY }}/${IMAGE_NAME_LOWER}-frontend:${{ github.sha }}" >> "$GITHUB_OUTPUT"
 
-          echo "$GHCR_TOKEN" | docker login "${{ env.REGISTRY }}" -u "$GHCR_USERNAME" --password-stdin
-          git fetch origin main --depth=200 2>/dev/null || git fetch origin main
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
 
-          while read -r sha; do
-            if docker manifest inspect "${IMAGE}:${sha}" > /dev/null 2>&1; then
-              echo "Resolved frontend image from main: ${IMAGE}:${sha}"
-              echo "frontend_image=${IMAGE}:${sha}" >> "$GITHUB_OUTPUT"
-              exit 0
-            fi
-          done < <(git log --format='%H' origin/main | head -100)
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci --ignore-scripts
 
-          echo "ERROR: No published frontend image found in the last 100 commits of origin/main" >&2
-          exit 1
+      - name: Set up Python for user-guide
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
 
-  deploy-test:
-    needs: [build-backend, resolve-frontend-from-main]
+      - name: Build user-guide for company pack
+        env:
+          COMPANY_SLUG: ${{ vars.COMPANY_SLUG || 'amenouveve-yaveh' }}
+        run: |
+          python -m pip install --quiet --require-hashes --only-binary :all: -r user-guide/requirements.txt
+          python user-guide/apply_company_name.py --slug "$COMPANY_SLUG"
+          python -m mkdocs build -f user-guide/.generated/mkdocs.yml -d ../../frontend/src/user-guide
+
+      - name: Build frontend production bundle
+        working-directory: frontend
+        run: npm run build -- --configuration production
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+
+      - name: Log in to Container Registry
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push frontend Docker image (migration-v4)
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+        with:
+          context: ./frontend
+          push: true
+          tags: ${{ steps.image.outputs.frontend_image }}
+
+  build-customer-space-web:
     if: github.ref_name == 'migration-v4'
     runs-on: ubuntu-latest
-    name: Deploy migration-v4 backend to TEST
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      customer_image: ${{ steps.image.outputs.customer_image }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Set lowercase image name
+        id: image
+        run: |
+          IMAGE_NAME_LOWER=$(echo '${{ github.repository }}' | tr '[:upper:]' '[:lower:]')
+          echo "customer_image=${{ env.REGISTRY }}/${IMAGE_NAME_LOWER}-customer-space:${{ github.sha }}" >> "$GITHUB_OUTPUT"
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: customer-space/package-lock.json
+
+      - name: Install dependencies
+        working-directory: customer-space
+        run: npm ci --ignore-scripts
+
+      - name: Prepare environment files
+        working-directory: customer-space
+        run: node scripts/ensure-firebase-config.mjs && node scripts/sync-app-version.mjs
+
+      - name: Apply Firebase configuration
+        working-directory: customer-space
+        env:
+          CUSTOMER_SPACE_GOOGLE_SERVICES_JSON: ${{ secrets.CUSTOMER_SPACE_GOOGLE_SERVICES_JSON }}
+          CUSTOMER_SPACE_FIREBASE_WEB_CONFIG: ${{ secrets.CUSTOMER_SPACE_FIREBASE_WEB_CONFIG }}
+        run: node scripts/apply-firebase-config.mjs --profile prod
+
+      - name: Production build
+        working-directory: customer-space
+        env:
+          COMPANY_SLUG: ${{ vars.COMPANY_SLUG || 'amenouveve-yaveh' }}
+        run: |
+          npm run build -- --configuration=production
+          grep -q '__CUSTOMER_SPACE_API_URL__' www/assets/env.js \
+            || { echo "www/assets/env.js must keep the runtime placeholder" >&2; exit 1; }
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+
+      - name: Log in to Container Registry
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push customer-space web image (migration-v4)
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+        with:
+          context: ./customer-space
+          push: true
+          tags: ${{ steps.image.outputs.customer_image }}
+
+  deploy-test:
+    needs: [build-backend, build-frontend, build-customer-space-web]
+    if: github.ref_name == 'migration-v4'
+    runs-on: ubuntu-latest
+    name: Deploy migration-v4 to TEST
     environment: test
     steps:
+      - name: Checkout deploy scripts
+        uses: actions/checkout@v6
+        with:
+          sparse-checkout: deploy
+
       - name: Prepare SSH key
         run: |
           echo "$SSH_PRIVATE_KEY" > private_key
@@ -127,9 +225,19 @@ jobs:
         env:
           SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
 
-      - name: Deploy backend (migration-v4) + frontend (main) to TEST server with health check & rollback
+      # Les scripts présents sur le serveur viennent de main : ils ne préparent pas la
+      # nouvelle version. Ceux de la branche sont déposés à part, sans toucher aux autres.
+      - name: Upload deploy scripts of this branch
         env:
-          FRONTEND_IMAGE: ${{ needs.resolve-frontend-from-main.outputs.frontend_image }}
+          TEST_DEPLOY_PATH: ${{ secrets.TEST_DEPLOY_PATH }}
+        run: |
+          set -euo pipefail
+          tar -C deploy -cf - . | ssh -o StrictHostKeyChecking=no -i private_key ${{ secrets.TEST_SERVER_USER }}@${{ secrets.TEST_SERVER_HOST }} \
+            "mkdir -p '${TEST_DEPLOY_PATH}/deploy-recette' && tar -xf - -C '${TEST_DEPLOY_PATH}/deploy-recette'"
+
+      - name: Deploy backend and web admin to TEST server with health check & rollback
+        env:
+          FRONTEND_IMAGE: ${{ needs.build-frontend.outputs.frontend_image }}
           BACKEND_IMAGE: ${{ needs.build-backend.outputs.backend_image }}
           GHCR_USERNAME: ${{ secrets.GHCR_USERNAME }}
           GHCR_TOKEN: ${{ secrets.GHCR_TOKEN }}
@@ -137,8 +245,8 @@ jobs:
         run: |
           set -euo pipefail
           echo "Deploying TEST stack:"
-          echo "  FRONTEND_IMAGE=${FRONTEND_IMAGE} (from main)"
-          echo "  BACKEND_IMAGE=${BACKEND_IMAGE} (from migration-v4)"
+          echo "  FRONTEND_IMAGE=${FRONTEND_IMAGE}"
+          echo "  BACKEND_IMAGE=${BACKEND_IMAGE}"
           ssh -o StrictHostKeyChecking=no -i private_key ${{ secrets.TEST_SERVER_USER }}@${{ secrets.TEST_SERVER_HOST }} \
             "bash -s -- '${TEST_DEPLOY_PATH}' '${FRONTEND_IMAGE}' '${BACKEND_IMAGE}' '${GHCR_USERNAME}' '${GHCR_TOKEN}'" <<'REMOTE_EOF'
           set -euo pipefail
@@ -156,7 +264,7 @@ jobs:
           fi
           echo "Previous TEST release: ${PREV_RELEASE:-none}"
 
-          ./deploy/deploy.sh test "$FRONTEND_IMAGE" "$BACKEND_IMAGE"
+          bash ./deploy-recette/deploy.sh test "$FRONTEND_IMAGE" "$BACKEND_IMAGE"
 
           # Verify backend /actuator/health (safe even before main updates /opt/elykia/deploy/deploy.sh)
           PORT=8080
@@ -210,7 +318,7 @@ jobs:
             docker logs --tail=80 elykia-test-backend >&2 || true
             if [[ -n "$PREV_RELEASE" && -f "$PREV_RELEASE" ]]; then
               echo "TRIGGERING AUTOMATIC ROLLBACK to $PREV_RELEASE" >&2
-              bash ./deploy/rollback.sh test "$PREV_RELEASE"
+              bash ./deploy-recette/rollback.sh test "$PREV_RELEASE"
             else
               echo "No previous release file found for automatic rollback." >&2
             fi
@@ -218,6 +326,70 @@ jobs:
           fi
           REMOTE_EOF
 
+      - name: Deploy customer-space web to TEST server
+        env:
+          CUSTOMER_IMAGE: ${{ needs.build-customer-space-web.outputs.customer_image }}
+          GHCR_USERNAME: ${{ secrets.GHCR_USERNAME }}
+          GHCR_TOKEN: ${{ secrets.GHCR_TOKEN }}
+          TEST_DEPLOY_PATH: ${{ secrets.TEST_DEPLOY_PATH }}
+          API_URL: ${{ secrets.TEST_API_URL }}
+        run: |
+          set -euo pipefail
+          ssh -o StrictHostKeyChecking=no -i private_key ${{ secrets.TEST_SERVER_USER }}@${{ secrets.TEST_SERVER_HOST }} \
+            "export GHCR_USERNAME='${GHCR_USERNAME}' GHCR_TOKEN='${GHCR_TOKEN}' CUSTOMER_SPACE_API_URL='${API_URL}' \
+             && cd '${TEST_DEPLOY_PATH}' \
+             && bash ./deploy-recette/deploy-customer-space.sh test '${CUSTOMER_IMAGE}'"
+
       - name: Cleanup SSH key
         if: always()
         run: rm -f private_key
+
+  build-apk-mobile:
+    needs: deploy-test
+    if: github.ref_name == 'migration-v4'
+    runs-on: ubuntu-24.04
+    environment: test
+    name: Build TEST APK mobile
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Build and upload TEST APK
+        uses: ./.github/actions/build-mobile-apk
+        with:
+          target: test
+          api-url: ${{ secrets.TEST_API_URL }}
+          google-services-json: ${{ secrets.GOOGLE_SERVICES_JSON }}
+          android-keystore-base64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          android-keystore-password: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          android-key-alias: ${{ secrets.ANDROID_KEY_ALIAS }}
+          android-key-password: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          minio-endpoint: ${{ secrets.TEST_MINIO_ENDPOINT }}
+          minio-access-key: ${{ secrets.TEST_MINIO_ACCESS_KEY }}
+          minio-secret-key: ${{ secrets.TEST_MINIO_SECRET_KEY }}
+          minio-mobile-releases-bucket: elykia-mobile-releases-test
+          company-slug: ${{ vars.COMPANY_SLUG || 'amenouveve-yaveh' }}
+
+  build-apk-customer-space:
+    needs: deploy-test
+    if: github.ref_name == 'migration-v4'
+    runs-on: ubuntu-24.04
+    environment: test
+    name: Build TEST APK customer-space
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Build and upload TEST APK
+        uses: ./.github/actions/build-customer-space-apk
+        with:
+          target: test
+          api-url: ${{ secrets.TEST_API_URL }}
+          google-services-json: ${{ secrets.CUSTOMER_SPACE_GOOGLE_SERVICES_JSON }}
+          android-keystore-base64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          android-keystore-password: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          android-key-alias: ${{ secrets.ANDROID_KEY_ALIAS }}
+          android-key-password: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          minio-endpoint: ${{ secrets.TEST_MINIO_ENDPOINT }}
+          minio-access-key: ${{ secrets.TEST_MINIO_ACCESS_KEY }}
+          minio-secret-key: ${{ secrets.TEST_MINIO_SECRET_KEY }}
+          minio-customer-space-releases-bucket: elykia-customer-space-releases-test
+          company-slug: ${{ vars.COMPANY_SLUG || 'amenouveve-yaveh' }}
