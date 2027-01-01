@@ -11,6 +11,12 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ## Backend
 
+### [2.65.1] - 2027-01-01
+
+#### Corrigé
+- **Espace client —** un refus (commande au-delà du plafond, par exemple) partait avec le code HTTP 200 : l'application affichait « Commande soumise ! » et vidait le panier alors que rien n'était enregistré. Le code HTTP est maintenant celui de l'erreur.
+- **Espace client —** l'échéancier d'un crédit annonçait une mise de trop.
+
 ### [2.65.0] - 2026-12-31
 
 #### Ajouté
@@ -373,7 +379,7 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ## Mobile
 
-### [3.21.1] - 2027-01-01
+### [3.21.2] - 2027-01-01
 
 #### Corrigé
 - Restauration d’une sauvegarde : elle n’était protégée par aucune transaction (`isTransactionActive()` rend `{ result }`, toujours « vrai », donc `BEGIN` était sauté). Chaque instruction était validée seule et les clés étrangères restaient actives : la restauration s’arrêtait sur un parent encore référencé et un échec laissait la base à moitié effacée. Tout tient désormais dans une seule transaction (contrôle et saisies RM non envoyées compris) ; les autres écritures attendent la fin.
@@ -382,6 +388,15 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 #### Supprimé
 - `OrderRepository.saveOrderItems`, sans appelant.
+
+### [3.21.1] - 2027-01-01
+
+#### Corrigé
+- **Tontine, plusieurs sessions —** la session choisie reste courante (elle revenait à l'annuelle dès qu'une fiche était ouverte, et l'inscription suivante partait dans la mauvaise session).
+- **Tontine, plusieurs sessions —** chaque session n'apparaît plus qu'une fois dans la liste ; l'une des deux copies n'avait aucun membre.
+- Le solde d'un membre se calcule avec les dates de sa session ; le rapport du jour reprend les inscriptions de toutes les sessions.
+- Le statut d'un membre s'affiche « En cours » au lieu de « SESSION_INPROGRESS ».
+- **Ma rémunération —** les gains, bulletins et barèmes ne s'enregistraient jamais sur le téléphone (erreur de transaction à chaque synchronisation).
 
 ### [3.21.0] - 2026-12-31
 
@@ -540,6 +555,13 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 - Adhésion tontine : « Mise par jour », 100 FCFA au minimum ; une ancienne mise inchangée reste acceptée.
 
 ## Espace client
+
+### [0.28.1] - 2027-01-01
+
+#### Corrigé
+- Compte en attente de validation : la tontine et le catalogue disent pourquoi, au lieu de « Vérifiez votre connexion » ou d'une liste vide.
+- Le justificatif envoyé avec un paiement n'est plus redemandé en suppression après la déclaration.
+- La page « Adhésions » ouverte alors que la fonction est fermée ramène au tableau de bord.
 
 ### [0.28.0] - 2026-12-31
 

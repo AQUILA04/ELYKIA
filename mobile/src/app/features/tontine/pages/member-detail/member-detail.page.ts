@@ -28,7 +28,7 @@ import { TontineMember, TontineCollection, TontineDelivery, TontineDeliveryItem,
 import { openSocietyShareForm } from 'src/app/shared/components/tontine-society-share-modal/tontine-society-share-modal.component';
 import { Client } from 'src/app/models/client.model';
 import { selectAuthUser } from 'src/app/store/auth/auth.selectors';
-import { loadTontineSession } from 'src/app/store/tontine/tontine.actions';
+import { loadTontineSession, loadTontineSessionSuccess } from 'src/app/store/tontine/tontine.actions';
 import { selectTontineSession } from 'src/app/store/tontine/tontine.selectors';
 import {
     canMarkTontineDeliveryAsDelivered,
@@ -270,6 +270,11 @@ export class MemberDetailPage implements OnInit, OnDestroy {
                 await this.showError('Membre non trouvé');
                 this.goBack();
                 return;
+            }
+
+            const ownSession = await this.tontineService.selectSessionOfMember(this.vm.member);
+            if (ownSession) {
+                this.store.dispatch(loadTontineSessionSuccess({ session: ownSession }));
             }
 
             this.vm.client = await this.clientRepo.findById(this.vm.member.clientId);

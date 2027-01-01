@@ -46,6 +46,8 @@ export class AdhesionsPage implements OnInit {
   ngOnInit(): void {
     if (!this.showAdhesions) {
       this.isLoading = false;
+      // Fonction non ouverte : pas de page vide, on revient au tableau de bord.
+      void this.router.navigate(['/dashboard'], { replaceUrl: true });
       return;
     }
     this.reload();
