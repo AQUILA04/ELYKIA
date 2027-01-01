@@ -40,6 +40,8 @@ Les scripts présents sur le serveur viennent de `main`. Le workflow dépose ceu
 
 Les bases de TEST et de production sont au niveau `V063` de `main` : aucune action Flyway n'est à faire. Un retour arrière automatique remet l'ancienne image mais ne défait pas les migrations.
 
+Au premier démarrage, le serveur recalcule la part société et les soldes des membres de tontine à partir des cotisations enregistrées (bascule V3). Les écritures de tontine sont refusées pendant ce calcul : attendre la ligne `Migration allocation tontine terminée` de chaque session avant d'ouvrir l'application, et comparer les soldes avec ceux d'avant.
+
 Pendant la recette : un push sur `main` redéploie sur TEST le serveur et le web de `main`. L'éviter, ou relancer ensuite le workflow sur `migration-v4`.
 
 ## Réalignement Flyway V063 (bases locales de développement de la refonte)
