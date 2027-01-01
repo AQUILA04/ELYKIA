@@ -8,6 +8,8 @@ Arrêt au **2026-12-29** (GMT). Prochaine lecture : `docs/CHANGELOG.md` (haut de
 
 ## Travail en cours
 
+- **Reprise des données de production (2027-01-01, Backend `2.66.1`)** : mise à niveau rejouée sur la sauvegarde PROD du 2026-12-31. Corrigés : `V068` (doublon vide désactivé), `V181` (parts `CONFIRMED` figées). PROD est en règle V2 : à la bascule, 99 parts `AUTO` changent (+38 150 F) et les parts par ligne passent de 1 318 825 à 1 645 575 F — à décider avec l'utilisateur.
+
 - **Déploiement de recette (2027-01-01)** : `deploy-migration-v4-test.yml` construit tout depuis `migration-v4` (serveur, web, espace client web, APK de test). `migration-v4` reste à créer depuis `migration-develop`, avec l'accord de l'utilisateur. TEST et PROD ont le `V063` de `main` : ne jamais modifier les migrations déjà présentes sur `main`. Répétition du 2027-01-01 : base au niveau `main` → 164 migrations et démarrage, à condition que `pre-deploy.sh` génère la clé de signature OAuth2 (données d'essai, pas une copie réelle).
 
 - **Suivi des commandes espace client (2027-01-01, Backend `2.66.0`, Espace client `0.29.0`)** : liste et suivi (`CustomerOrderService`, pages `orders`), décidé avant la recette. Ceci remplace le « à décider » sur le suivi ci-dessous ; le catalogue fermé au compte en attente reste à décider.

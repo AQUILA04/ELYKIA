@@ -42,6 +42,8 @@ Les bases de TEST et de production sont au niveau `V063` de `main` : aucune acti
 
 Au premier démarrage, le serveur recalcule la part société et les soldes des membres de tontine à partir des cotisations enregistrées (bascule V3). Les écritures de tontine sont refusées pendant ce calcul : attendre la ligne `Migration allocation tontine terminée` de chaque session avant d'ouvrir l'application, et comparer les soldes avec ceux d'avant.
 
+Les parts société saisies ou validées par un utilisateur ne changent pas. Les parts jamais revues (`AUTO`) suivent la règle V3. Les parts par ligne de cotisation sont recalculées pour tous les membres : les totaux de part société par commercial changent.
+
 Pendant la recette : un push sur `main` redéploie sur TEST le serveur et le web de `main`. L'éviter, ou relancer ensuite le workflow sur `migration-v4`.
 
 ## Réalignement Flyway V063 (bases locales de développement de la refonte)

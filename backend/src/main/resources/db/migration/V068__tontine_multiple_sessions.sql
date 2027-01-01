@@ -31,6 +31,30 @@ CREATE UNIQUE INDEX IF NOT EXISTS uk_tontine_session_annual_year
     ON public.tontine_session (year)
     WHERE kind = 'ANNUAL';
 
+-- La production contient des adhésions créées en double (double envoi à la même seconde).
+-- Seul un doublon vide est désactivé : aucune cotisation, aucune livraison, rien de cotisé.
+-- Deux adhésions portant chacune de l'argent font toujours échouer l'index : à régler à la main.
+UPDATE public.tontine_member empty_member
+SET visibility = 'DELETED',
+    mod_user_id = 'V068',
+    date_mod = now()
+WHERE empty_member.visibility = 'ENABLED'
+  AND COALESCE(empty_member.total_contribution, 0) = 0
+  AND NOT EXISTS (SELECT 1 FROM public.tontine_collection c WHERE c.tontine_member_id = empty_member.id)
+  AND NOT EXISTS (SELECT 1 FROM public.tontine_delivery d WHERE d.tontine_member_id = empty_member.id)
+  AND EXISTS (
+      SELECT 1 FROM public.tontine_member kept
+      WHERE kept.client_id = empty_member.client_id
+        AND kept.tontine_session_id = empty_member.tontine_session_id
+        AND kept.visibility = 'ENABLED'
+        AND kept.id <> empty_member.id
+        -- Entre deux adhésions vides, la plus ancienne reste.
+        AND (kept.id < empty_member.id
+             OR COALESCE(kept.total_contribution, 0) <> 0
+             OR EXISTS (SELECT 1 FROM public.tontine_collection c WHERE c.tontine_member_id = kept.id)
+             OR EXISTS (SELECT 1 FROM public.tontine_delivery d WHERE d.tontine_member_id = kept.id))
+  );
+
 CREATE UNIQUE INDEX IF NOT EXISTS uk_tontine_member_client_session_enabled
     ON public.tontine_member (client_id, tontine_session_id)
     WHERE visibility = 'ENABLED';

@@ -108,6 +108,14 @@ class FlywayProductionUpgradeIntegrationTest extends IntegrationTestSupport {
                 assertThat(rs.getString(4)).isEqualTo("CLOSED");
                 assertThat(rs.getString(5)).isEqualTo("2027-01-01");
             }
+            // Doublon vide désactivé par V068, part validée par un utilisateur figée par V181.
+            assertThat(rows(statement,
+                    "SELECT id, visibility FROM tontine_member WHERE id IN (990001, 990002) ORDER BY id"))
+                    .containsExactly("990001|ENABLED", "990002|DELETED");
+            assertThat(rows(statement, """
+                    SELECT society_share_status, society_share_override = society_share
+                    FROM tontine_member WHERE id = 990003
+                    """)).containsExactly("CONFIRMED|t");
             try (ResultSet rs = statement.executeQuery(
                     "SELECT society_share_status, society_share_computed FROM tontine_member WHERE id = 990001")) {
                 assertThat(rs.next()).isTrue();
@@ -268,6 +276,23 @@ class FlywayProductionUpgradeIntegrationTest extends IntegrationTestSupport {
                                                 total_contribution, society_share)
                     VALUES (990001, 'flyway-test', now(), 'ENABLED', 'SESSION_INPROGRESS', now(), 990001,
                             (SELECT id FROM tontine_session WHERE year = 2026), 'DAILY', 3000, 300)
+                    """);
+            // Comme en production : une adhésion en double et vide, et une part validée par un utilisateur.
+            statement.execute("""
+                    INSERT INTO client (id, reg_user_id, date_reg, visibility, firstname, lastname, collector,
+                                        client_type)
+                    VALUES (990003, 'flyway-test', now(), 'ENABLED', 'Kofi', 'Production', 'commercial.prod',
+                            'CLIENT')
+                    """);
+            statement.execute("""
+                    INSERT INTO tontine_member (id, reg_user_id, date_reg, visibility, delivery_status,
+                                                registration_date, client_id, tontine_session_id, frequency,
+                                                total_contribution, society_share, society_share_status)
+                    SELECT member.id, 'flyway-test', now(), 'ENABLED', 'SESSION_INPROGRESS', now(), member.client,
+                           (SELECT id FROM tontine_session WHERE year = 2026), 'DAILY', member.total,
+                           member.share, member.status
+                    FROM (VALUES (990002, 990001, 0, 0, 'AUTO'), (990003, 990003, 6000, 200, 'CONFIRMED'))
+                             AS member(id, client, total, share, status)
                     """);
         }
     }

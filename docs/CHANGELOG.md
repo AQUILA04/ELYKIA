@@ -11,6 +11,12 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ## Backend
 
+### [2.66.1] - 2027-01-01
+
+#### Corrigé
+- **Mise à niveau de la production —** `V068` échouait sur une adhésion tontine en double et vide : elle la désactive.
+- **Parts société validées par un utilisateur —** la bascule V2 → V3 les changeait : `V181` les fige.
+
 ### [2.66.0] - 2027-01-01
 
 #### Ajouté
