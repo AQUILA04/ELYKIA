@@ -388,6 +388,7 @@ export class RecoveryService {
       );
     }
 
+    await requireSyncEngine(this.syncEngine).cancelUnsentCreate(recoveryId);
     await this.recoveryRepository.delete(recoveryId);
     void this.log.log(
       `[RecoveryService][DELETE_LOCAL] recoveryId=${recoveryId} amount=${amount} distribution=${recovery.distributionId}`

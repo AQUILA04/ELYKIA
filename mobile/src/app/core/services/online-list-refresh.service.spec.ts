@@ -147,175 +147,20 @@ describe('OnlineListRefreshService', () => {
         await expect(service.refreshLocalitiesPage(0, 20)).resolves.toEqual(null);
     });
 
-    it('upserts localities and returns refreshed page when online', async () => {
-        hybridSyncPreferenceService.isHybridSyncEnabled.mockResolvedValue(true);
-        connectivityService.checkBackendReachable.mockResolvedValue(true);
-        localityRepository.saveAll.mockResolvedValue(undefined);
-        const refreshedPage = { content: [{ id: '1', name: 'EKPAME' }], totalElements: 1, totalPages: 1, page: 0, size: 20 };
-        localityRepositoryExtensions.findAllPaginated.mockResolvedValue(refreshedPage as any);
+    it('ne recharge plus les listes tenues par le moteur de synchro, même en ligne', async () => {
+        const refreshes = [
+            service.refreshClientsPage('com1', 0, 20),
+            service.refreshRecoveriesPage('com1', 0, 20),
+            service.refreshDistributionsPage('com1', 0, 20),
+            service.refreshLocalitiesPage(0, 20),
+            service.refreshTontineMembersPage('session-1', 'com1', 0, 20),
+            service.refreshTontineCollectionsPage('com1', 0, 20),
+            service.refreshTontineDeliveriesPage('com1', 0, 20),
+            service.refreshCommercialStockPage('com1', 0, 20),
+            service.refreshArticlesCataloguePage(0, 20)
+        ];
 
-        let result: any;
-        service.refreshLocalitiesPage(0, 20).then((page) => { result = page; });
-        await new Promise((r) => setTimeout(r, 0));
-
-        const req = httpMock.expectOne(`${environment.apiUrl}/api/v1/localities?page=0&size=20&sort=name,asc`);
-        expect(req.request.method).toBe('GET');
-        req.flush({
-            data: {
-                content: [{ id: 1, name: 'EKPAME' }],
-                totalElements: 1,
-                totalPages: 1,
-                number: 0
-            }
-        });
-        await new Promise((r) => setTimeout(r, 0));
-
-        expect(result).toEqual(refreshedPage as any);
-        expect(localityRepository.saveAll).toHaveBeenCalled();
-        expect(localityRepositoryExtensions.findAllPaginated).toHaveBeenCalledWith(0, 20, undefined);
-    });
-
-    it('refreshes tontine members page and preserves unsynced contribution delta', async () => {
-        hybridSyncPreferenceService.isHybridSyncEnabled.mockResolvedValue(true);
-        connectivityService.checkBackendReachable.mockResolvedValue(true);
-        databaseService.getUnsyncedCollectionsTotals.mockResolvedValue([
-            { tontineMemberId: '10', total: 500 }
-        ]);
-        const refreshedPage = { content: [{ id: '10' }], totalElements: 1, totalPages: 1, page: 0, size: 20 };
-        tontineMemberRepositoryExtensions.findBySessionAndCommercialPaginated.mockResolvedValue(refreshedPage as any);
-
-        let result: any;
-        service.refreshTontineMembersPage('session-1', 'com1', 0, 20).then((page) => { result = page; });
-        await new Promise((r) => setTimeout(r, 0));
-
-        const req = httpMock.expectOne(`${environment.apiUrl}/api/v1/tontines/members?page=0&size=20&commercial=com1`);
-        req.flush({
-            data: {
-                content: [{
-                        id: 10,
-                        client: { id: 99 },
-                        totalContribution: 1000,
-                        deliveryStatus: 'PENDING',
-                        registrationDate: '2026-01-01',
-                        frequency: 'DAILY',
-                        amount: 100
-                    }],
-                page: { number: 0, totalPages: 1, totalElements: 1 }
-            }
-        });
-        await new Promise((r) => setTimeout(r, 0));
-
-        expect(result).toEqual(refreshedPage as any);
-        expect(databaseService.saveTontineMembers).toHaveBeenCalledWith([
-            expect.objectContaining({
-                id: '10',
-                totalContribution: 1500,
-                isSync: true,
-                isLocal: false
-            })
-        ]);
-    });
-
-    it('refreshes commercial stock page and returns reconciled articles when online', async () => {
-        hybridSyncPreferenceService.isHybridSyncEnabled.mockResolvedValue(true);
-        connectivityService.checkBackendReachable.mockResolvedValue(true);
-        commercialStockRepository.reconcileServerStock.mockResolvedValue(undefined);
-        articleRepository.saveAll.mockResolvedValue(undefined);
-        stockSnapshotRepository.upsertSnapshot.mockResolvedValue(undefined);
-        const refreshedPage = {
-            content: [{ id: '1', name: 'Article A', stockQuantity: 5 }],
-            totalElements: 1,
-            totalPages: 1
-        };
-        commercialStockRepository.findAvailableArticlesPaginated.mockResolvedValue(refreshedPage as any);
-
-        let result: any;
-        service.refreshCommercialStockPage('com1', 0, 20).then((page) => { result = page; });
-        await new Promise((r) => setTimeout(r, 0));
-
-        const req = httpMock.expectOne((request) =>
-            request.url === `${environment.apiUrl}/api/v2/commercial-stocks/positions`
-            && request.params.get('commercialUsername') === 'com1'
-            && request.params.get('activityType') === 'CREDIT'
-        );
-        expect(req.request.method).toBe('GET');
-        req.flush([
-            {
-                articleId: 1,
-                quantityOnHand: 5,
-                currentSaleUnitPrice: 1000
-            }
-        ]);
-        await new Promise((r) => setTimeout(r, 0));
-
-        expect(result).toEqual({ ...refreshedPage, page: 0, size: 20 } as any);
-        expect(commercialStockRepository.reconcileServerStock).toHaveBeenCalled();
-        expect(stockSnapshotRepository.upsertSnapshot).toHaveBeenCalledWith('com1', 5000);
-        expect(commercialStockRepository.findAvailableArticlesPaginated).toHaveBeenCalledWith('com1', 0, 20, undefined);
-    });
-
-    it('refreshes catalogue from enabled/all on first page and reconciles disabled', async () => {
-        hybridSyncPreferenceService.isHybridSyncEnabled.mockResolvedValue(true);
-        connectivityService.checkBackendReachable.mockResolvedValue(true);
-        articleRepository.findByIds.mockResolvedValue([{ id: '1', stockQuantity: 3 } as any]);
-        const refreshedPage = {
-            content: [{ id: '1', name: 'Article A', creditSalePrice: 1000, state: 'ENABLED' }],
-            totalElements: 1,
-            totalPages: 1,
-            page: 0,
-            size: 20
-        };
-        articleRepository.searchCatalogueArticles.mockResolvedValue(refreshedPage as any);
-
-        let result: any;
-        service.refreshArticlesCataloguePage(0, 20).then((page) => { result = page; });
-        await new Promise((r) => setTimeout(r, 0));
-
-        const req = httpMock.expectOne(`${environment.apiUrl}/api/v1/articles/enabled/all`);
-        expect(req.request.method).toBe('GET');
-        req.flush({
-            data: [{ id: 1, name: 'Article A', commercialName: 'Article A', creditSalePrice: 1000, state: 'ENABLED' }]
-        });
-        await new Promise((r) => setTimeout(r, 0));
-
-        expect(result).toEqual(refreshedPage as any);
-        expect(articleRepository.saveAll).toHaveBeenCalledWith([
-            expect.objectContaining({
-                id: '1',
-                stockQuantity: 0,
-                state: 'ENABLED'
-            })
-        ]);
-        expect(articleRepository.markMissingEnabledAsDisabled).toHaveBeenCalledWith(['1']);
-        expect(articleRepository.searchCatalogueArticles).toHaveBeenCalledWith(0, 20, undefined);
-    });
-
-    it('searches enabled catalogue via elasticsearch when query is set', async () => {
-        hybridSyncPreferenceService.isHybridSyncEnabled.mockResolvedValue(true);
-        connectivityService.checkBackendReachable.mockResolvedValue(true);
-        articleRepository.findByIds.mockResolvedValue([]);
-        const refreshedPage = {
-            content: [{ id: '2', name: 'Moto' }],
-            totalElements: 1,
-            totalPages: 1,
-            page: 0,
-            size: 20
-        };
-        articleRepository.searchCatalogueArticles.mockResolvedValue(refreshedPage as any);
-
-        let result: any;
-        service.refreshArticlesCataloguePage(0, 20, { searchQuery: 'moto' }).then((page) => { result = page; });
-        await new Promise((r) => setTimeout(r, 0));
-
-        const req = httpMock.expectOne(`${environment.apiUrl}/api/v1/articles/elasticsearch/enabled?page=0&size=20`);
-        expect(req.request.method).toBe('POST');
-        expect(req.request.body).toEqual({ keyword: 'moto' });
-        req.flush({
-            data: { content: [{ id: 2, name: 'Moto', creditSalePrice: 500, state: 'ENABLED' }] }
-        });
-        await new Promise((r) => setTimeout(r, 0));
-
-        expect(result).toEqual(refreshedPage as any);
-        expect(articleRepository.markMissingEnabledAsDisabled).not.toHaveBeenCalled();
+        await expect(Promise.all(refreshes)).resolves.toEqual(refreshes.map(() => null));
+        // afterEach vérifie qu’aucun appel serveur n’est parti.
     });
 });

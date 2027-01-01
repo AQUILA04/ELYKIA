@@ -56,6 +56,15 @@ class MobileSyncEngineV2IntegrationTest extends IntegrationTestSupport {
         UUID sqlClient42 = jdbc.sql("SELECT public.elykia_legacy_sync_uid('CLIENT', 42)").query(UUID.class).single();
         assertThat(sqlClient42).isEqualTo(SyncUidCodec.legacySyncUid(SyncEntityType.CLIENT, 42L));
 
+        // Une ligne créée après la V134 reçoit elle aussi l'identifiant recalculable par le téléphone (V179).
+        assertThat(jdbc.sql("SELECT count(*) FROM information_schema.triggers WHERE trigger_name = 'trg_default_sync_uid'")
+                .query(Integer.class).single()).isEqualTo(21);
+        jdbc.sql("INSERT INTO public.locality (id, reg_user_id, date_reg, visibility, name) "
+                + "VALUES (987654, 'test', NOW(), 'ENABLED', 'Quartier V179')").update();
+        assertThat(jdbc.sql("SELECT sync_uid = public.elykia_legacy_sync_uid('LOCALITY', 987654) FROM public.locality WHERE id = 987654")
+                .query(Boolean.class).single()).isTrue();
+        jdbc.sql("DELETE FROM public.locality WHERE id = 987654").update();
+
         UUID sqlDist999 = jdbc.sql("SELECT public.elykia_legacy_sync_uid('DISTRIBUTION', 999)").query(UUID.class).single();
         assertThat(sqlDist999).isEqualTo(SyncUidCodec.legacySyncUid(SyncEntityType.DISTRIBUTION, 999L));
 

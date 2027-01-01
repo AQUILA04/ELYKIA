@@ -83,7 +83,7 @@
                 <div class="member-name">{{ member.clientName || 'Client Inconnu' }}</div>
                 <div class="member-details">
                   <span>{{ member.clientPhone || '-' }}</span>
-                  <span>· Hebdomadaire</span>
+                  <span>· {{ frequencyLabel(member.frequency) }}</span>
                 </div>
                 <div class="member-amount elyk-amount elyk-amount--green">{{ (member.availableContribution || 0) | number:'1.0-0':'fr-FR' }} FCFA</div>
                 <div class="member-badges">
@@ -116,7 +116,7 @@
               <div class="member-name">{{ member.clientName || 'Client Inconnu' }}</div>
               <div class="member-details">
                 <span>{{ member.clientPhone || '-' }}</span>
-                <span>· Hebdomadaire</span>
+                <span>· {{ frequencyLabel(member.frequency) }}</span>
               </div>
               <div class="member-amount elyk-amount elyk-amount--green">{{ (member.availableContribution || 0) | number:'1.0-0':'fr-FR' }} FCFA</div>
               <div class="member-badges">

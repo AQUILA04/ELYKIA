@@ -189,3 +189,12 @@ export function resolveMemberDeliveryStatus(
   }
   return 'PENDING';
 }
+
+/** Même règle que le serveur : inscription tant que la session est ouverte et non échue. */
+export function canEnrolTontineMember(
+  session: { status?: string | null; endDate?: string | null },
+  today: string = new Date().toISOString().substring(0, 10)
+): boolean {
+  return canRecordNormalTontineCollection(session.status)
+    && (!session.endDate || today <= session.endDate.substring(0, 10));
+}

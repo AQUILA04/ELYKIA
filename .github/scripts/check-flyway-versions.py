@@ -25,7 +25,8 @@ import sys
 
 MIGRATION_DIR = "backend/src/main/resources/db/migration"
 RESERVED_MAIN_RANGE = range(52, 62)  # V052..V061 inclus
-VERSION_RE = re.compile(r"^V(\d+)__(.+)\.sql$")
+# Accepte les sous-versions Flyway (V063_1, V063.1) : sans cela ces scripts échapperaient au contrôle.
+VERSION_RE = re.compile(r"^V(\d+(?:[._]\d+)*)__(.+)\.sql$")
 
 
 def git(*args):
@@ -50,7 +51,11 @@ def list_scripts(ref):
 
 
 def version_of(name):
-    return int(VERSION_RE.match(name).group(1))
+    return tuple(int(part) for part in re.split(r"[._]", VERSION_RE.match(name).group(1)))
+
+
+def label(version):
+    return "V" + "_".join([f"{version[0]:03d}", *map(str, version[1:])])
 
 
 def main():
@@ -63,7 +68,7 @@ def main():
         by_version.setdefault(version_of(name), []).append(name)
     for version, names in sorted(by_version.items()):
         if len(names) > 1:
-            errors.append(f"V{version:03d} utilisé par plusieurs scripts : {', '.join(sorted(names))}")
+            errors.append(f"{label(version)} utilisé par plusieurs scripts : {', '.join(sorted(names))}")
 
     if not ref_exists(main_ref):
         print(f"::error::Référence {main_ref} introuvable (git fetch origin main).")
@@ -84,9 +89,9 @@ def main():
             if name in remote:
                 continue
             if version in remote_versions:
-                errors.append(f"{name} : V{version:03d} est déjà pris sur main par {remote_versions[version]}")
-            elif version in RESERVED_MAIN_RANGE:
-                errors.append(f"{name} : V{version:03d} est dans la plage réservée à main "
+                errors.append(f"{name} : {label(version)} est déjà pris sur main par {remote_versions[version]}")
+            elif version[0] in RESERVED_MAIN_RANGE:
+                errors.append(f"{name} : {label(version)} est dans la plage réservée à main "
                               f"(V{RESERVED_MAIN_RANGE.start:03d}–V{RESERVED_MAIN_RANGE.stop - 1:03d})")
 
     if errors:

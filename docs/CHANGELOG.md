@@ -13,6 +13,16 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ### [2.64.0] - 2026-12-31
 
+#### Mise en production
+- Reprise du correctif de production `V063` (session tontine 2026 rouverte pour les livraisons du 31 décembre) ; le stock commercial continu passe de `V063` à `V063_1`. Bases de test déjà migrées : voir `docs/deployment-guide.md`.
+- Le contrôle `flyway-guard` vérifie aussi les sous-versions (`V063_1`).
+
+#### Mise à jour des téléphones en production
+- Toute ligne créée par le serveur reçoit un identifiant de synchro recalculable par le téléphone (migration V179).
+- Une fiche client restée en attente sur la version précédente est reçue sans position GPS ni confirmation du téléphone, à compléter ensuite.
+- Un client créé sur le mobile a de nouveau son commercial tontine.
+- Le compte d'un client créé sur le mobile est actif : la vente peut suivre.
+
 #### Ajouté
 - **Packs tontine —** postes à plusieurs articles au même prix tontine : catalogue, offre d'édition figée, choix par membre et par demande, commande de clôture, besoins et livraison sur l'article choisi (migration V177, packs existants repris avec leur article comme défaut).
 
@@ -344,6 +354,29 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 - **V2-C2 —** Tontine > Packs de l'édition : ajout depuis le catalogue, modification du brouillon, dates d'adhésion, filtre par édition et reprise d'édition. La saisie libre de composition et la duplication ne sont plus proposées.
 
 ## Mobile
+
+### [3.20.1] - 2026-12-31
+
+- Liste des membres tontine : chacun affiche sa vraie fréquence (tous étaient marqués « Hebdomadaire »).
+- Stock : les identifiants internes des articles ne sont plus affichés.
+
+- Reçu de commande : le total à payer, écrit en bleu foncé sur fond bleu foncé, est de nouveau lisible.
+- Reçu de tontine : la fréquence s'affiche en français.
+- Tontine : le téléphone affiche la session annuelle même quand une session supplémentaire existe.
+- Tontine : l'inscription est refusée sur place quand la session est terminée, au lieu d'être rejetée à la synchronisation.
+
+- Un trop-perçu encaissé hors ligne n'est plus compté deux fois en reliquat.
+- Un encaissement supprimé avant envoi ne part plus au serveur.
+- Vente : la demande de mot de passe du jour n'est plus recouverte par le voile de chargement.
+- Les listes en ligne ne rechargent plus à l'ancienne manière, qui cassait la synchro des ventes et des encaissements.
+- Les écritures dans la base locale passent l'une après l'autre.
+
+- Mise à jour depuis la production : les commandes, comptes, localités et photos saisis hors ligne sont désormais envoyés, et un encaissement garde sa date.
+
+#### Corrigé
+- Mise à jour d'un téléphone en production : les quantités en magasin des articles, le motif de refus d'une vente et l'agence de l'utilisateur manquaient dans la base ; la synchronisation échouait (SQLite v74).
+- Une ligne de stock commercial supprimée sur le serveur restait sur le téléphone.
+- La suppression d'un paramètre ou d'un article faisait échouer la synchronisation.
 
 ### [3.20.0] - 2026-12-31
 

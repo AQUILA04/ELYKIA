@@ -1,3 +1,4 @@
+import { tontineFrequencyLabel } from '../../../models/tontine.model';
 import { Component, ElementRef, Input, ViewChild } from '@angular/core';
 import { ModalController } from '@ionic/angular';
 import { PrintingService, PrintableTontineCollection } from 'src/app/core/services/printing.service';
@@ -11,6 +12,7 @@ import { ReceiptOutputService } from 'src/app/core/services/receipt-output.servi
     standalone: false
 })
 export class TontineReceiptModalComponent {
+  readonly frequencyLabel = tontineFrequencyLabel;
     @Input() data!: PrintableTontineCollection;
     @ViewChild('receiptContent', { read: ElementRef }) receiptContent?: ElementRef<HTMLElement>;
 

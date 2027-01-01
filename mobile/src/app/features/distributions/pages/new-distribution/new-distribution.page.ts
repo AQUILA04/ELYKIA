@@ -731,8 +731,6 @@ export class NewDistributionPage implements OnInit, OnDestroy, CanComponentDeact
     this.log.log('[NewDistributionPage] Confirming distribution');
     console.log('[NewDistributionPage] Confirming distribution', distributionData);
 
-    this.store.dispatch(DistributionActions.createDistribution({ distributionData }));
-
     const loading = await this.loadingController.create({
       message: 'Création de la distribution...',
       duration: 10000
@@ -749,6 +747,9 @@ export class NewDistributionPage implements OnInit, OnDestroy, CanComponentDeact
         await this.presentErrorAlert('Erreur', failureAction.error);
       }
     });
+
+    // Après le voile : la demande de mot de passe du jour doit pouvoir le fermer avant de s'ouvrir.
+    this.store.dispatch(DistributionActions.createDistribution({ distributionData }));
   }
 
   goBack() {

@@ -67,12 +67,14 @@ export class TontineSessionRepository extends BaseRepository<TontineSession, str
     // ==================== SPECIFIC QUERY METHODS ====================
 
     /**
-     * Get the latest tontine session
-     * @returns The most recent tontine session or null
+     * Session affichée sur le téléphone : l'annuelle de la dernière année, comme le serveur.
+     * Les identifiants étant aléatoires, ils ne disent pas laquelle est la plus récente.
+     * @returns The annual session of the latest year, else any session, or null
      */
     async getLatestSession(): Promise<TontineSession | null> {
         if (!this.databaseService['db']) throw new Error('Database not initialized.');
-        const result = await this.databaseService.query('SELECT * FROM tontine_sessions ORDER BY year DESC, id DESC LIMIT 1');
+        const result = await this.databaseService.query(
+            "SELECT * FROM tontine_sessions ORDER BY year DESC, COALESCE(kind, 'ANNUAL') = 'ANNUAL' DESC, id DESC LIMIT 1");
         return result.values?.[0] || null;
     }
 
