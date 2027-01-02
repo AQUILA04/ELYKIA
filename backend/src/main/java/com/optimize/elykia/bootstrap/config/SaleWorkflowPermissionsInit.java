@@ -35,12 +35,15 @@ public class SaleWorkflowPermissionsInit implements ApplicationListener<Applicat
     private static final List<String> REQUESTERS = List.of("CASHIER", "SECRETARY", "GESTIONNAIRE", "ADMIN", "SUPER_ADMIN");
     private static final List<String> RECOVERY = List.of("RECOVERY_MANAGER", "GESTIONNAIRE", "ADMIN", "SUPER_ADMIN");
 
+    private static final List<String> ENTRY = List.of("SECRETARY", "GESTIONNAIRE", "ADMIN", "SUPER_ADMIN");
+
     private static final List<String> ALL = List.of(
             UserPermissionConstant.CASH_SALE_DISCOUNT,
             UserPermissionConstant.SALE_CANCEL_APPROVE,
             UserPermissionConstant.SALE_SETTINGS,
             UserPermissionConstant.SALE_CANCEL_REQUEST,
             UserPermissionConstant.RECOVERY_PROMISE,
+            UserPermissionConstant.RECOVERY_ENTRY_FOR_OTHERS,
             UserPermissionConstant.SALE_DAY_CLOSE,
             UserPermissionConstant.SALE_DAY_REOPEN,
             UserPermissionConstant.SALE_DAY_REGULARIZE,
@@ -62,6 +65,7 @@ public class SaleWorkflowPermissionsInit implements ApplicationListener<Applicat
                     grant(MANAGERS, UserPermissionConstant.SALE_SETTINGS);
                     grant(REQUESTERS, UserPermissionConstant.SALE_CANCEL_REQUEST);
                     grant(RECOVERY, UserPermissionConstant.RECOVERY_PROMISE);
+                    grant(ENTRY, UserPermissionConstant.RECOVERY_ENTRY_FOR_OTHERS);
                     grant(MANAGERS, UserPermissionConstant.SALE_DAY_CLOSE);
                     grant(List.of("ADMIN", "SUPER_ADMIN"), UserPermissionConstant.SALE_DAY_REOPEN);
                     grant(List.of("ADMIN", "SUPER_ADMIN"), UserPermissionConstant.SALE_DAY_REGULARIZE);

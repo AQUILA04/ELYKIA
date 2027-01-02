@@ -201,6 +201,8 @@ public class UserPermissionConstant {
     public static final String SALE_SYNC_DISPUTE = "ROLE_SALE_SYNC_DISPUTE";
     /** Enregistrer une relance et clôturer une promesse de paiement. */
     public static final String RECOVERY_PROMISE = "ROLE_RECOVERY_PROMISE";
+    /** Saisir des encaissements au nom d'un commercial. */
+    public static final String RECOVERY_ENTRY_FOR_OTHERS = "ROLE_RECOVERY_ENTRY_FOR_OTHERS";
     /** Clôturer la journée des ventes d'une agence. */
     public static final String SALE_DAY_CLOSE = "ROLE_SALE_DAY_CLOSE";
     /** Rouvrir une journée de ventes déjà clôturée. */
