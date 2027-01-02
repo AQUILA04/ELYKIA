@@ -94,6 +94,20 @@ export interface TontineSessionRow {
   extensionReason: string | null;
 }
 
+const DELIVERY_STATUS_LABELS: Record<string, string> = {
+  SESSION_INPROGRESS: 'En cotisation',
+  PENDING: 'À commander',
+  ORDER_AWAITING: 'Commande en attente',
+  VALIDATED: 'Commande validée',
+  READY: 'Prête',
+  DELIVERED: 'Livrée',
+  SETTLED_NO_DELIVERY: 'Soldé sans livraison',
+};
+
+export function deliveryStatusLabel(status: string | null | undefined): string {
+  return status ? (DELIVERY_STATUS_LABELS[status] ?? status) : '—';
+}
+
 export interface TontineMemberRow {
   packName?: string | null;
   id: number;
@@ -517,6 +531,10 @@ export class TontineV2Service {
     }
     if (filters.search) params = params.set('search', filters.search);
     return this.http.get<ElyPage<TontineMemberRow>>(`${this.baseV2}/members`, { params });
+  }
+
+  member(id: number): Observable<TontineMemberRow> {
+    return this.http.get<TontineMemberRow>(`${this.baseV2}/members/${id}`);
   }
 
   membersSummary(filters: {

@@ -1,5 +1,6 @@
 package com.optimize.elykia.sale.domain;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonManagedReference;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.optimize.common.entities.entity.BaseEntity;
@@ -27,6 +28,8 @@ public class Order extends BaseEntity<String> {
     @Column(name = "agency_id")
     private Long agencyId;
 
+    /** Sans les images en base : elles portaient une page de commandes à 10 Mo (les URL restent). */
+    @JsonIgnoreProperties({"profilPhoto", "iddoc"})
     @ManyToOne(optional = false)
     @JoinColumn(name = "client_id", nullable = false)
     private Client client;

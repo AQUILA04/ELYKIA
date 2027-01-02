@@ -18,7 +18,7 @@ import {
   TontineSessionRow,
   TontineV2Service,
   apiMessage,
-  fcfa,
+  deliveryStatusLabel, fcfa,
 } from '../../tontine-v2.service';
 
 @Component({
@@ -223,24 +223,7 @@ export class TontineMembersComponent implements OnInit {
 
   labelStatus(m: TontineMemberRow): string {
     if (m.dormant) return 'Dormant';
-    switch (m.deliveryStatus) {
-      case 'SESSION_INPROGRESS':
-        return 'En cotisation';
-      case 'PENDING':
-        return 'À commander';
-      case 'ORDER_AWAITING':
-        return 'Commande en attente';
-      case 'VALIDATED':
-        return 'Commande validée';
-      case 'READY':
-        return 'Prête';
-      case 'DELIVERED':
-        return 'Livrée';
-      case 'SETTLED_NO_DELIVERY':
-        return 'Soldé sans livraison';
-      default:
-        return m.deliveryStatus || '—';
-    }
+    return deliveryStatusLabel(m.deliveryStatus);
   }
 
   pillTone(m: TontineMemberRow): 'ok' | 'warn' | 'late' | 'info' | 'primary' | 'neutral' {

@@ -86,12 +86,22 @@ public class TontineV2MemberAndCollectionController {
             @RequestParam(required = false) String search,
             Pageable pageable) {
         Pageable safe = MEMBER_SORT.apply(pageable);
-        List<MemberRowView> filtered = loadFilteredMembers(sessionId, commercial, status, dormant, carnetVerified, search);
+        List<MemberRowView> filtered = loadFilteredMembers(null, sessionId, commercial, status, dormant, carnetVerified, search);
         int start = (int) safe.getOffset();
         int end = Math.min(start + safe.getPageSize(), filtered.size());
         List<MemberRowView> slice = start >= filtered.size() ? List.of() : filtered.subList(start, end);
         Page<MemberRowView> page = new PageImpl<>(slice, safe, filtered.size());
         return ResponseEntity.ok(PageResponse.of(page));
+    }
+
+    @GetMapping("/members/{id}")
+    @PreAuthorize("hasAnyAuthority('" + UserPermissionConstant.CONSULT_TONTINE + "', '" + UserPermissionConstant.EDIT_TONTINE + "', '" + UserPermissionConstant.TONTINE_COLLECT + "', '" + UserPermissionConstant.ADMIN + "')")
+    @Operation(summary = "Un membre tontine de l'agence courante")
+    public ResponseEntity<MemberRowView> getMember(@PathVariable Long id) {
+        return loadFilteredMembers(id, null, null, null, false, null, null).stream()
+                .findFirst()
+                .map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
     @GetMapping("/members/summary")
@@ -104,7 +114,7 @@ public class TontineV2MemberAndCollectionController {
             @RequestParam(required = false, defaultValue = "false") boolean dormant,
             @RequestParam(required = false) Boolean carnetVerified,
             @RequestParam(required = false) String search) {
-        List<MemberRowView> rows = loadFilteredMembers(sessionId, commercial, status, dormant, carnetVerified, search);
+        List<MemberRowView> rows = loadFilteredMembers(null, sessionId, commercial, status, dormant, carnetVerified, search);
         BigDecimal totalGross = TontineMoney.ZERO;
         BigDecimal totalShare = TontineMoney.ZERO;
         BigDecimal totalAvailable = TontineMoney.ZERO;
@@ -311,15 +321,20 @@ public class TontineV2MemberAndCollectionController {
     }
 
     private List<MemberRowView> loadFilteredMembers(
-            Long sessionId, String commercial, TontineMemberDeliveryStatus status,
+            Long memberId, Long sessionId, String commercial, TontineMemberDeliveryStatus status,
             boolean dormantOnly, Boolean carnetVerified, String search) {
         Long agencyId = AgencyContext.getCurrentAgencyId();
         LocalDate today = LocalDate.now(clock);
         LocalDate dormantCutoff = today.minusDays(settings.dormantDays());
 
-        List<TontineMember> all = sessionId != null
-                ? memberRepository.findByTontineSessionIdAndState(sessionId, State.ENABLED)
-                : memberRepository.findAll().stream().filter(m -> State.ENABLED.equals(m.getState())).toList();
+        List<TontineMember> all;
+        if (memberId != null) {
+            all = memberRepository.findById(memberId).stream().filter(m -> State.ENABLED.equals(m.getState())).toList();
+        } else if (sessionId != null) {
+            all = memberRepository.findByTontineSessionIdAndState(sessionId, State.ENABLED);
+        } else {
+            all = memberRepository.findAll().stream().filter(m -> State.ENABLED.equals(m.getState())).toList();
+        }
 
         Map<Long, LocalDate> lastCotisationByMember = new HashMap<>();
         if (sessionId != null) {

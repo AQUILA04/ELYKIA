@@ -17,7 +17,7 @@ import {
   TontineV2Service,
   apiMessage,
   downloadBlob,
-  fcfa,
+  deliveryStatusLabel, fcfa,
 } from '../../tontine-v2.service';
 
 import { TontineMemberPacksPanelComponent } from './tontine-member-packs-panel.component';
@@ -59,7 +59,7 @@ import { TontineMemberPacksPanelComponent } from './tontine-member-packs-panel.c
           <ely-kpi-card label="Cotisé brut" [value]="money(m.totalContribution)" [subtext]="'Mise : ' + money(m.dailyStake)" tone="primary" />
           <ely-kpi-card label="Part société" [value]="money(m.societyShare)" [subtext]="'Règle V3 · ' + m.societyShareStatus" tone="accent" />
           <ely-kpi-card label="Solde disponible" [value]="money(m.availableContribution)" subtext="Base plafond de commande" tone="ok" />
-          <ely-kpi-card label="État" [value]="m.deliveryStatus || '—'" [subtext]="m.carnetVerified ? 'Carnet vérifié' : 'Carnet à contrôler'" [tone]="m.dormant ? 'late' : 'primary'" />
+          <ely-kpi-card label="État" [value]="statusLabel(m.deliveryStatus)" [subtext]="m.carnetVerified ? 'Carnet vérifié' : 'Carnet à contrôler'" [tone]="m.dormant ? 'late' : 'primary'" />
         </section>
 
         <section class="tontine-card">
@@ -186,11 +186,12 @@ export class TontineMemberDetailComponent implements OnInit {
     this.load();
   }
 
+  readonly statusLabel = deliveryStatusLabel;
+
   load(): void {
     this.loading.set(true);
-    this.api.members({ page: 0, size: 500 }).subscribe({
-      next: (page) => {
-        const found = page.content.find((m) => m.id === this.memberId()) || null;
+    this.api.member(this.memberId()).subscribe({
+      next: (found) => {
         this.member.set(found);
         this.loading.set(false);
       },
