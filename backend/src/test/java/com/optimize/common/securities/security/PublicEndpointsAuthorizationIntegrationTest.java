@@ -82,6 +82,14 @@ class PublicEndpointsAuthorizationIntegrationTest extends IntegrationTestSupport
     }
 
     @Test
+    void staffHoldingTheClientPermissionStillReadsParameters() throws Exception {
+        mockMvc.perform(get("/api/parameters/all").with(staff("ADMIN", "ROLE_ADMIN", "ROLE_CLIENT")))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/api/parameters/all").with(staff("CLIENT", "ROLE_CLIENT")))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
     void managerAndAdministratorWriteParameters() throws Exception {
         mockMvc.perform(post("/api/parameters").with(staff("GESTIONNAIRE"))
                         .contentType(MediaType.APPLICATION_JSON).content(PARAMETER))

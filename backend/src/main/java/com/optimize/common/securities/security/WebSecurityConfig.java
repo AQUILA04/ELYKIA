@@ -113,6 +113,8 @@ public class WebSecurityConfig {
                         auth
                                 // Fin de flux SSE : la requête d'origine est déjà authentifiée et autorisée.
                                 .dispatcherTypeMatchers(DispatcherType.ASYNC).permitAll()
+                                // Sinon un refus (403) redirigé vers /error ressort en 401 et déconnecte l'utilisateur.
+                                .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                                 .requestMatchers(
                                         "/api/auth/me",
