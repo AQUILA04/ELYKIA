@@ -13,6 +13,7 @@ import { HistoryRoutingModule } from './history-routing.module';
 import { HistoryComponent } from './history.component';
 import { HistoryDetailsComponent } from './history-details/history-details.component';
 import { Back2StoreComponent } from './back2-store/back2-store.component';
+import { StatusFrPipe } from '@shared/pipes/status-fr.pipe';
 
 @NgModule({
   declarations: [
@@ -21,6 +22,7 @@ import { Back2StoreComponent } from './back2-store/back2-store.component';
     Back2StoreComponent
   ],
   imports: [
+    StatusFrPipe,
     CommonModule,
     FormsModule,
     ReactiveFormsModule,

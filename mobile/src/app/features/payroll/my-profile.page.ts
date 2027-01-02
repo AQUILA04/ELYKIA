@@ -7,11 +7,12 @@ import { AuthService } from '../../core/services/auth.service';
 import { RemunerationMirrorService } from '../../core/services/remuneration-mirror.service';
 import { PayrollMirrorRepository, PayrollStaffProfileCopy } from '../../core/repositories/payroll-mirror.repository';
 import { FeedbackService } from '../../core/services/feedback.service';
+import { StatusFrPipe } from '../../shared/pipes/status-fr.pipe';
 
 @Component({
   selector: 'app-my-profile',
   standalone: true,
-  imports: [DecimalPipe, IonHeader, IonToolbar, IonTitle, IonContent, IonButtons, IonBackButton],
+  imports: [StatusFrPipe, DecimalPipe, IonHeader, IonToolbar, IonTitle, IonContent, IonButtons, IonBackButton],
   template: `
     <ion-header>
       <ion-toolbar>
@@ -26,7 +27,7 @@ import { FeedbackService } from '../../core/services/feedback.service';
         <p data-testid="e2e-my-profile-name"><strong>{{ profile.fullName }}</strong></p>
         <p>Matricule : {{ profile.matricule }}</p>
         <p>Poste : {{ profile.jobRoleCode }}</p>
-        <p>Statut : {{ profile.status }}</p>
+        <p>Statut : {{ profile.status | statusFr }}</p>
         @if (profile.phoneNumber) { <p>Téléphone : {{ profile.phoneNumber }}</p> }
         @if (profile.email) { <p>E-mail : {{ profile.email }}</p> }
         <h2>Contrat actif</h2>
@@ -37,7 +38,7 @@ import { FeedbackService } from '../../core/services/feedback.service';
           <p>Du {{ profile.contractStartDate }}
             @if (profile.contractEndDate) { au {{ profile.contractEndDate }} }
           </p>
-          <p>Statut du contrat : {{ profile.contractStatus }}</p>
+          <p>Statut du contrat : {{ profile.contractStatus | statusFr }}</p>
         } @else {
           <p>Aucun contrat actif enregistré.</p>
         }

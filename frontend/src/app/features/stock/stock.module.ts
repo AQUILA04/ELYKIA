@@ -42,6 +42,7 @@ import { StockChannelSegmentComponent } from './components/stock-channel-segment
 import { MyTontineStockDashboardComponent } from '@features/stock-tontine/pages/my-tontine-stock-dashboard/my-tontine-stock-dashboard.component';
 import { TontineStockMovementDialogComponent } from '@features/stock-tontine/components/tontine-stock-movement-dialog/tontine-stock-movement-dialog.component';
 import { TontineDeliveryDetailsDialogComponent } from '@features/stock-tontine/components/tontine-delivery-details-dialog/tontine-delivery-details-dialog.component';
+import { StatusFrPipe } from '@shared/pipes/status-fr.pipe';
 
 
 @NgModule({
@@ -73,6 +74,7 @@ import { TontineDeliveryDetailsDialogComponent } from '@features/stock-tontine/c
     TontineDeliveryDetailsDialogComponent
   ],
   imports: [
+    StatusFrPipe,
     CommonModule,
     StockRoutingModule,
     SharedModule,

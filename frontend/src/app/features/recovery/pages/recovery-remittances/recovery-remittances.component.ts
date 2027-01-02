@@ -8,11 +8,12 @@ import { NgxPermissionsModule } from 'ngx-permissions';
 import { AlertService } from '@shared/service/alert.service';
 import { RecoveryHubApiService } from '../../services/recovery-hub-api.service';
 import { CancelRequestView, PendingBalanceView, RemittanceView } from '../../models/recovery.models';
+import { StatusFrPipe } from '@shared/pipes/status-fr.pipe';
 
 @Component({
   selector: 'app-recovery-remittances',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, DecimalPipe, DatePipe, NgxPermissionsModule],
+  imports: [StatusFrPipe, CommonModule, FormsModule, RouterLink, DecimalPipe, DatePipe, NgxPermissionsModule],
   styleUrls: ['../../styles/_recovery-hub.scss'],
   template: `
     <div class="recovery-page">
@@ -151,7 +152,7 @@ import { CancelRequestView, PendingBalanceView, RemittanceView } from '../../mod
                       [class.badge-warning]="rem.status === 'SUBMITTED'"
                       [class.badge-danger]="rem.status === 'REJECTED'"
                     >
-                      {{ rem.status }}
+                      {{ rem.status | statusFr }}
                     </span>
                   </td>
                   <td>{{ rem.authenticityCode }}</td>
@@ -208,7 +209,7 @@ import { CancelRequestView, PendingBalanceView, RemittanceView } from '../../mod
                       [class.badge-success]="req.status === 'APPROVED'"
                       [class.badge-warning]="req.status === 'PENDING'"
                       [class.badge-danger]="req.status === 'REJECTED'"
-                    >{{ req.status }}</span>
+                    >{{ req.status | statusFr }}</span>
                   </td>
                   <td>
                     @if (req.status === 'PENDING') {

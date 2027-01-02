@@ -13,12 +13,13 @@ import {
   downloadBlob,
   fcfa,
 } from '../../tontine-v2.service';
+import { StatusFrPipe } from '@shared/pipes/status-fr.pipe';
 
 @Component({
   selector: 'app-tontine-closure',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, RouterLink, ElyPageHeaderComponent, ElyEmptyStateComponent, ElyPillComponent],
+  imports: [StatusFrPipe, FormsModule, RouterLink, ElyPageHeaderComponent, ElyEmptyStateComponent, ElyPillComponent],
   template: `
     <div class="tontine-page">
       <ely-page-header
@@ -40,7 +41,7 @@ import {
             <span>Session</span>
             <select class="tontine-input" [ngModel]="selectedSessionId()" (ngModelChange)="selectSession($event)">
               @for (s of sessions(); track s.id) {
-                <option [ngValue]="s.id">{{ s.name }} · {{ s.status }} ({{ s.effectiveEndDate }})</option>
+                <option [ngValue]="s.id">{{ s.name }} · {{ s.status | statusFr }} ({{ s.effectiveEndDate }})</option>
               }
             </select>
           </label>

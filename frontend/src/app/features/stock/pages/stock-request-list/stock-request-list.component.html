@@ -299,7 +299,7 @@
                       <li>
                         {{ order.reference || ('#' + order.id) }}
                         — {{ order.clientName || 'Membre' }}
-                        — {{ order.status || '—' }}
+                        — {{ order.status | statusFr }}
                         @if (order.plannedDeliveryDate) {
                           — prévue le {{ order.plannedDeliveryDate | date:'dd/MM/yyyy' }}
                         } @else {

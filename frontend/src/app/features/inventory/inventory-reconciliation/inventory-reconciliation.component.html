@@ -52,7 +52,7 @@
                           {{ item.difference || 0 }}
                         </span>
                       </td>
-                      <td>{{ item.status }}</td>
+                      <td>{{ item.status | statusFr }}</td>
                     </tr>
                   }
                 </tbody>
@@ -205,7 +205,7 @@
                     {{ item.difference || 0 }}
                   </span>
                 </td>
-                <td>{{ item.status }}</td>
+                <td>{{ item.status | statusFr }}</td>
                 <td>
                   <button class="btn btn-sm btn-primary" (click)="selectItemSingle(item)">
                     <mat-icon>edit</mat-icon>

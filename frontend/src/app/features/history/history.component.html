@@ -38,7 +38,7 @@
             <td>{{ credit.client.firstname }} </td>
             <td>{{ credit.beginDate | date: 'dd/MM/yyyy' }}</td>
             <td>{{ credit.totalAmount | currency }}</td>
-            <td>{{ credit.status }}</td>
+            <td>{{ credit.status | statusFr }}</td>
             <td class="action-buttons">
               <button mat-icon-button matTooltip="Détails" (click)="viewDetails(credit.id)">
                 <mat-icon>visibility</mat-icon>

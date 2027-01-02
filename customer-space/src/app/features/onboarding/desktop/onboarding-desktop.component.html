@@ -25,7 +25,7 @@
           <span class="elyk-step__index">2</span>
           <div class="elyk-step__body">
             <h3>Dépôt initial</h3>
-            <p>{{ status()!.initialDepositStatus === 'NONE' ? 'Optionnel' : status()!.initialDepositStatus }}</p>
+            <p>{{ status()!.initialDepositStatus === 'NONE' ? 'Optionnel' : (status()!.initialDepositStatus | statusFr) }}</p>
           </div>
         </li>
         <li class="elyk-step">
@@ -58,7 +58,7 @@
           </div>
           <div class="row"><span>Dépôt initial</span>
             <span class="elyk-chip" [class.elyk-chip--success]="status()!.initialDepositStatus === 'INITIE' || status()!.initialDepositStatus === 'VALIDE'" [class.elyk-chip--gold]="status()!.initialDepositStatus === 'NONE'">
-              {{ status()!.initialDepositStatus === 'NONE' ? 'Non déclaré' : status()!.initialDepositStatus }}
+              {{ status()!.initialDepositStatus === 'NONE' ? 'Non déclaré' : (status()!.initialDepositStatus | statusFr) }}
             </span>
           </div>
         </div>

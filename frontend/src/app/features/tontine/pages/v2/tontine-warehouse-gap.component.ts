@@ -5,6 +5,7 @@ import { ElyEmptyStateComponent, ElyPageHeaderComponent } from '@shared/ui';
 import { environment } from '@env/environment';
 import { TONTINE_PAGE_STYLES } from '../../tontine-page.styles';
 import { apiMessage } from '../../tontine-v2.service';
+import { StatusFrPipe } from '@shared/pipes/status-fr.pipe';
 
 interface GapLine {
   articleId: number;
@@ -36,7 +37,7 @@ interface OpenRequest {
   selector: 'app-tontine-warehouse-gap',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, ElyPageHeaderComponent, ElyEmptyStateComponent],
+  imports: [StatusFrPipe, FormsModule, ElyPageHeaderComponent, ElyEmptyStateComponent],
   template: `
     <div class="tontine-page">
       <ely-page-header
@@ -113,7 +114,7 @@ interface OpenRequest {
                   @for (req of openRequests(); track req.id) {
                     <tr>
                       <td class="tontine-mono">{{ req.reference }}</td>
-                      <td>{{ req.status }}</td>
+                      <td>{{ req.status | statusFr }}</td>
                       <td>{{ req.ageDays }} jour{{ req.ageDays === 1 ? '' : 's' }}{{ req.stale ? ' · en retard' : '' }}</td>
                     </tr>
                   }

@@ -23,11 +23,12 @@ import {
   ModuleDashboardKpi,
   ModuleDashboardService,
 } from '../../data-access/module-dashboard.service';
+import { StatusFrPipe } from '@shared/pipes/status-fr.pipe';
 
 @Component({
   selector: 'app-module-dashboard',
   standalone: true,
-  imports: [
+  imports: [StatusFrPipe, 
     RouterLink,
     ElyPageHeaderComponent,
     ElySegmentedComponent,
@@ -116,7 +117,7 @@ import {
                             <td>{{ row.metric }}</td>
                             @if (row.status) {
                               <td>
-                                <ely-pill [tone]="row.statusTone ?? 'primary'">{{ row.status }}</ely-pill>
+                                <ely-pill [tone]="row.statusTone ?? 'primary'">{{ row.status | statusFr }}</ely-pill>
                               </td>
                             }
                             <td class="ely-num">

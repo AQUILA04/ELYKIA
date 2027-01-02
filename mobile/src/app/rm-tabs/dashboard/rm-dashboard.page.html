@@ -124,7 +124,7 @@
               [class.ok]="ctrl.status === 'CONFORME'"
               [class.ecart]="ctrl.status === 'ECART'"
               data-testid="e2e-rm-control-badge">
-              {{ ctrl.status }}
+              {{ ctrl.status | statusFr }}
             </span>
             <span class="ctrl-badge ecart" *ngIf="ctrl.status === 'ECART'">
               Écart {{ formatAmount(ctrl.differenceAmount || 0) }}

@@ -10,11 +10,12 @@ import {
   RecoveryVisitChannel,
   RecoveryVisitOutcome,
 } from '../../models/recovery.models';
+import { StatusFrPipe } from '@shared/pipes/status-fr.pipe';
 
 @Component({
   selector: 'app-recovery-promises',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, DecimalPipe],
+  imports: [StatusFrPipe, CommonModule, FormsModule, RouterLink, DecimalPipe],
   styleUrls: ['../../styles/_recovery-hub.scss'],
   template: `
     <div class="recovery-page">
@@ -135,7 +136,7 @@ import {
                       [class.badge-warning]="p.status === 'PENDING' || p.status === 'PARTIALLY_KEPT'"
                       [class.badge-danger]="p.status === 'BROKEN'"
                     >
-                      {{ p.status }}
+                      {{ p.status | statusFr }}
                     </span>
                   </td>
                   <td>

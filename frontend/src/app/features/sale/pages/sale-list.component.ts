@@ -15,12 +15,13 @@ import {
 import { ElyPage, emptyElyPage } from '@shared/models/ely-page.model';
 import { SaleListItem, SaleSummary, SalesService } from '../sales.service';
 import { SALE_PAGE_STYLES } from '../sale-page.styles';
+import { StatusFrPipe } from '@shared/pipes/status-fr.pipe';
 
 @Component({
   selector: 'app-sales-list',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
+  imports: [StatusFrPipe, 
     CommonModule,
     FormsModule,
     RouterLink,
@@ -86,8 +87,8 @@ import { SALE_PAGE_STYLES } from '../sale-page.styles';
                   <td>{{ row.reference }}</td>
                   <td>{{ row.date }}</td>
                   <td>{{ row.clientName || '—' }}</td>
-                  <td>{{ row.type }}</td>
-                  <td>{{ row.status }}</td>
+                  <td>{{ row.type | statusFr }}</td>
+                  <td>{{ row.status | statusFr }}</td>
                   <td class="sale-num">{{ row.totalAmount | number: '1.0-0' }}</td>
                   <td class="sale-num">{{ row.remaining | number: '1.0-0' }}</td>
                   <td><a class="sale-btn" [routerLink]="['/sales', row.id]">Fiche</a></td>

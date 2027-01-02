@@ -14,11 +14,13 @@ import {
 import { RmFieldPage } from './rm-field.page';
 import { RmFieldControlSheetModule } from '../../features/rm/field-control/rm-field-control-sheet.module';
 import { RmTontineFieldControlSheetModule } from '../../features/rm/tontine-field-control/rm-tontine-field-control-sheet.module';
+import { StatusFrPipe } from '../../shared/pipes/status-fr.pipe';
 
 const routes: Routes = [{ path: '', component: RmFieldPage }];
 
 @NgModule({
   imports: [
+    StatusFrPipe,
     CommonModule,
     FormsModule,
     IonButton, IonCheckbox, IonContent, IonIcon, IonInfiniteScroll, IonInfiniteScrollContent, IonSearchbar,

@@ -648,7 +648,7 @@
           @for (p of recoveryPromises; track p.id) {
             <li>
               Échéance {{ p.dueDate }} — <strong>{{ p.promisedAmount | number:'1.0-0' }} FCFA</strong>
-              ({{ p.status }})
+              ({{ p.status | statusFr }})
               @if (p.note) { — {{ p.note }} }
             </li>
           }

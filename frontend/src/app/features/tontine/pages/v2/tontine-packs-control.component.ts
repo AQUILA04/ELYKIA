@@ -11,6 +11,7 @@ import {
   TontinePackLife,
   TontinePackV2Service,
 } from '../../services/tontine-pack-v2.service';
+import { StatusFrPipe } from '@shared/pipes/status-fr.pipe';
 
 const STATUS_LABELS: Record<string, string> = {
   PENDING: 'En attente',
@@ -24,7 +25,7 @@ const STATUS_LABELS: Record<string, string> = {
   selector: 'app-tontine-packs-control',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, RouterLink, ElyPageHeaderComponent, ElyKpiCardComponent, ElyDataTableComponent],
+  imports: [StatusFrPipe, CommonModule, RouterLink, ElyPageHeaderComponent, ElyKpiCardComponent, ElyDataTableComponent],
   template: `
     <div class="tontine-page" data-testid="e2e-tontine-packs-control">
       <ely-page-header surtitle="TONTINE · PACKS" title="Inscriptions au contrôle"
@@ -95,7 +96,7 @@ const STATUS_LABELS: Record<string, string> = {
               <thead><tr><th>Édition</th><th>Session</th><th>Statut</th><th>Inscrits / Quota</th></tr></thead>
               <tbody>
                 @for (e of l.editions; track e.packId) {
-                  <tr><td>{{ e.name }}</td><td class="tp-mono">{{ e.sessionId }}</td><td>{{ e.status }}</td>
+                  <tr><td>{{ e.name }}</td><td class="tp-mono">{{ e.sessionId }}</td><td>{{ e.status | statusFr }}</td>
                     <td class="tp-mono">{{ e.enrolledCount }} / {{ e.quota ?? '∞' }}</td></tr>
                 }
               </tbody>

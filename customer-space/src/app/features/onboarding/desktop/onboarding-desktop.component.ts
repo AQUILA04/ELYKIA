@@ -9,11 +9,12 @@ import {
 } from '../../../shared/models/customer.model';
 import { ElykDesktopPageComponent, ElykOutlinedFieldComponent } from '../../../shared/ui';
 import { PaymentProofPickerComponent } from '../../../shared/components/payment-proof-picker/payment-proof-picker.component';
+import { StatusFrPipe } from '../../../shared/pipes/status-fr.pipe';
 
 @Component({
   selector: 'app-onboarding-desktop',
   standalone: true,
-  imports: [
+  imports: [StatusFrPipe, 
     CommonModule,
     ReactiveFormsModule,
     IonicModule,

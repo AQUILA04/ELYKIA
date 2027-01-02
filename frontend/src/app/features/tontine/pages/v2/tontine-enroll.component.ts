@@ -13,12 +13,13 @@ import { NgxPermissionsService } from 'ngx-permissions';
 import { DecimalPipe } from '@angular/common';
 import { packShortfall } from '../../services/tontine-pack-sheet';
 import { TontineChoice, TontineChoiceSlot, TontinePackChoicesComponent } from './tontine-pack-choices.component';
+import { StatusFrPipe } from '@shared/pipes/status-fr.pipe';
 
 @Component({
   selector: 'app-tontine-enroll',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DecimalPipe, FormsModule, RouterLink, ElyPageHeaderComponent, TontinePackChoicesComponent],
+  imports: [StatusFrPipe, DecimalPipe, FormsModule, RouterLink, ElyPageHeaderComponent, TontinePackChoicesComponent],
   template: `
     <div class="tontine-page">
       <ely-page-header
@@ -72,7 +73,7 @@ import { TontineChoice, TontineChoiceSlot, TontinePackChoicesComponent } from '.
               <span>Session</span>
               <select class="tontine-input" [ngModel]="sessionId" (ngModelChange)="onSessionChange($event)">
                 @for (s of sessions(); track s.id) {
-                  <option [ngValue]="s.id">{{ s.name }} ({{ s.status }})</option>
+                  <option [ngValue]="s.id">{{ s.name }} ({{ s.status | statusFr }})</option>
                 }
               </select>
             </label>

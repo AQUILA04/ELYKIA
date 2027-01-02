@@ -4,12 +4,13 @@ import { ElyEmptyStateComponent, ElyPageHeaderComponent } from '@shared/ui';
 import { AlertService } from '@shared/service/alert.service';
 import { SaleDayClosure, SalesService } from '../sales.service';
 import { SALE_PAGE_STYLES } from '../sale-page.styles';
+import { StatusFrPipe } from '@shared/pipes/status-fr.pipe';
 
 @Component({
   selector: 'app-sales-day-close',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, ElyPageHeaderComponent, ElyEmptyStateComponent],
+  imports: [StatusFrPipe, CommonModule, ElyPageHeaderComponent, ElyEmptyStateComponent],
   template: `
     <div class="sale-page">
       <ely-page-header
@@ -41,7 +42,7 @@ import { SALE_PAGE_STYLES } from '../sale-page.styles';
             @if (day.pastDeadline) { · <strong>heure limite dépassée</strong> }
           </p>
           @for (row of day.salesByType; track row.type) {
-            <p class="sale-row"><span>{{ row.type }} · {{ row.count }}</span><strong class="sale-num">{{ row.amount | number: '1.0-0' }} F</strong></p>
+            <p class="sale-row"><span>{{ row.type | statusFr }} · {{ row.count }}</span><strong class="sale-num">{{ row.amount | number: '1.0-0' }} F</strong></p>
           }
           @if (day.status !== 'CLOSED') {
             <label class="sale-field">Motif si un point bloque

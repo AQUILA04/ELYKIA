@@ -311,6 +311,11 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ## Frontend
 
+### [3.44.4] - 2027-01-02
+
+#### Corrigé
+- **Statuts —** toujours affichés en français, plus jamais en code technique.
+
 ### [3.44.3] - 2027-01-02
 
 #### Corrigé
@@ -448,6 +453,11 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 - **V2-C2 —** Tontine > Packs de l'édition : ajout depuis le catalogue, modification du brouillon, dates d'adhésion, filtre par édition et reprise d'édition. La saisie libre de composition et la duplication ne sont plus proposées.
 
 ## Mobile
+
+### [3.21.5] - 2027-01-02
+
+#### Corrigé
+- **Statuts —** toujours affichés en français, plus jamais en code technique.
 
 ### [3.21.3] - 2027-01-01
 
@@ -1628,6 +1638,11 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 - L'écran de synchronisation revérifie la caisse à l'entrée, et la réinitialisation de synchro conserve l'état de caisse.
 
 ## Customer-space — [0.27.7] — 2026-12-29
+
+### [0.29.2] - 2027-01-02
+
+#### Corrigé
+- **Statuts —** toujours affichés en français, plus jamais en code technique.
 
 ### [0.27.9] - 2026-12-30
 

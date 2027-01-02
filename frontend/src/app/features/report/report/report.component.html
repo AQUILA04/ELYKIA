@@ -51,7 +51,7 @@
               <td>{{ rapport.collector }}</td>
               <td>{{ rapport.systemBalance}}</td>
               <td>{{ rapport.realBalance }}</td>
-              <td>{{ rapport.status }}</td>
+              <td>{{ rapport.status | statusFr }}</td>
               <td>{{ rapport.releasedTotalAmount }}</td>
         <td [ngClass]="{
               'surplus-color': (rapport.realBalance - rapport.systemBalance) > 0,

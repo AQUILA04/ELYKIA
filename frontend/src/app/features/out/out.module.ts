@@ -17,6 +17,7 @@ import { OutListComponent } from './out-list/out-list.component';
 import { OutDetailsComponent } from './out-details/out-details.component';
 import { OutPdfListComponent } from './out-pdf-list/out-pdf-list.component';
 import { OldReleaseListComponent } from './old-release-list/old-release-list.component';
+import { StatusFrPipe } from '@shared/pipes/status-fr.pipe';
 
 @NgModule({
   declarations: [
@@ -26,6 +27,7 @@ import { OldReleaseListComponent } from './old-release-list/old-release-list.com
     OldReleaseListComponent
   ],
   imports: [
+    StatusFrPipe,
     CommonModule,
     FormsModule,
     ReactiveFormsModule,

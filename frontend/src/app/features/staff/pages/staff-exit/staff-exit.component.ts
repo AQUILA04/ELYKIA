@@ -5,11 +5,12 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AlertService } from '@shared/service/alert.service';
 import { StaffContract } from '../../models/staff-payroll.models';
 import { StaffPayrollApiService } from '../../services/staff-payroll-api.service';
+import { StatusFrPipe } from '@shared/pipes/status-fr.pipe';
 
 @Component({
   selector: 'app-staff-exit',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [StatusFrPipe, CommonModule, FormsModule, RouterLink],
   template: `
     <section class="page">
       <nav class="breadcrumb">
@@ -32,7 +33,7 @@ import { StaffPayrollApiService } from '../../services/staff-payroll-api.service
       }
       @if (settlement()) {
         <div class="card">
-          <p>Solde #{{ settlement()?.id }} · {{ settlement()?.status }} · net {{ settlement()?.netExitAmount | number: '1.0-0' }} FCFA</p>
+          <p>Solde #{{ settlement()?.id }} · {{ settlement()?.status | statusFr }} · net {{ settlement()?.netExitAmount | number: '1.0-0' }} FCFA</p>
           <button type="button" class="btn-ely-primary" (click)="validate()" [disabled]="settlement()?.status !== 'DRAFT'">
             Valider et exécuter la checklist
           </button>

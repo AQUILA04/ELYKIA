@@ -1,4 +1,5 @@
 import { Pipe, PipeTransform } from '@angular/core';
+import { statusFr } from './status-fr.pipe';
 
 @Pipe({
   name: 'statusBadge',
@@ -6,17 +7,6 @@ import { Pipe, PipeTransform } from '@angular/core';
 })
 export class StatusBadgePipe implements PipeTransform {
   transform(status: string): { label: string; badgeClass: string } {
-    const translations: {[key: string]: string} = {
-      'CREATED': 'Créé',
-      'VALIDATED': 'Validé',
-      'INPROGRESS': 'En cours',
-      'DELIVERED': 'Livré',
-      'ENDED': 'Terminé',
-      'SETTLED': 'Clôturé',
-      'ACTIF': 'Actif',
-      'STARTED': 'Démarré'
-    };
-
     const badgeClasses: {[key: string]: string} = {
       'ACTIF': 'badge-success',
       'CREATED': 'badge-primary',
@@ -28,7 +18,7 @@ export class StatusBadgePipe implements PipeTransform {
       'STARTED': 'badge-success'
     };
 
-    const label = translations[status] || status;
+    const label = statusFr(status);
     const badgeClass = badgeClasses[status] || 'badge-secondary';
 
     return { label, badgeClass };

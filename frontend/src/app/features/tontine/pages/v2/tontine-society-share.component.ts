@@ -12,12 +12,13 @@ import { ElyPage, emptyElyPage } from '@shared/models/ely-page.model';
 import { AlertService } from '@shared/service/alert.service';
 import { TONTINE_PAGE_STYLES } from '../../tontine-page.styles';
 import { TontineMemberRow, TontineV2Service, apiMessage, fcfa } from '../../tontine-v2.service';
+import { StatusFrPipe } from '@shared/pipes/status-fr.pipe';
 
 @Component({
   selector: 'app-tontine-society-share',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
+  imports: [StatusFrPipe, 
     RouterLink,
     ElyPageHeaderComponent,
     ElyKpiCardComponent,
@@ -92,7 +93,7 @@ import { TontineMemberRow, TontineV2Service, apiMessage, fcfa } from '../../tont
                     <td class="tontine-num">{{ money(m.totalContribution) }}</td>
                     <td class="tontine-num">{{ money(m.societyShare) }}</td>
                     <td class="tontine-num">{{ money(m.availableContribution) }}</td>
-                    <td><ely-pill [tone]="m.societyShareStatus === 'AUTO' ? 'warn' : 'ok'">{{ m.societyShareStatus }}</ely-pill></td>
+                    <td><ely-pill [tone]="m.societyShareStatus === 'AUTO' ? 'warn' : 'ok'">{{ m.societyShareStatus | statusFr }}</ely-pill></td>
                     <td>
                       <button type="button" class="tontine-btn tontine-btn--sm" [disabled]="busy()" (click)="validateOne(m.id)">
                         Valider

@@ -60,7 +60,7 @@
               <span>{{ credit.dailyStake }}</span>
               <span class="mx-4"></span>
               <span class="badge" [ngClass]="getStatusClass(credit.status)">
-                {{ credit.status }}
+                {{ credit.status | statusFr }}
               </span>
             </div>
           </div>

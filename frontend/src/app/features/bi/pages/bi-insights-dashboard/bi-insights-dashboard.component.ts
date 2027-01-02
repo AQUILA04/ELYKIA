@@ -15,6 +15,7 @@ import {
   PayrollOutstandingSummary,
   PilotageInsightsApiService,
 } from '../../services/pilotage-insights.service';
+import { StatusFrPipe } from '@shared/pipes/status-fr.pipe';
 
 export type InsightsSection =
   | 'clients'
@@ -29,7 +30,7 @@ export type InsightsFailure = 'forbidden' | 'error';
 @Component({
   selector: 'app-bi-insights-dashboard',
   standalone: true,
-  imports: [
+  imports: [StatusFrPipe, 
     CommonModule,
     FormsModule,
     RouterModule,

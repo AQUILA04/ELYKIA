@@ -8,7 +8,7 @@
 
     <section class="card" *ngIf="plan">
       <h2>Plan actif</h2>
-      <p>{{ plan.planDate }} · {{ plan.status }}</p>
+      <p>{{ plan.planDate }} · {{ plan.status | statusFr }}</p>
       <p>{{ plan.commercialUsernames?.join(', ') }}</p>
       <p *ngIf="pack">Pack : {{ pack.stats?.lateCredits }} retards · {{ pack.stats?.clients }} clients · {{ pack.stats?.tontineMembers || 0 }} tontines</p>
     </section>

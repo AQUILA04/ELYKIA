@@ -7,11 +7,12 @@ import { catchError } from 'rxjs/operators';
 import { AlertService } from '@shared/service/alert.service';
 import { RecoveryHubApiService } from '../../services/recovery-hub-api.service';
 import { CollectorStatView, FieldDayPlanView, TourHistoryItemView } from '../../models/recovery.models';
+import { StatusFrPipe } from '@shared/pipes/status-fr.pipe';
 
 @Component({
   selector: 'app-recovery-tours',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, DecimalPipe],
+  imports: [StatusFrPipe, CommonModule, FormsModule, RouterLink, DecimalPipe],
   styleUrls: ['../../styles/_recovery-hub.scss'],
   template: `
     <div class="recovery-page">
@@ -43,7 +44,7 @@ import { CollectorStatView, FieldDayPlanView, TourHistoryItemView } from '../../
         @if (todayPlan()) {
           <p>
             <strong>Date :</strong> {{ todayPlan()!.planDate }} ·
-            <span class="badge badge-success">{{ todayPlan()!.status }}</span> ·
+            <span class="badge badge-success">{{ todayPlan()!.status | statusFr }}</span> ·
             <strong>Commerciaux :</strong> {{ todayPlan()!.commercialUsernames.join(', ') }}
           </p>
           <button type="button" class="btn-danger" (click)="closeTodayPlan()" [disabled]="submitting()">
@@ -109,7 +110,7 @@ import { CollectorStatView, FieldDayPlanView, TourHistoryItemView } from '../../
                 <tr>
                   <td><strong>{{ item.planDate }}</strong></td>
                   <td>{{ item.recoveryManagerUsername }}</td>
-                  <td><span class="badge">{{ item.status }}</span></td>
+                  <td><span class="badge">{{ item.status | statusFr }}</span></td>
                   <td>{{ item.commercialUsernames.join(', ') }}</td>
                   <td>{{ item.visitsCount }}</td>
                   <td>{{ item.operationsCount }}</td>

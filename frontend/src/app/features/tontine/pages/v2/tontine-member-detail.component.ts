@@ -21,12 +21,13 @@ import {
 } from '../../tontine-v2.service';
 
 import { TontineMemberPacksPanelComponent } from './tontine-member-packs-panel.component';
+import { StatusFrPipe } from '@shared/pipes/status-fr.pipe';
 
 @Component({
   selector: 'app-tontine-member-detail',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
+  imports: [StatusFrPipe, 
     FormsModule,
     RouterLink,
     ElyPageHeaderComponent,
@@ -122,7 +123,7 @@ import { TontineMemberPacksPanelComponent } from './tontine-member-packs-panel.c
             <dl class="tontine-kv">
               <div class="tontine-kv__row"><dt>Règle en vigueur</dt><dd>V3 (seule règle active)</dd></div>
               <div class="tontine-kv__row"><dt>Part société retenue</dt><dd>{{ money(m.societyShare) }}</dd></div>
-              <div class="tontine-kv__row"><dt>Statut</dt><dd>{{ m.societyShareStatus }}</dd></div>
+              <div class="tontine-kv__row"><dt>Statut</dt><dd>{{ m.societyShareStatus | statusFr }}</dd></div>
             </dl>
             <div class="tontine-actions">
               <button type="button" class="tontine-btn tontine-btn--primary" [disabled]="busy()" (click)="validateShare()">

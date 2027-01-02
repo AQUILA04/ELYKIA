@@ -4,11 +4,12 @@ import { FormsModule } from '@angular/forms';
 import { AlertService } from '@shared/service/alert.service';
 import { MyRemunerationView, PayrollDailyEarning, PayrollDispute } from '../../models/staff-payroll.models';
 import { StaffPayrollApiService } from '../../services/staff-payroll-api.service';
+import { StatusFrPipe } from '@shared/pipes/status-fr.pipe';
 
 @Component({
   selector: 'app-my-remuneration',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [StatusFrPipe, CommonModule, FormsModule],
   template: `
     <section class="self-page">
       <header class="page-header">
@@ -139,7 +140,7 @@ import { StaffPayrollApiService } from '../../services/staff-payroll-api.service
                     <td>{{ p.deductionsTotal | number: '1.0-0' }}</td>
                     <td><strong>{{ p.netPayable | number: '1.0-0' }}</strong></td>
                     <td><code>{{ p.authenticityCode }}</code></td>
-                    <td>{{ p.paymentStatus }}</td>
+                    <td>{{ p.paymentStatus | statusFr }}</td>
                   </tr>
                 }
               </tbody>
