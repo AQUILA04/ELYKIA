@@ -123,6 +123,8 @@ spring.servlet.multipart:
   max-request-size: 6MB
 server:
   forward-headers-strategy: framework
+  # Le jeton porte tous les droits du profil : la limite Tomcat par défaut (8 Ko) rejetait en 400.
+  max-http-request-header-size: 32KB
 
 security:
   auth:

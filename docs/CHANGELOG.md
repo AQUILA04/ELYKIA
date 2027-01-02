@@ -11,6 +11,11 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ## Backend
 
+### [2.66.2] - 2027-01-02
+
+#### Corrigé
+- **Connexion d'un profil complet —** après connexion, chaque écran était rejeté (erreur 400) : le jeton dépassait la taille d'en-tête acceptée par le serveur. Le jeton est raccourci et la limite relevée à 32 Ko.
+
 ### [Customer-space 0.29.1] - 2027-01-01
 
 #### Corrigé

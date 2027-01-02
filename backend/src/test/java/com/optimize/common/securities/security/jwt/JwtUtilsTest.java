@@ -44,6 +44,18 @@ class JwtUtilsTest {
     }
 
     @Test
+    void tokenOfAFullyEntitledProfileFitsInADefaultHttpHeader() {
+        List<SimpleGrantedAuthority> authorities = java.util.stream.IntStream.range(0, 160)
+                .mapToObj(i -> new SimpleGrantedAuthority("ROLE_PERMISSION_NUMERO_" + i))
+                .toList();
+
+        String token = jwtUtils.generateJwtToken(new UserDetailsImpl(
+                1L, "manager", "m@example.com", "secret", authorities, "ADMIN"));
+
+        assertTrue(token.length() < 7_000, "jeton de " + token.length() + " caractères");
+    }
+
+    @Test
     void generateTokenFromUsernameProducesValidSignedToken() {
         String token = jwtUtils.generateTokenFromUsername("admin1");
 
