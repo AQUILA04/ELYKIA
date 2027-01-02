@@ -128,8 +128,8 @@ export interface CollectionLine {
     SALE_PAGE_STYLES,
     `
       .collect-amount { width: 110px; }
-      .collect-ok { color: var(--ely-color-success, #1b7f3b); font-weight: 600; }
-      .collect-ko { color: var(--ely-color-danger, #b3261e); font-weight: 600; }
+      .collect-ok { color: var(--ely-status-ok); font-weight: 600; }
+      .collect-ko { color: var(--ely-status-late); font-weight: 600; }
     `,
   ],
 })
