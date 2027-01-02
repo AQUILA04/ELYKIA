@@ -12,6 +12,7 @@ import { AlertService } from '@shared/service/alert.service';
 import { ElyPage, emptyElyPage } from '@shared/models/ely-page.model';
 import { CancellationPreview, CancellationRun, SaleOperationsService } from '../sale-operations.service';
 import { SALE_PAGE_STYLES } from '../sale-page.styles';
+import { StatusFrPipe } from '@shared/pipes/status-fr.pipe';
 
 /**
  * Annulation en masse des ventes d'un commercial sur une période (outil d'administration,
@@ -21,7 +22,7 @@ import { SALE_PAGE_STYLES } from '../sale-page.styles';
   selector: 'app-sales-bulk-cancel',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, FormsModule, ElyPageHeaderComponent, ElyDataTableComponent, ElyEmptyStateComponent, ElyPaginatorComponent],
+  imports: [StatusFrPipe, CommonModule, FormsModule, ElyPageHeaderComponent, ElyDataTableComponent, ElyEmptyStateComponent, ElyPaginatorComponent],
   template: `
     <div class="sale-page">
       <ely-page-header surtitle="ADMINISTRATION" title="Annulation en masse" subtitle="Ventes d’un commercial sur une période. Les ventes déjà encaissées sont exclues ; le stock revient au commercial." icon="cancel" />
@@ -65,7 +66,7 @@ import { SALE_PAGE_STYLES } from '../sale-page.styles';
                   <td>{{ run.createdDate | date: 'dd/MM/yyyy HH:mm' }}</td>
                   <td>{{ run.commercialUsername }}</td>
                   <td>{{ run.startDate }} → {{ run.endDate }}</td>
-                  <td>{{ run.status }}</td>
+                  <td>{{ run.status | statusFr }}</td>
                   <td class="sale-num">{{ run.cancelledSalesCount }} · {{ run.cancelledSalesAmount | number: '1.0-0' }} F</td>
                   <td>{{ run.cancellationReason }}</td>
                   <td><button type="button" class="sale-btn" (click)="openFiles(run)">Fichiers</button></td>

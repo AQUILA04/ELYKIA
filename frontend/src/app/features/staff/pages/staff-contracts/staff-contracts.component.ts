@@ -5,11 +5,12 @@ import { AlertService } from '@shared/service/alert.service';
 import { StaffContract, StaffJobRoleRef } from '../../models/staff-payroll.models';
 import { StaffPayrollApiService } from '../../services/staff-payroll-api.service';
 import { ContractAmendmentsComponent } from './contract-amendments.component';
+import { StatusFrPipe } from '@shared/pipes/status-fr.pipe';
 
 @Component({
   selector: 'app-staff-contracts',
   standalone: true,
-  imports: [CommonModule, RouterLink, ContractAmendmentsComponent],
+  imports: [StatusFrPipe, CommonModule, RouterLink, ContractAmendmentsComponent],
   template: `
     <section class="staff-page">
       <nav class="breadcrumb"><span>Organisation &amp; Équipe</span><span>/</span><strong>Contrats</strong></nav>
@@ -53,7 +54,7 @@ import { ContractAmendmentsComponent } from './contract-amendments.component';
                   <td>{{ c.jobRoleCode }}</td>
                   <td>{{ c.baseSalary | number: '1.0-0' }}</td>
                   <td>{{ c.startDate }}</td>
-                  <td>{{ c.status }}</td>
+                  <td>{{ c.status | statusFr }}</td>
                   <td class="actions">
                     @if (c.status === 'DRAFT' || c.status === 'PENDING_VALIDATION') {
                       <button type="button" class="btn-ely-primary" (click)="validate(c)">Valider</button>

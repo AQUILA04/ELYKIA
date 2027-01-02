@@ -6,12 +6,13 @@ import { AlertService } from '@shared/service/alert.service';
 import { RecoveryPromise, SaleSheet, SalesService } from '../sales.service';
 import { SaleOperationsService, StakeHistoryRow } from '../sale-operations.service';
 import { SALE_PAGE_STYLES } from '../sale-page.styles';
+import { StatusFrPipe } from '@shared/pipes/status-fr.pipe';
 
 @Component({
   selector: 'app-sales-sheet',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, RouterLink, ElyPageHeaderComponent, ElyDataTableComponent, ElyEmptyStateComponent],
+  imports: [StatusFrPipe, CommonModule, RouterLink, ElyPageHeaderComponent, ElyDataTableComponent, ElyEmptyStateComponent],
   template: `
     <div class="sale-page">
       <ely-page-header
@@ -28,7 +29,7 @@ import { SALE_PAGE_STYLES } from '../sale-page.styles';
       } @else if (sheet(); as sale) {
         <section class="sale-card">
           <div class="sale-row">
-            <span>Type {{ sale.type }} · {{ sale.channel || '—' }} · {{ sale.status }}</span>
+            <span>Type {{ sale.type | statusFr }} · {{ sale.channel || '—' }} · {{ sale.status | statusFr }}</span>
             <strong class="sale-num">{{ sale.totalAmount | number: '1.0-0' }} F</strong>
           </div>
           <p class="sale-muted">

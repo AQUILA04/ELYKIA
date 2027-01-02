@@ -6,11 +6,12 @@ import { IonButton, IonContent, IonHeader, IonItem, IonLabel, IonList, IonTitle,
 import { AuthService } from '../../core/services/auth.service';
 import { DatabaseService } from '../../core/services/database.service';
 import { FinanceMirrorService } from '../../core/services/finance-mirror.service';
+import { StatusFrPipe } from '../../shared/pipes/status-fr.pipe';
 
 @Component({
   selector: 'app-my-cash',
   standalone: true,
-  imports: [DecimalPipe, FormsModule, IonHeader, IonToolbar, IonTitle, IonContent, IonList, IonItem, IonLabel, IonButton],
+  imports: [StatusFrPipe, DecimalPipe, FormsModule, IonHeader, IonToolbar, IonTitle, IonContent, IonList, IonItem, IonLabel, IonButton],
   template: `
     <ion-header>
       <ion-toolbar>
@@ -39,7 +40,7 @@ import { FinanceMirrorService } from '../../core/services/finance-mirror.service
         @for (gap of gaps; track gap.id) {
           <ion-item>
             <ion-label>
-              <h3>{{ gap.remaining | number:'1.0-0' }} F · {{ gap.status }}</h3>
+              <h3>{{ gap.remaining | number:'1.0-0' }} F · {{ gap.status | statusFr }}</h3>
               <p>{{ gap.businessDate }}</p>
               @if (gap.deferUntil) {
                 <p>À verser avant le {{ gap.deferUntil }}</p>

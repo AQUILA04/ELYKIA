@@ -45,7 +45,7 @@
         Commande du {{ formatDateTime(order.orderDate) }}
         @if (order.activeStockRequest) {
           <span>
-            — Demande de stock : {{ order.activeStockRequest.reference }} ({{ order.activeStockRequest.status }})
+            — Demande de stock : {{ order.activeStockRequest.reference }} ({{ order.activeStockRequest.status | statusFr }})
           </span>
         }
       </p>

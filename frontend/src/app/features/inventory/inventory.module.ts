@@ -22,6 +22,7 @@ import { PhysicalQuantityModalComponent } from './physical-quantity-modal/physic
 import { InventoryHistoryComponent } from './inventory-history/inventory-history.component';
 import { InventoryHistoryDetailComponent } from './inventory-history-detail/inventory-history-detail.component';
 import { InventoryTrajectoryComponent } from './inventory-trajectory/inventory-trajectory.component';
+import { StatusFrPipe } from '@shared/pipes/status-fr.pipe';
 
 @NgModule({
   declarations: [
@@ -34,6 +35,7 @@ import { InventoryTrajectoryComponent } from './inventory-trajectory/inventory-t
     InventoryTrajectoryComponent,
   ],
   imports: [
+    StatusFrPipe,
     CommonModule,
     FormsModule,
     ReactiveFormsModule,

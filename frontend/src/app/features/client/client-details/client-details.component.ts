@@ -21,6 +21,7 @@ import { ClientKpiCardsComponent } from '../components/client-kpi-cards/client-k
 import { ClientInfoCardComponent } from '../components/client-info-card/client-info-card.component';
 import { ClientCreditListComponent } from '../components/client-credit-list/client-credit-list.component';
 import { ClientCotisationHistoryComponent } from '../components/client-cotisation-history/client-cotisation-history.component';
+import { StatusFrPipe } from '@shared/pipes/status-fr.pipe';
 
 @Component({
   selector: 'app-client-details',
@@ -28,7 +29,7 @@ import { ClientCotisationHistoryComponent } from '../components/client-cotisatio
   styleUrls: ['./client-details.component.scss'],
   encapsulation: ViewEncapsulation.None,
   standalone: true,
-  imports: [
+  imports: [StatusFrPipe, 
     CommonModule,
     FormsModule,
     RouterModule,

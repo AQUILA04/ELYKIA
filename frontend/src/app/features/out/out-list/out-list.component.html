@@ -79,7 +79,7 @@
             <td>{{ (currentPage * pageSize) + (i + 1) }}</td>
             <td>{{ credit.client.firstname }} {{ credit.client.lastname }}</td>
             <td>{{ credit.beginDate | date: 'dd/MM/yyyy' }}</td>
-            <td>{{ credit.totalAmount | currency:'XOF':'symbol':'1.0-0' }}</td> <td>{{ credit.status }}</td>
+            <td>{{ credit.totalAmount | currency:'XOF':'symbol':'1.0-0' }}</td> <td>{{ credit.status | statusFr }}</td>
             <td>
               <span *ngxPermissionsOnly="['ROLE_STOREKEEPER']">
                 @if (credit.status === 'VALIDATED') {

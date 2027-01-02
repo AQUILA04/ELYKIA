@@ -161,7 +161,7 @@
                 'status-fail': run.status === 'FAILED',
                 'status-pending': run.status === 'PENDING'
               }">
-                    {{ run.status }}
+                    {{ run.status | statusFr }}
                   </span>
                 </td>
                 <td class="col-num cell-green">{{ run.cancelledSalesCount }} vente(s)</td>
@@ -518,7 +518,7 @@
                                   <td class="cell-strong">{{ s.reference }}</td>
                                   <td>{{ s.clientName }}</td>
                                   <td>{{ s.saleDate | date:'dd/MM/yyyy' }}</td>
-                                  <td><span class="status-pill status-pending">{{ s.creditStatus }}</span></td>
+                                  <td><span class="status-pill status-pending">{{ s.creditStatus | statusFr }}</span></td>
                                   <td class="col-num cell-green">{{ s.totalAmount | number:'1.0-0' }}</td>
                                   <td class="col-num cell-muted">{{ (s.advance && s.advance > 0) ? (s.advance | number:'1.0-0') : '—' }}</td>
                                   <td class="cell-muted">{{ s.articlesSummary }}</td>

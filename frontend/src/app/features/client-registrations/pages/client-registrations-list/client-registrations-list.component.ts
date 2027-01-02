@@ -13,6 +13,7 @@ import {
   ClientRegistration,
   ClientRegistrationService
 } from '../../services/client-registration.service';
+import { StatusFrPipe } from '@shared/pipes/status-fr.pipe';
 
 @Component({
   selector: 'app-client-registrations-list',
@@ -20,7 +21,7 @@ import {
   styleUrls: ['./client-registrations-list.component.scss'],
   encapsulation: ViewEncapsulation.None,
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterModule],
+  imports: [StatusFrPipe, CommonModule, ReactiveFormsModule, RouterModule],
 })
 export class ClientRegistrationsListComponent implements OnInit, OnDestroy {
   registrations: ClientRegistration[] = [];

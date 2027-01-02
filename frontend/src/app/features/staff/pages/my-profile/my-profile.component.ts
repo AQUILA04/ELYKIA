@@ -4,11 +4,12 @@ import { RouterLink } from '@angular/router';
 import { AlertService } from '@shared/service/alert.service';
 import { StaffContract, StaffMember } from '../../models/staff-payroll.models';
 import { StaffPayrollApiService } from '../../services/staff-payroll-api.service';
+import { StatusFrPipe } from '@shared/pipes/status-fr.pipe';
 
 @Component({
   selector: 'app-my-profile',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [StatusFrPipe, CommonModule, RouterLink],
   template: `
     <section class="self-page">
       <header class="page-header">
@@ -26,7 +27,7 @@ import { StaffPayrollApiService } from '../../services/staff-payroll-api.service
             <div><dt>Nom</dt><dd>{{ member()?.fullName }}</dd></div>
             <div><dt>Matricule</dt><dd>{{ member()?.matricule }}</dd></div>
             <div><dt>Poste</dt><dd>{{ member()?.jobRoleCode }}</dd></div>
-            <div><dt>Statut</dt><dd>{{ member()?.status }}</dd></div>
+            <div><dt>Statut</dt><dd>{{ member()?.status | statusFr }}</dd></div>
             <div><dt>Téléphone</dt><dd>{{ member()?.phoneNumber || '—' }}</dd></div>
             <div><dt>E-mail</dt><dd>{{ member()?.email || '—' }}</dd></div>
           </dl>
@@ -39,7 +40,7 @@ import { StaffPayrollApiService } from '../../services/staff-payroll-api.service
               <div><dt>Type</dt><dd>{{ contract()?.contractTypeCode }}</dd></div>
               <div><dt>Début</dt><dd>{{ contract()?.startDate }}</dd></div>
               <div><dt>Fin</dt><dd>{{ contract()?.endDate || '—' }}</dd></div>
-              <div><dt>Statut</dt><dd>{{ contract()?.status }}</dd></div>
+              <div><dt>Statut</dt><dd>{{ contract()?.status | statusFr }}</dd></div>
             </dl>
           } @else {
             <p class="muted">Aucun contrat en cours n'est rattaché à votre dossier.</p>

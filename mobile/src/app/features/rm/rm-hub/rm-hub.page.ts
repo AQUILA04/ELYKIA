@@ -43,11 +43,12 @@ import {
   RmHubCacheService,
   RmLocalVisitEntry,
 } from '../../../core/services/rm/rm-hub-cache.service';
+import { StatusFrPipe } from '../../../shared/pipes/status-fr.pipe';
 
 @Component({
   selector: 'app-rm-hub',
   standalone: true,
-  imports: [RouterLink, 
+  imports: [StatusFrPipe, RouterLink, 
     CommonModule,
     FormsModule,
     DecimalPipe,
@@ -197,7 +198,7 @@ import {
                     <h3>{{ p.clientName }} ({{ p.creditReference }})</h3>
                     <p>Échéance {{ p.dueDate }} · {{ p.promisedAmount | number:'1.0-0' }} FCFA</p>
                   </ion-label>
-                  <ion-badge slot="end" color="warning">{{ p.status }}</ion-badge>
+                  <ion-badge slot="end" color="warning">{{ p.status | statusFr }}</ion-badge>
                 </ion-item>
               }
             </ion-list>
@@ -278,7 +279,7 @@ import {
                 </ion-button>
               } @else {
                 <ion-badge slot="end" [color]="gap.status === 'REJECTED' ? 'danger' : 'warning'">
-                  {{ gap.escalated ? 'ESCALADÉ' : gap.status }}
+                  {{ gap.escalated ? 'ESCALADÉ' : (gap.status | statusFr) }}
                 </ion-badge>
               }
             </ion-item>

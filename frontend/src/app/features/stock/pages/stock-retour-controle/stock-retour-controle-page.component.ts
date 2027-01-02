@@ -13,6 +13,7 @@ import {
 } from '../../services/stock-return-control.service';
 import { switchMap } from 'rxjs';
 import { STOCK_V2_PAGE_STYLES } from '../../utils/stock-v2-page.styles';
+import { StatusFrPipe } from '@shared/pipes/status-fr.pipe';
 
 export interface ControlLine extends ReturnLine {
   good: number;
@@ -60,7 +61,7 @@ export function inspectPayload(lines: Pick<ControlLine, Field | 'itemId' | 'note
   selector: 'app-stock-retour-controle-page',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, FormsModule, RouterLink, ElyPageHeaderComponent, ElyDataTableComponent, ElyKpiCardComponent, ElyPillComponent],
+  imports: [StatusFrPipe, CommonModule, FormsModule, RouterLink, ElyPageHeaderComponent, ElyDataTableComponent, ElyKpiCardComponent, ElyPillComponent],
   template: `
     <div class="stock-v2-page">
       @if (detail(); as d) {
@@ -154,13 +155,13 @@ export function inspectPayload(lines: Pick<ControlLine, Field | 'itemId' | 'note
               <li>
                 {{ totals().damaged + totals().expired }} unité(s) en quarantaine ({{ totals().damaged }} abîmée(s), {{ totals().expired }} périmée(s)) :
                 mise au rebut soumise au chef magasinier
-                @if (d.scrapAdjustment; as a) { · <code>{{ a.reference }}</code> {{ a.status }} }.
+                @if (d.scrapAdjustment; as a) { · <code>{{ a.reference }}</code> {{ a.status | statusFr }} }.
               </li>
             }
             @if (totals().missing > 0) {
               <li>
                 {{ totals().missing }} manquant(s) imputé(s) à {{ d.header.commercialUsername }} · {{ totals().missingValue | number: '1.0-0' }} F au coût d'achat, soumis à approbation
-                @if (d.missingAdjustment; as a) { · <code>{{ a.reference }}</code> {{ a.status }} }.
+                @if (d.missingAdjustment; as a) { · <code>{{ a.reference }}</code> {{ a.status | statusFr }} }.
               </li>
             }
             <li>Stock confié à {{ d.header.commercialUsername }} diminué de {{ totals().declared }} unité(s).</li>

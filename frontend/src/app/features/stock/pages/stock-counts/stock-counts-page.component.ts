@@ -14,12 +14,13 @@ import {
 import { AlertService } from '@shared/service/alert.service';
 import { ElyPage, emptyElyPage } from '@shared/models/ely-page.model';
 import { StockCount, StockCountLine, StockV2Service } from '../../services/stock-v2.service';
+import { StatusFrPipe } from '@shared/pipes/status-fr.pipe';
 
 @Component({
   selector: 'app-stock-counts-page',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
+  imports: [StatusFrPipe, 
     CommonModule,
     FormsModule,
     ElyPageHeaderComponent,
@@ -87,7 +88,7 @@ import { StockCount, StockCountLine, StockV2Service } from '../../services/stock
                     @if (c.blindCount) { <ely-pill tone="info" >Aveugle</ely-pill> }
                     @if (c.freezePositions) { <ely-pill tone="warn" >Gel ciblé</ely-pill> }
                   </td>
-                  <td><ely-pill [tone]="c.status === 'POSTED' ? 'ok' : 'info'" >{{ c.status }}</ely-pill></td>
+                  <td><ely-pill [tone]="c.status === 'POSTED' ? 'ok' : 'info'" >{{ c.status | statusFr }}</ely-pill></td>
                   <td class="stock-v2-row-actions">
                     @if (c.status === 'PLANNED') {
                       <button type="button" class="ely-btn ely-btn--sm" (click)="doAction(c.id, 'start')">Démarrer</button>
@@ -176,7 +177,7 @@ import { StockCount, StockCountLine, StockV2Service } from '../../services/stock
                   <td class="ely-num">{{ line.firstCountQuantity ?? '—' }}</td>
                   <td class="ely-num">{{ line.secondCountRequired ? (line.secondCountQuantity ?? 'à faire') : '—' }}</td>
                   <td class="ely-num">{{ line.discrepancyQuantity !== null ? line.discrepancyQuantity : '—' }}</td>
-                  <td><ely-pill [tone]="line.secondCountRequired ? 'late' : 'info'" >{{ line.status }}</ely-pill></td>
+                  <td><ely-pill [tone]="line.secondCountRequired ? 'late' : 'info'" >{{ line.status | statusFr }}</ely-pill></td>
                   <td>
                     @if (canCount(line)) {
                       <div class="stock-v2-inline-count">

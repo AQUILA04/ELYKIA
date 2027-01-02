@@ -7,6 +7,7 @@ import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { CreditService } from '@features/sale/api/credit-api.service';
 import { SharedComponentsModule } from '@shared/components/shared-components.module';
+import { statusFr } from '@shared/pipes/status-fr.pipe';
 
 @Component({
   selector: 'app-client-credit-list',
@@ -45,17 +46,7 @@ export class ClientCreditListComponent {
   }
 
   getStatusLabel(status: string): string {
-    const translations: {[key: string]: string} = {
-      'CREATED': 'Créé',
-      'VALIDATED': 'Validé',
-      'INPROGRESS': 'En cours',
-      'DELIVERED': 'Livré',
-      'ENDED': 'Terminé',
-      'SETTLED': 'Clôturé',
-      'ACTIF': 'Actif',
-      'STARTED': 'Démarré'
-    };
-    return translations[status] || status;
+    return statusFr(status);
   }
 
   getStatusClass(status: string): string {

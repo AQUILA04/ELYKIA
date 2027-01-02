@@ -12,12 +12,13 @@ import {
 } from '@shared/ui';
 import { ElyPage, emptyElyPage } from '@shared/models/ely-page.model';
 import { LedgerEntry, StockV2Service } from '../../services/stock-v2.service';
+import { StatusFrPipe } from '@shared/pipes/status-fr.pipe';
 
 @Component({
   selector: 'app-article-stock-detail',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
+  imports: [StatusFrPipe, 
     CommonModule,
     ElyPageHeaderComponent,
     ElyKpiCardComponent,
@@ -82,7 +83,7 @@ import { LedgerEntry, StockV2Service } from '../../services/stock-v2.service';
                     <td class="ely-num">{{ row.position.reserved }}</td>
                     <td class="ely-num">{{ row.position.available }}</td>
                     <td class="ely-num">{{ row.position.inTransit }}</td>
-                    <td><ely-pill tone="info" >{{ row.position.stockState }}</ely-pill></td>
+                    <td><ely-pill tone="info" >{{ row.position.stockState | statusFr }}</ely-pill></td>
                   </tr>
                 }
               </tbody>
@@ -114,7 +115,7 @@ import { LedgerEntry, StockV2Service } from '../../services/stock-v2.service';
                   <td class="ely-num">{{ lot.quantityInitial }}</td>
                   <td class="ely-num"><strong>{{ lot.quantityRemaining }}</strong></td>
                   <td class="ely-num">{{ lot.unitPurchasePrice | number: '1.0-0' }} F</td>
-                  <td><ely-pill [tone]="lot.status === 'OPEN' ? 'ok' : 'info'" >{{ lot.status }}</ely-pill></td>
+                  <td><ely-pill [tone]="lot.status === 'OPEN' ? 'ok' : 'info'" >{{ lot.status | statusFr }}</ely-pill></td>
                 </tr>
               }
             </tbody>

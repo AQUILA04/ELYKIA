@@ -13,12 +13,13 @@ import {
 import { AlertService } from '@shared/service/alert.service';
 import { ElyPage, emptyElyPage } from '@shared/models/ely-page.model';
 import { StockPeriod, StockV2Service } from '../../services/stock-v2.service';
+import { StatusFrPipe } from '@shared/pipes/status-fr.pipe';
 
 @Component({
   selector: 'app-stock-periods-page',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
+  imports: [StatusFrPipe, 
     CommonModule,
     ElyPageHeaderComponent,
     ElyDataTableComponent,
@@ -60,7 +61,7 @@ import { StockPeriod, StockV2Service } from '../../services/stock-v2.service';
               @for (p of pageData().content; track p.id) {
                 <tr>
                   <td><strong>{{ p.periodMonth | number: '2.0-0' }}/{{ p.periodYear }}</strong></td>
-                  <td><ely-pill [tone]="p.status === 'CLOSED' ? 'ok' : (p.status === 'CLOSING' ? 'warn' : 'info')" >{{ p.status }}</ely-pill></td>
+                  <td><ely-pill [tone]="p.status === 'CLOSED' ? 'ok' : (p.status === 'CLOSING' ? 'warn' : 'info')" >{{ p.status | statusFr }}</ely-pill></td>
                   <td class="ely-num">{{ p.totalArticles }}</td>
                   <td class="ely-num">{{ p.totalValuation | number: '1.0-0' }} F</td>
                   <td>{{ p.closedBy || '—' }}</td>

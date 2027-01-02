@@ -5,11 +5,12 @@ import { AlertService } from '@shared/service/alert.service';
 import { PayrollRoleScale, SimulationResult } from '../../models/staff-payroll.models';
 import { StaffPayrollApiService } from '../../services/staff-payroll-api.service';
 import { RateOverridesComponent } from './rate-overrides.component';
+import { StatusFrPipe } from '@shared/pipes/status-fr.pipe';
 
 @Component({
   selector: 'app-payroll-scales',
   standalone: true,
-  imports: [CommonModule, FormsModule, RateOverridesComponent],
+  imports: [StatusFrPipe, CommonModule, FormsModule, RateOverridesComponent],
   template: `
     <section class="scales-page">
       <nav class="breadcrumb">
@@ -74,7 +75,7 @@ import { RateOverridesComponent } from './rate-overrides.component';
                   <td><strong>{{ s.name }}</strong></td>
                   <td>{{ s.jobRoleCode }}</td>
                   <td>{{ s.effectiveFrom }}</td>
-                  <td><span class="pill">{{ s.status }}</span></td>
+                  <td><span class="pill">{{ s.status | statusFr }}</span></td>
                   <td class="actions-cell">
                     @if (s.status === 'DRAFT') {
                       <button type="button" class="btn-ely-primary" (click)="activate(s)">Activer</button>

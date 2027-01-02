@@ -3,6 +3,7 @@ import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { Router } from '@angular/router';
 import { CommercialStockService } from '../../services/commercial-stock.service';
 import { StockLinkedSale, StockLinkedSalesResponse } from '../../models/stock-linked-sales.model';
+import { statusFr } from '@shared/pipes/status-fr.pipe';
 
 export interface StockSoldSalesDialogData {
   stockId: number;
@@ -56,17 +57,7 @@ export class StockSoldSalesDialogComponent implements OnInit {
   }
 
   getStatusLabel(status?: string): string {
-    if (!status) {
-      return '—';
-    }
-    const labels: Record<string, string> = {
-      INPROGRESS: 'En cours',
-      SETTLED: 'Clôturé',
-      CREATED: 'Créé',
-      VALIDATED: 'Validé',
-      CASH: 'Comptant'
-    };
-    return labels[status] ?? status;
+    return statusFr(status);
   }
 
   getStatusClass(status?: string): string {

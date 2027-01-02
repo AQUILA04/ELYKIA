@@ -56,6 +56,7 @@ import { SharedComponentsModule } from '@shared/components/shared-components.mod
 
 // Services
 import { OrderService } from './services/order.service';
+import { StatusFrPipe } from '@shared/pipes/status-fr.pipe';
 
 /**
  * @deprecated Écrans hérités des commandes, remplacés par `/sales/orders` (`features/sale`).
@@ -85,6 +86,7 @@ import { OrderService } from './services/order.service';
     ApiTestComponent
   ],
   imports: [
+    StatusFrPipe,
     // Modules Angular de base
     CommonModule,
     FormsModule,

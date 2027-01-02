@@ -12,12 +12,13 @@ import { ElyPage, emptyElyPage } from '@shared/models/ely-page.model';
 import { AlertService } from '@shared/service/alert.service';
 import { TONTINE_PAGE_STYLES } from '../../tontine-page.styles';
 import { TontineAdminToolApprovalRow, TontineV2Service, apiMessage } from '../../tontine-v2.service';
+import { StatusFrPipe } from '@shared/pipes/status-fr.pipe';
 
 @Component({
   selector: 'app-tontine-admin-tools',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
+  imports: [StatusFrPipe, 
     FormsModule,
     RouterLink,
     ElyPageHeaderComponent,
@@ -105,7 +106,7 @@ import { TontineAdminToolApprovalRow, TontineV2Service, apiMessage } from '../..
                     <td>{{ row.scopeLabel }}</td>
                     <td>{{ row.previewSummary }}</td>
                     <td class="tontine-mono">{{ row.requestedBy }}</td>
-                    <td><ely-pill [tone]="row.status === 'REQUESTED' ? 'warn' : row.status === 'APPROVED' || row.status === 'EXECUTED' ? 'ok' : 'late'">{{ row.status }}</ely-pill></td>
+                    <td><ely-pill [tone]="row.status === 'REQUESTED' ? 'warn' : row.status === 'APPROVED' || row.status === 'EXECUTED' ? 'ok' : 'late'">{{ row.status | statusFr }}</ely-pill></td>
                     <td>
                       @if (row.status === 'REQUESTED') {
                         <div class="tontine-actions">

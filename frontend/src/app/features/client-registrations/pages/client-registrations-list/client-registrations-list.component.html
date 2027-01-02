@@ -94,7 +94,7 @@
                 <td>
                   @if (row.hasInitialDeposit) {
                     {{ row.initialDepositAmount | number:'1.0-0' }} F
-                    <span class="muted">({{ row.initialDepositStatus }})</span>
+                    <span class="muted">({{ row.initialDepositStatus | statusFr }})</span>
                   } @else {
                     —
                   }

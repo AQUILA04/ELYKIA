@@ -12,13 +12,14 @@ import { PageEvent } from '@angular/material/paginator';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { TokenStorageService } from '@shared/service/token-storage.service';
 import { AlertService } from '@shared/service/alert.service';
+import { StatusFrPipe } from '@shared/pipes/status-fr.pipe';
 
 @Component({
   selector: 'app-report',
   templateUrl: './report.component.html',
   styleUrls: ['./report.component.scss'],
   standalone: true,
-  imports: [CommonModule, FormsModule, ReactiveFormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatSelectModule, SharedComponentsModule, NgxPermissionsModule],
+  imports: [StatusFrPipe, CommonModule, FormsModule, ReactiveFormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatSelectModule, SharedComponentsModule, NgxPermissionsModule],
 })
 export class ReportComponent implements OnInit {
     rapports: any[] = [];

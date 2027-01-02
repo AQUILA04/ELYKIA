@@ -11,11 +11,12 @@ import {
   StaffStatus,
 } from '../../models/staff-payroll.models';
 import { StaffPayrollApiService } from '../../services/staff-payroll-api.service';
+import { StatusFrPipe } from '@shared/pipes/status-fr.pipe';
 
 @Component({
   selector: 'app-staff-directory',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [StatusFrPipe, CommonModule, FormsModule],
   template: `
     <section class="staff-page">
       <nav class="staff-breadcrumb" aria-label="Fil d'Ariane">
@@ -127,7 +128,7 @@ import { StaffPayrollApiService } from '../../services/staff-payroll-api.service
                   <td>{{ m.jobRoleCode }}</td>
                   <td>{{ m.phoneNumber || '—' }}</td>
                   <td>
-                    <span class="status-pill" [attr.data-status]="m.status">{{ m.status }}</span>
+                    <span class="status-pill" [attr.data-status]="m.status">{{ m.status | statusFr }}</span>
                   </td>
                   <td class="actions-cell">
                     <button type="button" class="btn-ely-ghost" (click)="openContractDraft(m)">
@@ -210,7 +211,7 @@ import { StaffPayrollApiService } from '../../services/staff-payroll-api.service
                   <td>{{ c.jobRoleCode }}</td>
                   <td>{{ c.baseSalary | number: '1.0-0' }}</td>
                   <td>{{ c.startDate }}</td>
-                  <td><span class="status-pill" [attr.data-status]="c.status">{{ c.status }}</span></td>
+                  <td><span class="status-pill" [attr.data-status]="c.status">{{ c.status | statusFr }}</span></td>
                   <td>
                     @if (c.status === 'DRAFT' || c.status === 'PENDING_VALIDATION') {
                       <button type="button" class="btn-ely-primary" (click)="validateContract(c)">

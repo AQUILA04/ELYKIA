@@ -51,6 +51,7 @@ import { CollectorTransfersComponent } from './collector-transfers/collector-tra
 import { CreditArticlesVendusComponent } from './credit-articles-vendus/credit-articles-vendus.component';
 import { SaleCancellationComponent } from './sale-cancellation/sale-cancellation.component';
 import { FormerPortfolioComponent } from './former-portfolio/former-portfolio.component';
+import { StatusFrPipe } from '@shared/pipes/status-fr.pipe';
 
 /**
  * @deprecated Écrans hérités du module « crédit », remplacés par `features/sale` (routes `/sales/...`).
@@ -87,6 +88,7 @@ import { FormerPortfolioComponent } from './former-portfolio/former-portfolio.co
     FormerPortfolioComponent,
   ],
   imports: [
+    StatusFrPipe,
     CommonModule,
     FormsModule,
     ReactiveFormsModule,

@@ -3,11 +3,12 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AlertService } from '@shared/service/alert.service';
 import { StaffPayrollApiService } from '../../services/staff-payroll-api.service';
+import { StatusFrPipe } from '@shared/pipes/status-fr.pipe';
 
 @Component({
   selector: 'app-payroll-deductions',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [StatusFrPipe, CommonModule, FormsModule],
   template: `
     <section class="page">
       <nav class="breadcrumb"><span>Organisation &amp; Équipe</span><span>/</span><strong>Avances, prêts et retenues</strong></nav>
@@ -29,7 +30,7 @@ import { StaffPayrollApiService } from '../../services/staff-payroll-api.service
                 <td>{{ a.staffMemberId }}</td>
                 <td>{{ a.payrollMonth }}</td>
                 <td>{{ a.amount | number: '1.0-0' }}</td>
-                <td>{{ a.status }}</td>
+                <td>{{ a.status | statusFr }}</td>
                 <td>
                   @if (a.status === 'REQUESTED') {
                     <button type="button" class="btn-ely-primary" (click)="decide(a.id, true)">Accorder</button>
@@ -55,7 +56,7 @@ import { StaffPayrollApiService } from '../../services/staff-payroll-api.service
                 <td>{{ l.staffMemberId }}</td>
                 <td>{{ l.principalAmount | number: '1.0-0' }}</td>
                 <td>{{ l.remainingAmount | number: '1.0-0' }}</td>
-                <td>{{ l.status }}</td>
+                <td>{{ l.status | statusFr }}</td>
               </tr>
             }
           </tbody>
@@ -72,7 +73,7 @@ import { StaffPayrollApiService } from '../../services/staff-payroll-api.service
                 <td>{{ d.staffMemberId }}</td>
                 <td>{{ d.label }}</td>
                 <td>{{ d.amount | number: '1.0-0' }}</td>
-                <td>{{ d.status }}</td>
+                <td>{{ d.status | statusFr }}</td>
               </tr>
             }
           </tbody>

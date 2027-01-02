@@ -14,6 +14,7 @@ import {
 import { AlertService } from '@shared/service/alert.service';
 import { ElyPage, emptyElyPage } from '@shared/models/ely-page.model';
 import { StockAdjustment, StockV2Service } from '../../services/stock-v2.service';
+import { StatusFrPipe } from '@shared/pipes/status-fr.pipe';
 
 export const ADJUSTMENT_ORIGIN_LABELS: Record<string, string> = {
   MANUAL: 'Saisie manuelle',
@@ -28,7 +29,7 @@ export const ADJUSTMENT_ORIGIN_LABELS: Record<string, string> = {
   selector: 'app-stock-adjustments-page',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
+  imports: [StatusFrPipe, 
     CommonModule,
     ElyPageHeaderComponent,
     ElyKpiCardComponent,
@@ -94,7 +95,7 @@ export const ADJUSTMENT_ORIGIN_LABELS: Record<string, string> = {
                   <td>{{ originLabel(a.originType) }}</td>
                   <td class="ely-num">{{ a.totalValue | number: '1.0-0' }} F</td>
                   <td>{{ a.createdBy || '—' }}</td>
-                  <td><ely-pill [tone]="a.status === 'POSTED' ? 'ok' : (a.status === 'REJECTED' ? 'late' : 'warn')" >{{ a.status }}</ely-pill></td>
+                  <td><ely-pill [tone]="a.status === 'POSTED' ? 'ok' : (a.status === 'REJECTED' ? 'late' : 'warn')" >{{ a.status | statusFr }}</ely-pill></td>
                   <td class="stock-v2-row-actions">
                     @if (a.status === 'DRAFT') {
                       <button type="button" class="ely-btn ely-btn--sm" (click)="action(a.id, 'submit')">Soumettre</button>

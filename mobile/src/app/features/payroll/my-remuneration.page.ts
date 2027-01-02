@@ -18,6 +18,7 @@ import { lomeBusinessDate, lomePayrollMonth } from '../../core/utils/lome-busine
 import { combineDayVolumes, DayVolumes } from '../../core/utils/payroll-offline-estimator';
 import { ExportLocationService } from '../../core/services/export-location.service';
 import { Directory } from '@capacitor/filesystem';
+import { StatusFrPipe } from '../../shared/pipes/status-fr.pipe';
 
 /** Volumes du serveur, seulement s'ils sont bien ceux du jour affiché. */
 function serverDayVolumes(json: string | null | undefined, today: string): DayVolumes {
@@ -33,7 +34,7 @@ function serverDayVolumes(json: string | null | undefined, today: string): DayVo
 @Component({
   selector: 'app-my-remuneration',
   standalone: true,
-  imports: [
+  imports: [StatusFrPipe, 
     DecimalPipe, FormsModule, IonHeader, IonToolbar, IonTitle, IonContent, IonButtons, IonBackButton,
     IonList, IonItem, IonLabel, IonButton,
   ],
@@ -129,7 +130,7 @@ function serverDayVolumes(json: string | null | undefined, today: string): DayVo
           <ion-item>
             <ion-label>
               <h3>{{ slip.payrollMonth }} · {{ slip.netPayable | number:'1.0-0' }} F</h3>
-              <p>{{ slip.authenticityCode }} · {{ slip.paymentStatus }}</p>
+              <p>{{ slip.authenticityCode }} · {{ slip.paymentStatus | statusFr }}</p>
             </ion-label>
             <ion-button slot="end" fill="outline" (click)="openPdf(slip)" [attr.data-testid]="'e2e-payroll-payslip-' + slip.id">
               Ouvrir

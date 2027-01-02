@@ -4,11 +4,12 @@ import { FormsModule } from '@angular/forms';
 import { AlertService } from '@shared/service/alert.service';
 import { PayrollPayslip, PayrollRun } from '../../models/staff-payroll.models';
 import { StaffPayrollApiService } from '../../services/staff-payroll-api.service';
+import { StatusFrPipe } from '@shared/pipes/status-fr.pipe';
 
 @Component({
   selector: 'app-payroll-runs',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [StatusFrPipe, CommonModule, FormsModule],
   template: `
     <section class="payroll-page">
       <nav class="breadcrumb">
@@ -61,7 +62,7 @@ import { StaffPayrollApiService } from '../../services/staff-payroll-api.service
                   <td>{{ r.totalDeductions | number: '1.0-0' }}</td>
                   <td><strong>{{ r.totalNet | number: '1.0-0' }}</strong></td>
                   <td>{{ r.totalPaid | number: '1.0-0' }}</td>
-                  <td><span class="pill">{{ r.status }}</span></td>
+                  <td><span class="pill">{{ r.status | statusFr }}</span></td>
                   <td class="actions-cell">
                     <button type="button" class="btn-ely-ghost" (click)="selectRun(r)">Bulletins</button>
                     <button type="button" class="btn-ely-ghost" (click)="downloadLedger(r)">Livre PDF</button>
@@ -103,7 +104,7 @@ import { StaffPayrollApiService } from '../../services/staff-payroll-api.service
                   <td>{{ s.deductionsTotal | number: '1.0-0' }}</td>
                   <td><strong>{{ s.netPayable | number: '1.0-0' }}</strong></td>
                   <td><code>{{ s.authenticityCode }}</code></td>
-                  <td><span class="pill">{{ s.paymentStatus }}</span></td>
+                  <td><span class="pill">{{ s.paymentStatus | statusFr }}</span></td>
                   <td class="actions-cell">
                     <button type="button" class="btn-ely-ghost" (click)="downloadPayslip(s)">PDF</button>
                     @if (selectedRun()?.status !== 'PREPARED' && s.paymentStatus !== 'PAID') {

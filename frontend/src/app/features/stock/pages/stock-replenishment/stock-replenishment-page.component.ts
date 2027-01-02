@@ -14,12 +14,13 @@ import {
 import { AlertService } from '@shared/service/alert.service';
 import { ElyPage, emptyElyPage } from '@shared/models/ely-page.model';
 import { PurchaseOrder, ReplenishmentSuggestion, StockV2Service } from '../../services/stock-v2.service';
+import { StatusFrPipe } from '@shared/pipes/status-fr.pipe';
 
 @Component({
   selector: 'app-stock-replenishment-page',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
+  imports: [StatusFrPipe, 
     CommonModule,
     ElyPageHeaderComponent,
     ElyKpiCardComponent,
@@ -138,7 +139,7 @@ import { PurchaseOrder, ReplenishmentSuggestion, StockV2Service } from '../../se
                     <td>{{ po.supplier?.name || '—' }}</td>
                     <td>{{ po.orderDate }}</td>
                     <td class="ely-num">{{ po.totalAmount | number: '1.0-0' }} F</td>
-                    <td><ely-pill tone="info" >{{ po.status }}</ely-pill></td>
+                    <td><ely-pill tone="info" >{{ po.status | statusFr }}</ely-pill></td>
                     <td class="stock-v2-row-actions">
                       @if (po.status === 'DRAFT') {
                         <button type="button" class="ely-btn ely-btn--sm" (click)="transition(po.id, 'submit')">Soumettre</button>

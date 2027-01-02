@@ -21,12 +21,13 @@ import {
   apiMessage,
   fcfa,
 } from '../../tontine-v2.service';
+import { StatusFrPipe } from '@shared/pipes/status-fr.pipe';
 
 @Component({
   selector: 'app-tontine-inbox',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
+  imports: [StatusFrPipe, 
     FormsModule,
     RouterLink,
     ElyPageHeaderComponent,
@@ -87,7 +88,7 @@ import {
                         </ely-pill>
                       </td>
                       <td>{{ req.reason }}</td>
-                      <td><ely-pill [tone]="req.status === 'PENDING' ? 'warn' : req.status === 'APPROVED' ? 'ok' : 'late'">{{ req.status }}</ely-pill></td>
+                      <td><ely-pill [tone]="req.status === 'PENDING' ? 'warn' : req.status === 'APPROVED' ? 'ok' : 'late'">{{ req.status | statusFr }}</ely-pill></td>
                       <td>
                         @if (req.status === 'PENDING') {
                           <div class="tontine-actions">
