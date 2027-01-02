@@ -16,6 +16,11 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 #### Ajouté
 - **Session tontine annuelle —** créée automatiquement pour chaque agence, au démarrage du serveur et chaque nuit.
 
+### [2.66.4] - 2027-01-02
+
+#### Corrigé
+- **Ajustements de stock —** la liste échouait (erreur 500) sur PostgreSQL quand aucune période n'était choisie.
+
 ### [2.66.3] - 2027-01-02
 
 #### Corrigé

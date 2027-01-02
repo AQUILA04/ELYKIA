@@ -3,7 +3,6 @@ package com.optimize.elykia.tontine.application;
 import com.optimize.elykia.organization.domain.Agency;
 import com.optimize.elykia.organization.infrastructure.persistence.AgencyRepository;
 import org.junit.jupiter.api.Test;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -14,12 +13,12 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-class TontineSessionSchedulerTest {
+class TontineAnnualSessionSchedulerTest {
 
     private final TontineService tontineService = mock(TontineService.class);
     private final AgencyRepository agencies = mock(AgencyRepository.class);
-    private final TontineSessionScheduler scheduler = new TontineSessionScheduler(
-            mock(TontineSessionClosureService.class), tontineService, agencies,
+    private final TontineAnnualSessionScheduler scheduler = new TontineAnnualSessionScheduler(
+            tontineService, agencies,
             Clock.fixed(Instant.parse("2028-01-01T00:05:00Z"), ZoneOffset.UTC));
 
     @Test
@@ -30,7 +29,6 @@ class TontineSessionSchedulerTest {
         when(second.getId()).thenReturn(2L);
         when(agencies.findAllByActiveTrue()).thenReturn(List.of(first, second));
         when(tontineService.ensureAnnualSession(1L, 2028)).thenThrow(new IllegalStateException("agence en défaut"));
-        ReflectionTestUtils.setField(scheduler, "autoCreate", true);
 
         scheduler.createAnnualSessions();
 
@@ -41,7 +39,6 @@ class TontineSessionSchedulerTest {
     @Test
     void createsASharedSessionWhenNoAgencyExists() {
         when(agencies.findAllByActiveTrue()).thenReturn(List.of());
-        ReflectionTestUtils.setField(scheduler, "autoCreate", true);
 
         scheduler.createAnnualSessions();
 
