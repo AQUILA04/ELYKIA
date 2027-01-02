@@ -12,23 +12,28 @@ interface ApiEnvelope<T> {
   data: T;
 }
 
-/** Page Spring sérialisée telle quelle par les API v1. */
-interface SpringPage<T> {
-  content: T[];
-  totalElements: number;
-  totalPages: number;
-  number: number;
-  size: number;
+interface SpringPageMeta {
+  totalElements?: number;
+  totalPages?: number;
+  number?: number;
+  size?: number;
+}
+
+/** Page Spring : métadonnées sous {@code page} (VIA_DTO) ou, pour d'anciennes enveloppes, à la racine. */
+interface SpringPage<T> extends SpringPageMeta {
+  content?: T[];
+  page?: SpringPageMeta;
 }
 
 export function toElyPage<T>(page: SpringPage<T> | null | undefined, fallbackSize = 20): ElyPage<T> {
+  const meta: SpringPageMeta = page?.page ?? page ?? {};
   return {
     content: page?.content ?? [],
     page: {
-      size: page?.size ?? fallbackSize,
-      number: page?.number ?? 0,
-      totalElements: page?.totalElements ?? 0,
-      totalPages: page?.totalPages ?? 0,
+      size: meta.size ?? fallbackSize,
+      number: meta.number ?? 0,
+      totalElements: meta.totalElements ?? 0,
+      totalPages: meta.totalPages ?? 0,
     },
   };
 }

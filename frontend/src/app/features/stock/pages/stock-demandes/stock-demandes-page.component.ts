@@ -49,6 +49,13 @@ export function coverageLabel(row: Pick<RequestBoardRow, 'coverage' | 'quantityR
   if (row.stage === 'READY') {
     return { label: 'Préparée', tone: 'accent' };
   }
+  if (row.stage === 'DELIVERED' || row.stage === 'CLOSED') {
+    return { label: '—', tone: 'neutral' };
+  }
+  // Avant validation rien n'est réservé : cela ne dit rien du stock du magasin.
+  if (row.stage === 'TO_VALIDATE' && row.coverage === 'NONE') {
+    return { label: 'Non réservée', tone: 'neutral' };
+  }
   const labels: Record<Coverage, { label: string; tone: ElyPillTone }> = {
     COMPLETE: { label: row.stage === 'TO_VALIDATE' ? 'Complète' : 'Réservée', tone: 'ok' },
     PARTIAL: { label: `${row.quantityReserved} / ${row.quantityRequested}`, tone: 'warn' },

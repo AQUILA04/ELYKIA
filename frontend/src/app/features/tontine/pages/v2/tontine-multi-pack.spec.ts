@@ -13,6 +13,7 @@ describe('Adhésion et collecte à plusieurs packs', () => {
   const api = {
     sessions: vi.fn(() => of({ content: [{ id: 3, name: '2027', status: 'ACTIVE' }] })),
     enrollMember: vi.fn(() => of({})),
+    member: vi.fn(() => of({ id: 12, clientName: 'Ama Koffi' })),
     recordCollection: vi.fn(() => of({ id: 1 })),
   };
   const packApi = {

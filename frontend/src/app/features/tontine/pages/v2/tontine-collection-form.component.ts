@@ -4,7 +4,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ElyPageHeaderComponent, ElyPillComponent } from '@shared/ui';
 import { AlertService } from '@shared/service/alert.service';
 import { TONTINE_PAGE_STYLES } from '../../tontine-page.styles';
-import { TontineV2Service, apiMessage, downloadBlob, fcfa } from '../../tontine-v2.service';
+import { TontineMemberRow, TontineV2Service, apiMessage, downloadBlob, fcfa } from '../../tontine-v2.service';
 import { TontineMemberPackView, TontinePackV2Service } from '../../services/tontine-pack-v2.service';
 
 @Component({
@@ -33,8 +33,12 @@ import { TontineMemberPackView, TontinePackV2Service } from '../../services/tont
           <h2>Collecte</h2>
           <div class="tontine-grid2">
             <label class="tontine-field">
-              <span>Identifiant membre</span>
-              <input class="tontine-input tontine-mono" type="number" [ngModel]="memberId" (ngModelChange)="onMemberChange($event)" placeholder="Ex. 102" />
+              <span>Membre</span>
+              <input class="tontine-input" data-testid="e2e-tontine-collection-member" [ngModel]="memberQuery"
+                (ngModelChange)="onMemberQuery($event)" placeholder="Nom, téléphone ou commercial" />
+              @if (selectedMember(); as m) {
+                <span class="tontine-muted">{{ m.clientName }} · {{ m.sessionName }} · mise {{ money(m.dailyStake) }}</span>
+              }
             </label>
             <label class="tontine-field">
               <span>Montant (F CFA)</span>
@@ -49,6 +53,15 @@ import { TontineMemberPackView, TontinePackV2Service } from '../../services/tont
               <input class="tontine-input tontine-mono" type="date" [(ngModel)]="cotisationDate" />
             </label>
           </div>
+          @if (memberResults().length > 0) {
+            <div class="tontine-note">
+              @for (m of memberResults(); track m.id) {
+                <button type="button" class="tontine-btn" (click)="chooseMember(m)">
+                  {{ m.clientName }} · {{ m.clientPhone }} · {{ m.commercialUsername }} · {{ m.sessionName }}
+                </button>
+              }
+            </div>
+          }
           @if (memberPacks().length > 1) {
             <fieldset class="tontine-note" data-testid="e2e-tontine-collection-packs">
               <legend>Packs couverts par ce versement (aucun coché : tous)</legend>
@@ -110,7 +123,11 @@ export class TontineCollectionFormComponent implements OnInit {
   readonly memberPacks = signal<TontineMemberPackView[]>([]);
   readonly coveredPackIds = signal<number[]>([]);
 
+  readonly selectedMember = signal<TontineMemberRow | null>(null);
+  readonly memberResults = signal<TontineMemberRow[]>([]);
+
   memberId: number | null = null;
+  memberQuery = '';
   amount = 1000;
   receivedOn = new Date().toISOString().slice(0, 10);
   cotisationDate = new Date().toISOString().slice(0, 10);
@@ -120,7 +137,42 @@ export class TontineCollectionFormComponent implements OnInit {
 
   ngOnInit(): void {
     const mid = this.route.snapshot.queryParamMap.get('memberId');
-    if (mid) this.onMemberChange(Number(mid));
+    if (mid) {
+      this.onMemberChange(Number(mid));
+      this.api.member(Number(mid)).subscribe({
+        next: (m) => {
+          if (this.memberId !== m.id) return;
+          this.selectedMember.set(m);
+          this.memberQuery = m.clientName;
+        },
+        error: (err) => this.alerts.showError(apiMessage(err, 'Membre introuvable.')),
+      });
+    }
+  }
+
+  onMemberQuery(value: string): void {
+    this.memberQuery = value;
+    // Toute nouvelle saisie annule le choix : la collecte ne part jamais sur un membre qui n'est plus affiché.
+    this.selectedMember.set(null);
+    this.onMemberChange(null);
+    const term = value.trim();
+    if (term.length < 2) {
+      this.memberResults.set([]);
+      return;
+    }
+    this.api.members({ search: term, page: 0, size: 10 }).subscribe({
+      next: (page) => {
+        if (this.memberQuery.trim() === term) this.memberResults.set(page.content);
+      },
+      error: () => this.memberResults.set([]),
+    });
+  }
+
+  chooseMember(member: TontineMemberRow): void {
+    this.selectedMember.set(member);
+    this.memberQuery = member.clientName;
+    this.memberResults.set([]);
+    this.onMemberChange(member.id);
   }
 
   onMemberChange(memberId: number | null): void {
