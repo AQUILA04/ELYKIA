@@ -46,6 +46,7 @@ public class TontineSessionScheduler {
      */
     @EventListener(ApplicationReadyEvent.class)
     @Scheduled(cron = "0 5 0 * * ?")
+    @SchedulerLock(name = "createAnnualTontineSessions", lockAtLeastFor = "PT1M", lockAtMostFor = "PT10M")
     public void createAnnualSessions() {
         if (!autoCreate) {
             return;
