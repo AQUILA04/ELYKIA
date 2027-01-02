@@ -37,7 +37,6 @@ export class SidebarComponent implements OnInit {
   isAdministrationOpen: boolean = false;
   isCommercialStaffOpen: boolean = false;
   activeRoute: string = '';
-  showMonthlyReports = false;
   showElykiaAi = false;
   showRecruitment = false;
 
@@ -348,7 +347,6 @@ export class SidebarComponent implements OnInit {
     this.isSecurityOpen = this.activeRoute.startsWith('/security');
 
     this.featureFlagService.flags$.subscribe(flags => {
-      this.showMonthlyReports = flags[FeatureFlags.MonthlyReports] ?? false;
       this.showRecruitment = flags[FeatureFlags.Recruitment] ?? false;
       this.refreshElykiaAiVisibility();
     });

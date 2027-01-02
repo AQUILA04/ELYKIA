@@ -516,7 +516,6 @@
         </a>
       </li>
     }
-    @if (showMonthlyReports) {
       <li class="sidebar-item" *ngxPermissionsOnly="['ROLE_REPORT']">
         <a class="sidebar-link" routerLink="/report/monthly" aria-expanded="false"
           [ngClass]="{ 'active': isRouteActive('/report/monthly') }">
@@ -526,7 +525,6 @@
           <span class="hide-menu">Rapports Mensuels</span>
         </a>
       </li>
-    }
     @if (showRecruitment) {
       <li class="sidebar-item" *ngxPermissionsOnly="['ROLE_ADMIN', 'ROLE_RECRUITMENT']">
         <a class="sidebar-link" routerLink="/recruitment/offers"
