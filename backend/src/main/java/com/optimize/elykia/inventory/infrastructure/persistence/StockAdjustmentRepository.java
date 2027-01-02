@@ -29,8 +29,8 @@ public interface StockAdjustmentRepository extends JpaRepository<StockAdjustment
               AND (:status IS NULL OR a.status = :status)
               AND (:reasonCode IS NULL OR :reasonCode = '' OR a.reasonCode = CAST(:reasonCode AS String))
               AND (:origin IS NULL OR a.originType = :origin)
-              AND (:fromDt IS NULL OR a.createdAt >= :fromDt)
-              AND (:toDt IS NULL OR a.createdAt <= :toDt)
+              AND (CAST(:fromDt AS LocalDateTime) IS NULL OR a.createdAt >= :fromDt)
+              AND (CAST(:toDt AS LocalDateTime) IS NULL OR a.createdAt <= :toDt)
             """)
     Page<StockAdjustment> search(
             @Param("agencyId") Long agencyId,
