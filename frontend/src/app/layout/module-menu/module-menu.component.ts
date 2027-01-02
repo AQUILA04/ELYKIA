@@ -194,14 +194,20 @@ import { ElyPillComponent, ElyPillTone } from '@shared/ui';
       }
 
       .ely-menu__link--active {
-        background: var(--ely-color-primary-subtle);
-        color: var(--ely-color-primary);
-        font-weight: 700;
+        background: var(--ely-nav-active-bg);
+        color: var(--ely-nav-active-text);
+        font-weight: 600;
       }
 
       .ely-menu__link-icon {
-        font-size: 18px;
+        font-size: 20px;
         flex-shrink: 0;
+        color: var(--ely-text-muted);
+      }
+
+      .ely-menu__link:hover .ely-menu__link-icon,
+      .ely-menu__link--active .ely-menu__link-icon {
+        color: inherit;
       }
 
       .ely-menu__link-label {

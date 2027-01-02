@@ -289,6 +289,11 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ## Frontend
 
+### [3.44.1] - 2027-01-02
+
+#### Modifié
+- **Navigation par modules —** menus clairs avec accents bleus, comme sur la maquette : la couleur de menu de la société ne s'applique plus qu'à l'ancien menu latéral.
+
 ### [3.44.0] - 2026-12-31
 
 #### Ajouté

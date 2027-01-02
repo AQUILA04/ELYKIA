@@ -87,4 +87,13 @@ describe('color-palette.util', () => {
     expect(vars['--ely-font-mono']).toContain('DM Mono');
     expect(vars['--ely-radius-md']).toBe('12px');
   });
+
+  it('keeps the module navigation light whatever the company sidebar colour', () => {
+    const vars = buildBrandCssVariables({ primaryColor: '#0a2472', sidebarBgColor: '#003da5', sidebarTextColor: '#ffffff' });
+
+    expect(vars['--ely-nav-bg']).toBe('#ffffff');
+    expect(vars['--ely-nav-active-bg']).toBe('#0a2472');
+    // The legacy sidebar keeps the configured colour.
+    expect(vars['--brand-sidebar-bg']).toBe('#003da5');
+  });
 });
