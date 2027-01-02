@@ -11,6 +11,12 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ## Backend
 
+### [2.66.3] - 2027-01-02
+
+#### Corrigé
+- **Paramètres —** un administrateur détenant le droit `ROLE_CLIENT` ne pouvait plus les consulter et l'écran le déconnectait. Le compte client se reconnaît désormais à son profil.
+- **Refus d'accès —** un « non autorisé » sur une action (403) était transformé en session expirée (401).
+
 ### [2.66.2] - 2027-01-02
 
 #### Corrigé

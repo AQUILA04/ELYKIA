@@ -52,4 +52,16 @@ class LargeAuthorizationHeaderIntegrationTest extends IntegrationTestSupport {
 
         assertEquals(200, response.statusCode());
     }
+
+    /** Seul un vrai serveur rejoue la requête sur /error. */
+    @Test
+    void errorPageIsNotTurnedIntoUnauthorized() throws Exception {
+        HttpRequest request = HttpRequest.newBuilder(
+                URI.create("http://localhost:" + port + "/api/public/inconnu")).build();
+
+        HttpResponse<String> response = HttpClient.newHttpClient()
+                .send(request, HttpResponse.BodyHandlers.ofString());
+
+        assertEquals(404, response.statusCode());
+    }
 }
