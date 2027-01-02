@@ -1,7 +1,5 @@
 import { Routes } from '@angular/router';
 import { NgxPermissionsGuard } from 'ngx-permissions';
-import { FeatureFlagGuard } from '@shared/guards/feature-flag.guard';
-import { FeatureFlags } from '@shared/service/feature-flag.service';
 
 export const REPORT_ROUTES: Routes = [
   {
@@ -40,9 +38,8 @@ export const REPORT_ROUTES: Routes = [
       import('./pages/monthly-reports/monthly-reports.component').then(
         (m) => m.MonthlyReportsComponent,
       ),
-    canActivate: [NgxPermissionsGuard, FeatureFlagGuard],
+    canActivate: [NgxPermissionsGuard],
     data: {
-      featureFlag: FeatureFlags.MonthlyReports,
       permissions: {
         only: ['ROLE_REPORT'],
         redirectTo: '/home',

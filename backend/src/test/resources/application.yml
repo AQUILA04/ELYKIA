@@ -47,6 +47,10 @@ elykia:
     enabled: false
 
 app:
+  tontine:
+    annual-session:
+      # Les tests créent leurs propres sessions.
+      auto-create: false
   folder: /tmp/elykia-test/operations/
   scheduling:
     await-termination-seconds: 0

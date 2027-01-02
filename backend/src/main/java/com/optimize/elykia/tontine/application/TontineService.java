@@ -255,7 +255,11 @@ public class TontineService extends GenericService<TontineMember, Long> {
     }
 
     public TontineSession ensureAnnualSession(int year) {
-        Long agencyId = com.optimize.common.securities.security.agency.AgencyContext.getCurrentAgencyId();
+        return ensureAnnualSession(com.optimize.common.securities.security.agency.AgencyContext.getCurrentAgencyId(), year);
+    }
+
+    /** Session annuelle d'une agence donnée, pour les traitements sans utilisateur connecté. */
+    public TontineSession ensureAnnualSession(Long agencyId, int year) {
         Optional<TontineSession> existing = agencyId != null
                 ? tontineSessionRepository.findByAgencyIdAndYearAndKind(agencyId, year, TontineSessionKind.ANNUAL)
                         .or(() -> tontineSessionRepository.findAllByYearAndKind(year, TontineSessionKind.ANNUAL).stream()

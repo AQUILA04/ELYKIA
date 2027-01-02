@@ -11,6 +11,16 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ## Backend
 
+### [2.66.5] - 2027-01-02
+
+#### Ajouté
+- **Session tontine annuelle —** créée automatiquement pour chaque agence, au démarrage du serveur et chaque nuit.
+
+### [2.66.4] - 2027-01-02
+
+#### Corrigé
+- **Ajustements de stock —** la liste échouait (erreur 500) sur PostgreSQL quand aucune période n'était choisie.
+
 ### [2.66.3] - 2027-01-02
 
 #### Corrigé
@@ -294,6 +304,11 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 - `createPack`, `updatePack` et `duplicatePack` (composition libre), à retirer après la mise en production.
 
 ## Frontend
+
+### [3.44.2] - 2027-01-02
+
+#### Modifié
+- **Rapports mensuels —** activés pour les profils autorisés (droit `ROLE_REPORT`), sans drapeau à distance.
 
 ### [3.44.1] - 2027-01-02
 
