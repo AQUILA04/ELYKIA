@@ -17,14 +17,12 @@ import { CashDeskRoutingModule } from './cash-desk-routing.module';
 import { OpenCashDeskComponent } from './open-cash-desk/open-cash-desk.component';
 import { CloseCashDeskComponent } from './close-cash-desk/close-cash-desk.component';
 import { DailyOperationComponent } from './daily-operation/daily-operation.component';
-import { TFJComponent } from './tfj/tfj.component';
 
 @NgModule({
   declarations: [
     OpenCashDeskComponent,
     CloseCashDeskComponent,
-    DailyOperationComponent,
-    TFJComponent
+    DailyOperationComponent
   ],
   imports: [
     CommonModule,

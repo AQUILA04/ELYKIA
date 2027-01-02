@@ -105,7 +105,7 @@ test.describe('Layer 2 — Sale Credit & Recovery (ACID Cascades) @layer-2', () 
       expect(saleAfterStart.creditCountForClient - saleBefore.creditCountForClient).toBe(1);
       expect(String(saleAfterStart.credit['status'])).toBe('INPROGRESS');
 
-      const recoveryAmount = await saleUi.recoverViaDailyClose(client.fullName.split(' ').slice(-1)[0]!);
+      const recoveryAmount = await saleUi.recoverViaCollectionEntry(client.fullName.split(' ').slice(-1)[0]!);
       await invariants.sale.assertRecoveryCascade(
         saleAfterStart,
         { creditId, clientId, agencyId },

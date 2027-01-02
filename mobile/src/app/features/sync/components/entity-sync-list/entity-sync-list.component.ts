@@ -142,7 +142,7 @@ export class EntitySyncListComponent implements OnChanges {
         return `Montant: ${distribution.totalAmount} FCFA • Mise: ${distribution.dailyPayment} FCFA`;
       case 'recovery':
         const recovery = entity as Recovery;
-        return `Montant: ${recovery.amount} FCFA • ${recovery.isDefaultStake ? 'Mise normale' : 'Mise spéciale'}`;
+        return `Montant: ${recovery.amount} FCFA`;
       case 'tontine-member':
         const member = entity as TontineMember;
         return `Contribution: ${member.totalContribution} FCFA • ${member.deliveryStatus}`;

@@ -80,7 +80,7 @@ export class DailyOperationComponent implements OnInit {
   }
 
   onTFJClick(): void {
-    this.router.navigate(['/cash-desk/tfj']);
+    this.router.navigate(['/sales/collect']);
   }
 
   loadCredits(): void {

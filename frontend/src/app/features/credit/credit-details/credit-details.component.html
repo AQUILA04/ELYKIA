@@ -506,10 +506,6 @@
               <div class="rt-agent">{{ tl.commercial?.username || tl.commercialUsername || credit.collector }}</div>
             </div>
             <div class="rt-right">
-              <span class="rt-badge"
-                [ngClass]="{'normal': tl.amount === credit.dailyStake, 'special': tl.amount !== credit.dailyStake}">
-                {{ tl.amount === credit.dailyStake ? 'Mise normale' : 'Mise spéciale' }}
-              </span>
               <span class="rt-amount">{{ tl.amount | number }} FCFA</span>
               <ng-container *ngxPermissionsOnly="['ROLE_CANCEL_RECOVERY', 'ROLE_ADMIN']">
                 <button type="button" class="btn-cancel-recovery" (click)="onCancelRecovery(tl)"

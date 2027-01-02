@@ -1,8 +1,7 @@
 import { expect, Page } from '@playwright/test';
-import { fillBilletageAmount } from '../helpers/ui-cash';
 import { BasePage } from './base.page';
 
-/** Vente à crédit web (`/sales/new`) et recouvrement TFJ (`/cash-desk/tfj`). */
+/** Vente à crédit web (`/sales/new`) et saisie des encaissements (`/sales/collect`). */
 export class CreditSalePage extends BasePage {
   constructor(page: Page) {
     super(page);
@@ -37,31 +36,30 @@ export class CreditSalePage extends BasePage {
     return { id, reference };
   }
 
-  async recoverViaDailyClose(clientLastName: string): Promise<number> {
-    const grouped = this.page.waitForResponse(
-      (response) => response.url().includes('/api/v1/credits/by-collector/all-grouped') && response.request().method() === 'GET',
-      { timeout: 30_000 },
-    );
-    await this.navigateTo('/cash-desk/tfj');
-    const groupedResponse = await grouped;
-    if (!groupedResponse.ok()) {
-      throw new Error(`TFJ all-grouped a échoué (${groupedResponse.status()}): ${await groupedResponse.text()}`);
-    }
-    await expect(this.page.getByText('Étape 1: Collecte des mises')).toBeVisible({ timeout: 20_000 });
-    await this.page.getByPlaceholder('Saisissez votre recherche...').fill(clientLastName);
+  /** Encaisse la mise du jour du client depuis `/sales/collect` et renvoie le montant. */
+  async recoverViaCollectionEntry(clientLastName: string): Promise<number> {
+    await this.navigateTo('/sales/collect');
+    await expect(this.page.getByRole('heading', { name: 'Saisir des encaissements' })).toBeVisible({ timeout: 20_000 });
+    const search = this.page.getByTestId('e2e-collect-search');
+    await search.fill(clientLastName);
+    await search.press('Tab');
     const creditRow = this.page.locator('tr', { hasText: clientLastName }).first();
     await expect(creditRow).toBeVisible({ timeout: 30_000 });
-    await creditRow.getByRole('button', { name: '1x' }).click();
-    const amountText = await creditRow.locator('.amount-value').innerText();
-    const amount = Number(amountText.replace(/[^\d]/g, ''));
+    await creditRow.getByRole('button', { name: 'Mise du jour' }).click();
+    const amount = Number(await creditRow.locator('input[type="number"]').inputValue());
     if (!amount) {
-      throw new Error(`Mise journalière illisible: ${amountText}`);
+      throw new Error('Mise journalière illisible');
     }
-    await this.page.getByRole('button', { name: 'Suivant' }).click();
-    await fillBilletageAmount(this.page, amount);
-    await this.page.getByTestId('e2e-billetage-submit').click();
-    await expect(this.page.getByRole('button', { name: 'Terminer' })).toBeVisible({ timeout: 20_000 });
-    await this.page.getByRole('button', { name: 'Terminer' }).click();
+    const saved = this.page.waitForResponse(
+      (response) => response.url().includes('/api/v1/credits/recoveries/batch') && response.request().method() === 'POST',
+      { timeout: 30_000 },
+    );
+    await this.page.getByTestId('e2e-collect-send').click();
+    const response = await saved;
+    if (!response.ok()) {
+      throw new Error(`Encaissement refusé (${response.status()}): ${await response.text()}`);
+    }
+    await expect(this.page.getByText('Encaissé', { exact: true }).or(this.page.getByText('encaissement(s) enregistré(s)'))).toBeVisible({ timeout: 20_000 });
     return amount;
   }
 }
