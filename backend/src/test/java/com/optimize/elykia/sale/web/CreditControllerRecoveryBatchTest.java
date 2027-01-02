@@ -54,6 +54,7 @@ class CreditControllerRecoveryBatchTest {
     @Mock private CreditListSummaryService creditListSummaryService;
     @Mock private CreditFieldControlService creditFieldControlService;
     @Mock private CreditCarnetVerificationService creditCarnetVerificationService;
+    @Mock private com.optimize.elykia.sale.application.RecoveryEntryService recoveryEntryService;
 
     private CreditController controller;
 
@@ -69,7 +70,8 @@ class CreditControllerRecoveryBatchTest {
                 creditArticlesService,
                 creditListSummaryService,
                 creditFieldControlService,
-                creditCarnetVerificationService
+                creditCarnetVerificationService,
+                recoveryEntryService
         );
     }
 
@@ -108,6 +110,7 @@ class CreditControllerRecoveryBatchTest {
 
         ArgumentCaptor<RecordRecoveryBatchCommand> captor = ArgumentCaptor.forClass(RecordRecoveryBatchCommand.class);
         verify(creditRecoveryUseCase).recordRecoveryBatch(captor.capture());
+        verify(recoveryEntryService).assertMayEnterFor("COM001");
         RecordRecoveryBatchCommand sent = captor.getValue();
         assertEquals("COM001", sent.collector());
         assertFalse(sent.ignoreMissingOrClosedCredit());

@@ -162,6 +162,33 @@ public interface CreditRepository extends GenericRepository<Credit, Long> {
             @Param("statuses") List<CreditStatus> statuses,
             @Param("state") State state);
 
+    /** Ventes à crédit en cours que suit un commercial, filtrables par client, quartier ou référence. */
+    @Query(value = """
+            select c from Credit c join fetch c.client cl
+            where lower(coalesce(c.commercialUsername, c.collector)) = lower(:collector)
+              and c.type = com.optimize.elykia.shared.domain.OperationType.CREDIT
+              and c.status = com.optimize.elykia.sale.domain.CreditStatus.INPROGRESS
+              and c.state = com.optimize.common.entities.enums.State.ENABLED
+              and (:search = '' or lower(concat(coalesce(cl.firstname, ''), ' ', coalesce(cl.lastname, ''))) like concat('%', :search, '%')
+                   or lower(coalesce(cl.quarter, '')) like concat('%', :search, '%')
+                   or lower(coalesce(c.reference, '')) like concat('%', :search, '%'))
+            order by cl.quarter, cl.lastname, cl.firstname, c.id
+            """,
+            countQuery = """
+            select count(c) from Credit c join c.client cl
+            where lower(coalesce(c.commercialUsername, c.collector)) = lower(:collector)
+              and c.type = com.optimize.elykia.shared.domain.OperationType.CREDIT
+              and c.status = com.optimize.elykia.sale.domain.CreditStatus.INPROGRESS
+              and c.state = com.optimize.common.entities.enums.State.ENABLED
+              and (:search = '' or lower(concat(coalesce(cl.firstname, ''), ' ', coalesce(cl.lastname, ''))) like concat('%', :search, '%')
+                   or lower(coalesce(cl.quarter, '')) like concat('%', :search, '%')
+                   or lower(coalesce(c.reference, '')) like concat('%', :search, '%'))
+            """)
+    org.springframework.data.domain.Page<Credit> findToCollect(
+            @Param("collector") String collector,
+            @Param("search") String search,
+            org.springframework.data.domain.Pageable pageable);
+
     /** Reste dû des ventes à crédit en cours d'un commercial (plafond d'encours par commercial). */
     @Query("""
             select coalesce(sum(c.totalAmountRemaining), 0) from Credit c

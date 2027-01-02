@@ -102,7 +102,7 @@ test.describe('Golden Chain — Full Cross-Module E2E (Client -> Stock -> Commer
     const saleAfterStart = await invariants.sale.snapshot({ creditId: created.id, clientId: client.id, agencyId });
     expect(String(saleAfterStart.credit['status'])).toBe('INPROGRESS');
     const recoveryAmount = await withProfilePage(browser, 'commercial', (commercialPage) =>
-      new CreditSalePage(commercialPage).recoverViaDailyClose(client.lastname),
+      new CreditSalePage(commercialPage).recoverViaCollectionEntry(client.lastname),
     );
     await invariants.sale.assertRecoveryCascade(
       saleAfterStart,

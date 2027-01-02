@@ -32,6 +32,7 @@ import com.optimize.elykia.sale.api.RecordRecoveryCommand;
 import com.optimize.elykia.sale.api.SalePdfExportPort;
 import com.optimize.elykia.sale.application.CreditService;
 import com.optimize.elykia.sale.application.CreditTimelineService;
+import com.optimize.elykia.sale.application.RecoveryEntryService;
 import com.optimize.elykia.sale.domain.RecoverySource;
 import com.optimize.elykia.shared.security.UserPermissionConstant;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -70,6 +71,7 @@ public class CreditController {
     private final CreditListSummaryService creditListSummaryService;
     private final CreditFieldControlService creditFieldControlService;
     private final CreditCarnetVerificationService creditCarnetVerificationService;
+    private final RecoveryEntryService recoveryEntryService;
 
     @PostMapping
     public ResponseEntity<Response> createCredit(@RequestBody @Valid CreditDto dto) throws Exception {
@@ -194,9 +196,22 @@ public class CreditController {
                 HttpStatus.CREATED);
     }
 
+    @GetMapping(value = "to-collect")
+    public ResponseEntity<Response> creditsToCollect(
+            @RequestParam(required = false) String collector,
+            @RequestParam(required = false) String search,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "25") int size) {
+        return new ResponseEntity<>(ResponseUtil.successResponse(
+                recoveryEntryService.creditsToCollect(collector, search, page, size)), HttpStatus.OK);
+    }
+
     @PostMapping(value = "recoveries/batch")
     public ResponseEntity<Response> recordRecoveryBatch(@RequestBody @Valid UnifiedRecoveryBatchDto dto) {
         RecoverySource source = RecoverySource.fromStringOrDefault(dto.getSource(), RecoverySource.MOBILE_SYNC);
+        if (source == RecoverySource.WEB_TFJ_BATCH) {
+            recoveryEntryService.assertMayEnterFor(dto.getCollector());
+        }
         List<RecordRecoveryCommand> items = dto.getRecoveries().stream()
                 .map(unit -> new RecordRecoveryCommand(
                         unit.getCreditId(),

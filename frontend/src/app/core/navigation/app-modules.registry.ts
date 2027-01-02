@@ -182,6 +182,13 @@ export const APP_MODULES: readonly AppModule[] = [
             badgeKey: 'sale.due-dates',
           },
           {
+            id: 'sale.collect',
+            label: 'Saisir des encaissements',
+            icon: 'point_of_sale',
+            route: '/sales/collect',
+            permissions: ['ROLE_CONSULT_CREDIT'],
+          },
+          {
             id: 'sale.recoveries',
             label: 'Recouvrements',
             icon: 'payments',

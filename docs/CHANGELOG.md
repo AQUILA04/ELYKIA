@@ -11,6 +11,11 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ## Backend
 
+### [2.67.0] - 2027-01-02
+
+#### Ajouté
+- **Encaissements —** liste des ventes à encaisser d'un commercial et droit « saisie au nom d'un commercial ».
+
 ### [2.66.6] - 2027-01-02
 
 #### Corrigé
@@ -311,6 +316,11 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ## Frontend
 
+### [3.45.0] - 2027-01-02
+
+#### Modifié
+- **Saisir des encaissements —** remplace la TFJ : montant libre, résultat ligne par ligne, plus de « mise normale / spéciale » ni de billetage sur cet écran.
+
 ### [3.44.3] - 2027-01-02
 
 #### Corrigé
@@ -448,6 +458,11 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 - **V2-C2 —** Tontine > Packs de l'édition : ajout depuis le catalogue, modification du brouillon, dates d'adhésion, filtre par édition et reprise d'édition. La saisie libre de composition et la duplication ne sont plus proposées.
 
 ## Mobile
+
+### [3.21.6] - 2027-01-02
+
+#### Modifié
+- **Synchronisation —** plus de mention « mise normale / spéciale ».
 
 ### [3.21.3] - 2027-01-01
 

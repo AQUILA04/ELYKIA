@@ -39,6 +39,12 @@ export const SALE_ROUTES: Routes = [
     loadComponent: () => import('./pages/sale-closing.component').then((m) => m.SalesClosingComponent),
   },
   {
+    path: 'collect',
+    canActivate: [NgxPermissionsGuard],
+    data: { permissions: { only: ['ROLE_CONSULT_CREDIT'], redirectTo: '/home' } },
+    loadComponent: () => import('./pages/sale-collect.component').then((m) => m.SalesCollectComponent),
+  },
+  {
     path: 'recoveries',
     loadComponent: () => import('./pages/sale-recoveries.component').then((m) => m.SalesRecoveriesComponent),
   },

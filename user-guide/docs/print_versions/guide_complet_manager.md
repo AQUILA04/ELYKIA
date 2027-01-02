@@ -269,8 +269,18 @@ Accessible via le menu **Caisse > Opération Journalière**, cette interface per
   * **Reste à payer** global sur le crédit.
 * **Actions et documents** :
   * **Détails** : Ouverture de la fiche complète du crédit ciblé.
-  * **Bouton TFJ** : Accès direct à la Table Financière Journalière. En fin de saisie, **Terminer** ouvre la clôture de journée.
+  * **Saisir des encaissements** : ouvre l'écran **Ventes > Saisir des encaissements** (voir ci-dessous).
   * **Télécharger PDF** : Génération immédiate de la fiche de tournée et de contrôle journalier pour les agents de recouvrement.
+
+### Saisir des encaissements
+
+Accessible via **Ventes > Saisir des encaissements**, cet écran enregistre les montants reçus des clients sur les ventes à crédit en cours.
+
+* **Qui saisit** : le commercial, pour ses propres clients ; le secrétariat, le gestionnaire et l'administrateur, au nom d'un commercial qu'ils choisissent (droit « saisie au nom d'un commercial »).
+* **Montant libre** : saisissez le montant réellement reçu, dans la limite du reste à payer. Le bouton **Mise du jour** reprend la mise prévue. Les montants saisis sont conservés quand vous changez de page ou de recherche.
+* **Résultat ligne par ligne** : après **Enregistrer les encaissements**, chaque ligne indique **Encaissé** ou **Refusé** avec le motif ; les refus restent listés sous le tableau.
+* **Sans réponse du serveur** : les montants sont figés ; renvoyez-les, rien n'est compté deux fois.
+* Le billetage et la clôture de la journée se font dans **Finance**.
 
 ---
 
