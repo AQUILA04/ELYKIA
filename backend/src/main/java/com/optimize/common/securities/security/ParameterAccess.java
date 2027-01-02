@@ -1,6 +1,8 @@
 package com.optimize.common.securities.security;
 
 import com.optimize.common.securities.security.services.UserDetailsImpl;
+import com.optimize.common.securities.util.AuthorityConstant;
+import com.optimize.common.securities.util.ProfilConstant;
 import org.springframework.security.authorization.AuthorizationDecision;
 import org.springframework.security.authorization.AuthorizationManager;
 import org.springframework.security.core.Authentication;
@@ -27,7 +29,7 @@ final class ParameterAccess {
     static AuthorizationManager<RequestAuthorizationContext> staff() {
         return (authentication, context) -> {
             Authentication user = authentication.get();
-            return new AuthorizationDecision(isUser(user) && !hasAny(user, Set.of("ROLE_CLIENT")));
+            return new AuthorizationDecision(isUser(user) && !isCustomer(user));
         };
     }
 
@@ -47,6 +49,17 @@ final class ParameterAccess {
         // L'utilisateur anonyme a un principal de type String.
         return authentication != null && authentication.isAuthenticated()
                 && authentication.getPrincipal() instanceof UserDetailsImpl;
+    }
+
+    /**
+     * Un compte client se reconnaît à son profil : {@code ROLE_CLIENT} est aussi une permission
+     * du personnel, que l'administrateur détient.
+     */
+    private static boolean isCustomer(Authentication authentication) {
+        String profil = ((UserDetailsImpl) authentication.getPrincipal()).getProfil();
+        return profil != null
+                ? ProfilConstant.CLIENT_PROFIL.equalsIgnoreCase(profil)
+                : hasAny(authentication, Set.of(AuthorityConstant.CLIENT));
     }
 
     private static boolean hasAny(Authentication authentication, Set<String> authorities) {
