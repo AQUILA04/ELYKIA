@@ -230,13 +230,15 @@ export function buildBrandCssVariables(
     '--ely-shadow-sm': `0 1px 3px rgba(${primaryRgb}, 0.08)`,
     '--ely-shadow-md': `0 4px 16px rgba(${primaryRgb}, 0.12)`,
 
-    '--ely-nav-bg': sidebarBg,
-    '--ely-nav-text': sidebarText,
-    '--ely-nav-text-muted': sidebarMutedText,
-    '--ely-nav-border': sidebarBorder,
-    '--ely-nav-active-bg': sidebarActiveBg,
-    '--ely-nav-active-text': sidebarActiveText,
-    '--ely-nav-hover-bg': sidebarHoverBg,
+    // Navigation par modules : toujours claire (maquette). La couleur de menu de la société
+    // (`--brand-sidebar-*`) ne s'applique qu'à l'ancien menu latéral.
+    '--ely-nav-bg': '#ffffff',
+    '--ely-nav-text': inkText,
+    '--ely-nav-text-muted': '#64748b',
+    '--ely-nav-border': '#e2e8f0',
+    '--ely-nav-active-bg': primary,
+    '--ely-nav-active-text': onPrimary,
+    '--ely-nav-hover-bg': primarySubtle,
 
     // ── Level 1: Brand Primitives & Legacy Aliases (--brand-*) ────────────
     '--brand-primary': primary,

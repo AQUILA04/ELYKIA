@@ -161,7 +161,7 @@ import { NavigationService } from '@core/navigation/navigation.service';
         justify-content: center;
         gap: 3px;
         text-decoration: none;
-        color: var(--ely-nav-text);
+        color: var(--ely-text-muted);
         transition: background 0.15s ease, color 0.15s ease;
 
         &:hover:not(.ely-rail__item--active) {
