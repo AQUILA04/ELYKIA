@@ -9,6 +9,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.GrantedAuthority;
 import org.springframework.stereotype.Component;
 
 import com.optimize.common.securities.security.services.UserDetailsImpl;
@@ -58,7 +59,8 @@ public class JwtUtils {
   public String generateJwtToken(UserDetailsImpl userPrincipal) {
     return sign(Jwts.builder()
             .subject(userPrincipal.getUsername())
-            .claim("authorities", userPrincipal.getAuthorities())
+            // Les droits en simples chaînes : en objets, le jeton d'un profil complet dépasse 8 Ko.
+            .claim("authorities", userPrincipal.getAuthorities().stream().map(GrantedAuthority::getAuthority).toList())
             .claim("agencyId", userPrincipal.getAgencyId()));
   }
 
