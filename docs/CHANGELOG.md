@@ -11,6 +11,12 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 ## Backend
 
+### [2.66.6] - 2027-01-02
+
+#### Corrigé
+- **Commandes —** la liste envoyait la photo de chaque client (10 Mo pour 20 commandes) et mettait plus de 10 secondes à s’afficher.
+- **Fiche membre tontine —** nouveau point `GET /api/v2/tontine/members/{id}`.
+
 ### [2.66.5] - 2027-01-02
 
 #### Ajouté
@@ -309,6 +315,14 @@ Version numbers align with `package.json` (frontend apps) or `backend/pom.xml` (
 
 #### Corrigé
 - **Statuts —** toujours affichés en français, plus jamais en code technique.
+
+### [3.44.3] - 2027-01-02
+
+#### Corrigé
+- **Listes de Ventes —** le total et la pagination restaient à zéro (commandes, recouvrements, articles vendus, transferts, annulations).
+- **Demandes de sortie —** « Aucun stock » s’affichait avant la validation et sur les demandes closes.
+- **Fiche membre tontine —** vide pour un membre ancien ; l’état s’affichait en code technique.
+- **Saisie de collecte —** le membre se choisit par son nom ou son téléphone, plus par son identifiant.
 
 ### [3.44.2] - 2027-01-02
 
